@@ -1,60 +1,54 @@
 <?xml version="1.0" encoding="utf-8"?>
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="https://biduncle.com/hehusuo/img/"
     android:id="@+id/overlayRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#E6000000"
+    android:background="#F0000000"
     android:focusable="true"
     android:focusableInTouchMode="true"
     android:clickable="true">
 
-    <LinearLayout
+    <!-- 大门背景图 -->
+    <ImageView
+        android:id="@+id/ivGate"
         android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="centerCrop"
+        android:src="@drawable/close_door" />
+
+    <!-- 10秒后的倒计时提示 -->
+    <TextView
+        android:id="@+id/tvCountDown"
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
+        android:layout_gravity="bottom|center_horizontal"
+        android:layout_marginBottom="100dp"
+        android:text="10 秒后开始答题..."
+        android:textColor="#FFFFFF"
+        android:textSize="24sp"
+        android:textStyle="bold"
+        android:shadowColor="#000000"
+        android:shadowDx="2"
+        android:shadowDy="2"
+        android:shadowRadius="4" />
+
+    <!-- 答题界面容器 (默认隐藏，10秒后显示，占据85%) -->
+    <FrameLayout
+        android:id="@+id/flQuizContainer"
+        android:layout_width="85%"
+        android:layout_height="85%"
         android:layout_gravity="center"
-        android:orientation="vertical"
-        android:gravity="center"
-        android:padding="32dp">
+        android:visibility="gone"
+        android:background="#FFFFFF"
+        android:elevation="10dp">
 
-        <!-- 应用图标 -->
-        <ImageView
-            android:layout_width="80dp"
-            android:layout_height="80dp"
-            android:src="@mipmap/ic_launcher"
-            android:contentDescription="@null" />
-
-        <!-- 大标题 -->
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            android:text="手机已锁定"
-            android:textColor="@android:color/white"
-            android:textSize="32sp"
-            android:textStyle="bold" />
-
-        <!-- 副标题 -->
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:text="请点击下方按钮完成答题解锁"
-            android:textColor="#E0E0E0"
-            android:textSize="18sp" />
-
-        <!-- 解锁按钮（加宽加高，方便手指点击） -->
-        <Button
-            android:id="@+id/btnOverlayUnlock"
+        <!-- 答题内容由 LockScreenActivity 动态加载进来，这里预留一个容器 -->
+        <LinearLayout
+            android:id="@+id/quizContentHolder"
             android:layout_width="match_parent"
-            android:layout_height="64dp"
-            android:layout_marginTop="40dp"
-            android:layout_marginHorizontal="32dp"
-            android:text="开始答题解锁"
-            android:textColor="@android:color/white"
-            android:textSize="20sp"
-            android:background="@drawable/btn_option_bg"
-            android:focusable="true"
-            android:focusableInTouchMode="true" />
+            android:layout_height="match_parent"
+            android:orientation="vertical" />
+            
+    </FrameLayout>
 
-    </LinearLayout>
 </FrameLayout>
