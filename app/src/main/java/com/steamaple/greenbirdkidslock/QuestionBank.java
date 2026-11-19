@@ -20,22 +20,20 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Random;
 
-/**
- * 通用题库：
- *  - 离线：从 assets/questions.json 加载内置题库；
- *  - 在线：从 NAS 后台 /api/next 拉题（后台已完成弱项优先选题），/api/submit 回传进度。
- *
- * 在线任何失败（超时/404/JSON 异常）均返回 null / 静默失败，由调用方回退内置题库，
- * 保证断网时仍可用。所有网络方法均在后台线程执行（Android 6.0+ 禁止主线程网络）。
- */
 public class QuestionBank {
 
     private static final String TAG = "QuestionBank";
     private static final int CONNECT_TIMEOUT_MS = 4000;
     private static final int READ_TIMEOUT_MS = 6000;
 
+    // ================= 配置你的 WordPress 地址 =================
+    // 注意：如果你传的不是 https，如果是局域网，请确认 usesCleartextTraffic 开启
+    private static final String WP_BASE_URL = "https://biduncle.com/";
+    // 如果你不需要 Token 鉴权，传空字符串即可；如果需要，请在这里填 "Bearer xxxx"
+    private static final String WP_TOKEN = ""; 
+    // ==========================================================
+
     private static final List<String> PRIMARY_SUBJECTS = Arrays.asList("语文", "数学", "英语");
-    /** 初中各年级的科目（各年级开设的副科不同，按年级返回）。 */
     private static final List<String> JUNIOR_G7 = Arrays.asList(
             "语文", "数学", "英语", "历史", "地理", "生物", "道德与法治");
     private static final List<String> JUNIOR_G8 = Arrays.asList(
@@ -61,8 +59,6 @@ public class QuestionBank {
     private final Random random = new Random();
 
     // ==================== 离线：assets ====================
-
-    /** 从 assets 加载内置题库（离线优先）。 */
     public static QuestionBank loadFromAssets(Context context) {
         QuestionBank bank = new QuestionBank();
         try {
@@ -87,6 +83,25 @@ public class QuestionBank {
         }
     }
 
+    // 从 WordPress 的 JSON 解析单道题目
+    private static Question parseWpQuestion(JSONObject o) throws Exception {
+        Question q = new Question();
+        q.id = o.optString("id");
+        q.subject = o.optString("category", "综合");
+        q.grade = 0; // WordPress 题目可能没有年级，设为0
+        q.stem = o.optString("question");
+        
+        JSONArray opts = o.optJSONArray("options");
+        if (opts != null) {
+            for (int j = 0; j < opts.length(); j++) q.options.add(opts.getString(j));
+        }
+        // WordPress 接口默认不下发 answer，因为它是通过提交接口来判分的
+        // 但 kidslock 需要本地判断对错，所以我们在本地 Mock 一下答案，或者把判断逻辑交给服务器
+        // 这里的妥协：我们直接把这个题目返回，并在 LockScreenActivity 里做特殊处理
+        q.answer = ""; 
+        return q;
+    }
+
     private static Question parseQuestion(JSONObject o) throws Exception {
         Question q = new Question();
         q.id = o.optString("id");
@@ -106,60 +121,88 @@ public class QuestionBank {
         return q;
     }
 
-    // ==================== 在线：NAS 后台 ====================
-
-    /**
-     * 从后台拉取一轮题目（后台已按弱项优先选好）。成功返回题目列表，失败返回 null。
-     * 必须在后台线程调用。
-     */
-    public static List<Question> fetchRoundFromServer(String baseUrl, String childId,
-                                                      int grade, String edition, int count) {
+    // ==================== 在线：WordPress ====================
+    
+    // 从 WordPress 拉取一道随机题目
+    private static Question fetchSingleFromWp() {
         HttpURLConnection conn = null;
         try {
-            String url = normalizeBase(baseUrl) + "/api/next?child_id=" + enc(childId)
-                    + "&count=" + count + "&grade=" + grade + "&edition=" + enc(edition);
+            String url = WP_BASE_URL + "wp-json/quizlock/v1/questions/random";
             conn = (HttpURLConnection) new URL(url).openConnection();
             conn.setRequestMethod("GET");
             conn.setConnectTimeout(CONNECT_TIMEOUT_MS);
             conn.setReadTimeout(READ_TIMEOUT_MS);
+            if (!WP_TOKEN.isEmpty()) {
+                conn.setRequestProperty("Authorization", WP_TOKEN);
+            }
             int code = conn.getResponseCode();
             if (code != 200) {
-                Log.w(TAG, "fetchRound HTTP " + code);
+                Log.w(TAG, "fetchWp HTTP " + code);
                 return null;
             }
             String body = readAll(conn.getInputStream());
             JSONObject root = new JSONObject(body);
-            JSONArray arr = root.getJSONArray("questions");
-            List<Question> out = new ArrayList<>();
-            for (int i = 0; i < arr.length(); i++) out.add(parseQuestion(arr.getJSONObject(i)));
-            return out;
+            return parseWpQuestion(root);
         } catch (Exception e) {
-            Log.w(TAG, "fetchRoundFromServer failed: " + e.getMessage());
+            Log.w(TAG, "fetchSingleFromWp failed: " + e.getMessage());
             return null;
         } finally {
             if (conn != null) conn.disconnect();
         }
     }
 
+    // 拉取一轮题目：如果在线可用，循环请求 count 次；失败则返回 null
+    public static List<Question> fetchRoundFromServer(String baseUrl, String childId,
+                                                      int grade, String edition, int count) {
+        List<Question> out = new ArrayList<>();
+        for (int i = 0; i < count; i++) {
+            Question q = fetchSingleFromWp();
+            if (q == null || q.options.isEmpty()) {
+                return null; // 只要有一道拉取失败，直接回退离线题库
+            }
+            out.add(q);
+        }
+        return out;
+    }
+
     /**
-     * 回传答题结果到后台（更新掌握度）。resultsJson 形如 [{"knowledge":..,"correct":true}]。
-     * 静默失败，不影响本地解锁。必须在后台线程调用。
+     * 回传答题结果到 WordPress。
+     * 由于我们的题库没有做掌握度算法，这里只需把答对的题目 ID 发过去。
+     * resultsJson 形如 [{"id":"1","correct":true}]
      */
     public static void submitResults(String baseUrl, String childId, String resultsJson) {
         HttpURLConnection conn = null;
         try {
-            String url = normalizeBase(baseUrl) + "/api/submit";
+            // 此处调用我们之前写的提交答案接口
+            String url = WP_BASE_URL + "wp-json/quizlock/v1/questions/submit";
             conn = (HttpURLConnection) new URL(url).openConnection();
             conn.setRequestMethod("POST");
             conn.setDoOutput(true);
             conn.setConnectTimeout(CONNECT_TIMEOUT_MS);
             conn.setReadTimeout(READ_TIMEOUT_MS);
-            conn.setRequestProperty("Content-Type", "application/x-www-form-urlencoded; charset=UTF-8");
-            String body = "child_id=" + enc(childId) + "&results=" + enc(resultsJson);
-            try (OutputStream os = conn.getOutputStream()) {
-                os.write(body.getBytes(StandardCharsets.UTF_8));
+            conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
+            if (!WP_TOKEN.isEmpty()) {
+                conn.setRequestProperty("Authorization", WP_TOKEN);
             }
-            conn.getResponseCode();
+
+            // 解析 kidslock 传过来的结果
+            JSONArray arr = new JSONArray(resultsJson);
+            if (arr.length() > 0) {
+                JSONObject first = arr.getJSONObject(0);
+                String qId = first.optString("id");
+                boolean correct = first.optBoolean("correct");
+                String userAnswer = first.optString("user_answer", "");
+
+                JSONObject body = new JSONObject();
+                body.put("question_id", qId);
+                body.put("answer", userAnswer); // 注意：WordPress 是根据文本匹配的
+                
+                try (OutputStream os = conn.getOutputStream()) {
+                    os.write(body.toString().getBytes(StandardCharsets.UTF_8));
+                }
+                int code = conn.getResponseCode();
+                Log.d(TAG, "submit Wp code: " + code);
+            }
         } catch (Exception e) {
             Log.w(TAG, "submitResults failed: " + e.getMessage());
         } finally {
@@ -176,35 +219,14 @@ public class QuestionBank {
         return sb.toString();
     }
 
-    private static String normalizeBase(String baseUrl) {
-        String u = baseUrl == null ? "" : baseUrl.trim();
-        if (u.isEmpty()) return "";
-        if (!u.startsWith("http://") && !u.startsWith("https://")) u = "http://" + u;
-        while (u.endsWith("/")) u = u.substring(0, u.length() - 1);
-        return u;
-    }
-
-    private static String enc(String s) {
-        try {
-            return URLEncoder.encode(s == null ? "" : s, "UTF-8");
-        } catch (Exception e) {
-            return "";
-        }
-    }
-
     // ==================== 选题（离线用） ====================
 
-    /** 年级 → 科目集（小学语数英；初中语数英 + 该年级开设的副科）。 */
     public List<String> gradeSubjects(int grade) {
         switch (grade) {
-            case 7:
-                return new ArrayList<>(JUNIOR_G7);
-            case 8:
-                return new ArrayList<>(JUNIOR_G8);
-            case 9:
-                return new ArrayList<>(JUNIOR_G9);
-            default:
-                return new ArrayList<>(PRIMARY_SUBJECTS);
+            case 7: return new ArrayList<>(JUNIOR_G7);
+            case 8: return new ArrayList<>(JUNIOR_G8);
+            case 9: return new ArrayList<>(JUNIOR_G9);
+            default: return new ArrayList<>(PRIMARY_SUBJECTS);
         }
     }
 
@@ -218,18 +240,13 @@ public class QuestionBank {
         return out;
     }
 
-    /**
-     * 抽取一轮题目（默认 requiredCount 道），弱项优先。
-     * masteryJson: { "知识点": 掌握度0~1 }
-     */
     public List<Question> getRound(int grade, List<String> subjects, int count, String masteryJson) {
         List<Question> pool = filter(grade, subjects);
         if (pool.isEmpty()) return new ArrayList<>();
         JSONObject mastery = new JSONObject();
         try {
             if (masteryJson != null) mastery = new JSONObject(masteryJson);
-        } catch (Exception ignore) {
-        }
+        } catch (Exception ignore) {}
 
         List<Question> picked = new ArrayList<>();
         List<Question> working = new ArrayList<>(pool);
@@ -239,7 +256,7 @@ public class QuestionBank {
             for (int i = 0; i < working.size(); i++) {
                 Question q = working.get(i);
                 double m = mastery.optDouble(q.knowledge, 0.5);
-                double w = Math.max(0.05, 1.0 - m); // 掌握度越低权重越高
+                double w = Math.max(0.05, 1.0 - m);
                 weights[i] = w;
                 totalW += w;
             }
@@ -247,10 +264,7 @@ public class QuestionBank {
             int idx = working.size() - 1;
             for (int i = 0; i < weights.length; i++) {
                 r -= weights[i];
-                if (r <= 0) {
-                    idx = i;
-                    break;
-                }
+                if (r <= 0) { idx = i; break; }
             }
             Question chosen = working.remove(idx);
             Collections.shuffle(chosen.options, random);
@@ -259,22 +273,12 @@ public class QuestionBank {
         return picked;
     }
 
-    public int size() {
-        return all.size();
-    }
+    public int size() { return all.size(); }
 
-    /** 该年级是否有内置题目（目前内置题库只覆盖部分年级）。 */
     public boolean hasQuestionsForGrade(int grade) {
         return !filter(grade, null).isEmpty();
     }
 
-    /**
-     * 找离目标年级最近、且确实有题目的年级。
-     * 用于家长选了 1~9 年级、但内置题库没覆盖该年级时的兜底，
-     * 避免锁屏界面出现“暂无题目”把孩子卡死。
-     *
-     * @return 最近的有题年级；题库为空时返回 -1
-     */
     public int nearestGradeWithQuestions(int grade) {
         int best = -1;
         int bestDiff = Integer.MAX_VALUE;
