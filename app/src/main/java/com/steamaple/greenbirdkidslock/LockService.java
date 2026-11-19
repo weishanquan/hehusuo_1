@@ -15,9 +15,14 @@ import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.WindowManager;
-import android.widget.Button;
+import android.widget.FrameLayout;
+import android.widget.ImageView;
+import android.widget.TextView;
 
 import androidx.core.app.NotificationCompat;
+
+// 如果你用了 Glide 加载动图，取消下面这行注释
+// import com.bumptech.glide.Glide;
 
 public class LockService extends Service {
 
@@ -26,6 +31,10 @@ public class LockService extends Service {
     private Runnable lockRunnable;
     private WindowManager windowManager;
     private View overlayView;
+    
+    // 倒计时相关
+    private Handler countdownHandler = new Handler(Looper.getMainLooper());
+    private int countdownSeconds = 10;
 
     private static final String CHANNEL_ID = "kids_lock_channel";
     private static final int NOTIFICATION_ID = 1001;
@@ -40,74 +49,54 @@ public class LockService extends Service {
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
-        // 1. 启动前台服务，防止被系统杀掉
         createNotificationChannel();
         startForeground(NOTIFICATION_ID, buildNotification());
 
-        // 2. 判断是不是家长点击“开启孩子模式”传进来的延迟启动
+        if (intent != null && "ACTION_FREE_WINDOW".equals(intent.getAction())) {
+            removeOverlay();
+            startFreeWindowTimer();
+            return START_STICKY;
+        }
+
         boolean isTimerStart = intent != null && intent.getBooleanExtra("start_by_timer", false);
 
         if (isTimerStart) {
-            // 获取家长设置的时间（分钟）
-            int interval = prefManager.getIntervalMinutes();
-            long delayMs = (interval == 0) ? 10 * 1000L : interval * 60 * 1000L;
-
-            // 取消之前的计时器（如果多次点击）
-            if (lockRunnable != null) {
-                handler.removeCallbacks(lockRunnable);
-            }
-
-            // 创建新的倒计时任务
-            lockRunnable = () -> {
-                // 时间到！弹出答题界面并显示遮罩
-                if (prefManager.isChildMode()) {
-                    showLockScreen();
-                    showOverlay(); // 盖住桌面和微信
-                }
-            };
-
-            // 开始倒计时
-            handler.postDelayed(lockRunnable, delayMs);
+            startFreeWindowTimer();
         } else {
-            // 如果不是家长点击的（比如开机自启），且当前是孩子模式，直接锁屏
             if (prefManager.isChildMode()) {
-                showLockScreen();
-                showOverlay();
+                showLockScreenWithGate();
             }
         }
 
         return START_STICKY;
     }
 
-    /**
-     * 拉起答题界面
-     */
-    private void showLockScreen() {
-        Intent lockIntent = new Intent(this, LockScreenActivity.class);
-        lockIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-        startActivity(lockIntent);
+    private void startFreeWindowTimer() {
+        int interval = prefManager.getIntervalMinutes();
+        long delayMs = (interval == 0) ? 10 * 1000L : interval * 60 * 1000L;
+        if (lockRunnable != null) handler.removeCallbacks(lockRunnable);
+        lockRunnable = () -> {
+            if (prefManager.isChildMode()) {
+                showLockScreenWithGate();
+            }
+        };
+        handler.postDelayed(lockRunnable, delayMs);
     }
 
     /**
-     * 显示全屏悬浮窗（防止孩子按 Home 键退回桌面）
+     * 核心方法：弹出全屏透明图片 + 10秒倒计时 + 拉起85%答题页
      */
-    private void showOverlay() {
-        if (overlayView != null) return; // 已经显示了就不重复显示
+    private void showLockScreenWithGate() {
+        if (overlayView != null) return;
 
-        // 检查悬浮窗权限
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !android.provider.Settings.canDrawOverlays(this)) {
-            return; // 没权限直接返回，等待用户去授权
+            return;
         }
 
         try {
             overlayView = LayoutInflater.from(this).inflate(R.layout.overlay_lock, null);
-
-            int type;
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                type = WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY;
-            } else {
-                type = WindowManager.LayoutParams.TYPE_PHONE;
-            }
+            int type = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O ?
+                    WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY : WindowManager.LayoutParams.TYPE_PHONE;
 
             WindowManager.LayoutParams params = new WindowManager.LayoutParams(
                     WindowManager.LayoutParams.MATCH_PARENT,
@@ -119,24 +108,57 @@ public class LockService extends Service {
                     PixelFormat.TRANSLUCENT
             );
             params.gravity = Gravity.CENTER;
+            
+            // 强制视图背景透明
+            overlayView.setBackgroundColor(android.graphics.Color.TRANSPARENT);
+
+            // --- 加载图片 (如果你用了 Glide 动图，请解开注释) ---
+            ImageView ivGate = overlayView.findViewById(R.id.ivGate);
+            // Glide.with(this).asGif().load(R.drawable.door_bg).into(ivGate); 
 
             windowManager.addView(overlayView, params);
 
-            Button btnUnlock = overlayView.findViewById(R.id.btnOverlayUnlock);
-            if (btnUnlock != null) {
-                btnUnlock.setOnClickListener(v -> {
-                    removeOverlay();
-                    showLockScreen();
-                });
-            }
+            // 开始 10 秒倒计时
+            countdownSeconds = 10;
+            TextView tvCountDown = overlayView.findViewById(R.id.tvCountDown);
+            FrameLayout flQuizContainer = overlayView.findViewById(R.id.flQuizContainer);
+            
+            countdownHandler.post(new Runnable() {
+                @Override
+                public void run() {
+                    if (countdownSeconds > 0) {
+                        tvCountDown.setText(countdownSeconds + " 秒后开始答题...");
+                        countdownSeconds--;
+                        countdownHandler.postDelayed(this, 1000);
+                    } else {
+                        // 倒计时结束
+                        tvCountDown.setVisibility(View.GONE);
+                        
+                        // 显示答题框，占屏幕 85%
+                        flQuizContainer.setVisibility(View.VISIBLE);
+                        
+                        int screenWidth = getResources().getDisplayMetrics().widthPixels;
+                        int screenHeight = getResources().getDisplayMetrics().heightPixels;
+                        FrameLayout.LayoutParams lp = new FrameLayout.LayoutParams(
+                                (int) (screenWidth * 0.85),
+                                (int) (screenHeight * 0.85)
+                        );
+                        lp.gravity = Gravity.CENTER;
+                        flQuizContainer.setLayoutParams(lp);
+
+                        // 拉起真正的答题界面
+                        Intent lockIntent = new Intent(LockService.this, LockScreenActivity.class);
+                        lockIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                        startActivity(lockIntent);
+                    }
+                }
+            });
+
         } catch (Exception e) {
             e.printStackTrace();
         }
     }
 
-    /**
-     * 隐藏悬浮窗（答题正确后或进入后台时调用）
-     */
     public void removeOverlay() {
         if (overlayView != null && windowManager != null) {
             try {
@@ -144,6 +166,7 @@ public class LockService extends Service {
             } catch (Exception ignored) {}
             overlayView = null;
         }
+        countdownHandler.removeCallbacksAndMessages(null);
     }
 
     private void createNotificationChannel() {
@@ -164,7 +187,7 @@ public class LockService extends Service {
         return new NotificationCompat.Builder(this, CHANNEL_ID)
                 .setContentTitle("呵护锁正在运行")
                 .setContentText("请勿关闭，以保障孩子健康使用手机")
-                .setSmallIcon(android.R.drawable.ic_lock_lock) // 如果你有自己图标可以换
+                .setSmallIcon(android.R.drawable.ic_lock_lock)
                 .setPriority(NotificationCompat.PRIORITY_LOW)
                 .build();
     }
@@ -182,23 +205,18 @@ public class LockService extends Service {
     public IBinder onBind(Intent intent) {
         return null;
     }
-        // ==================== 下面是补充的静态方法 ====================
 
     public static void requestFreeWindow(Context context) {
-        // 隐藏悬浮窗，让服务进入倒计时自由模式
         Intent intent = new Intent(context, LockService.class);
         intent.setAction("ACTION_FREE_WINDOW");
         context.startService(intent);
     }
 
     public static void requestUnlock(Context context) {
-        // 停止前台服务，彻底解锁
         Intent intent = new Intent(context, LockService.class);
         context.stopService(intent);
     }
 
     public static void setLockScreenVisible(boolean visible) {
-        // 原版用来记录锁屏界面是否在前台。为了兼容，这里留空即可。
-        // 如果原版逻辑强依赖这个，可以在 PrefManager 里存个 boolean。
     }
 }
