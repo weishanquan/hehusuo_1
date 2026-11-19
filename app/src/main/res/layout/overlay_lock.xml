@@ -1,28 +1,32 @@
 <?xml version="1.0" encoding="utf-8"?>
-<FrameLayout xmlns:android="https://biduncle.com/hehusuo/img/"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/overlayRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#F0000000"
+    android:background="@android:color/transparent" 
     android:focusable="true"
     android:focusableInTouchMode="true"
     android:clickable="true">
 
-    <!-- 大门背景图 -->
+    <!-- 
+        1. 因为这里是纯透明的，如果你的 GIF 没有铺满屏幕，
+        四周就会直接透出手机桌面的画面！
+    -->
     <ImageView
         android:id="@+id/ivGate"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:scaleType="centerCrop"
-        android:src="@drawable/close_door" />
+        android:src="@drawable/door_bg" />
+        <!-- 注意：如果你用 Glide 加载动图，这里的 src 可以删掉，靠代码加载 -->
 
-    <!-- 10秒后的倒计时提示 -->
+    <!-- 倒计时文字 -->
     <TextView
         android:id="@+id/tvCountDown"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_gravity="bottom|center_horizontal"
-        android:layout_marginBottom="100dp"
+        android:layout_marginBottom="120dp"
         android:text="10 秒后开始答题..."
         android:textColor="#FFFFFF"
         android:textSize="24sp"
@@ -32,7 +36,11 @@
         android:shadowDy="2"
         android:shadowRadius="4" />
 
-    <!-- 答题界面容器 (默认隐藏，10秒后显示，占据85%) -->
+    <!-- 
+        答题框容器
+        因为外层父布局是透明的，为了让答题框里的字看得清，
+        这里我们给它加了一个白色的背景（#FFFFFF）。
+    -->
     <FrameLayout
         android:id="@+id/flQuizContainer"
         android:layout_width="85%"
@@ -42,7 +50,7 @@
         android:background="#FFFFFF"
         android:elevation="10dp">
 
-        <!-- 答题内容由 LockScreenActivity 动态加载进来，这里预留一个容器 -->
+        <!-- 答题内容容器 -->
         <LinearLayout
             android:id="@+id/quizContentHolder"
             android:layout_width="match_parent"
