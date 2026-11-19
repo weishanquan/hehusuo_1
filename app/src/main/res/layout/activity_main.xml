@@ -155,6 +155,42 @@
                 android:text="10秒·测试（仅用于联调）" android:textSize="16sp"
                 android:background="@drawable/btn_settings_bg" android:textColor="@color/highlight" />
         </GridLayout>
+        
+        <!-- 自定义时间输入 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:layout_marginBottom="16dp">
+            
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="自定义(分钟)："
+                android:textColor="@color/text_primary"
+                android:textSize="16sp" />
+                
+            <EditText
+                android:id="@+id/etCustomInterval"
+                android:layout_width="80dp"
+                android:layout_height="50dp"
+                android:inputType="number"
+                android:gravity="center"
+                android:textColor="@color/text_primary"
+                android:background="@drawable/btn_settings_bg"
+                android:padding="8dp" />
+                
+            <Button
+                android:id="@+id/btnApplyCustomInterval"
+                android:layout_width="wrap_content"
+                android:layout_height="50dp"
+                android:layout_marginStart="8dp"
+                android:text="应用"
+                android:textSize="16sp"
+                android:background="@drawable/btn_settings_bg"
+                android:textColor="@color/btn_text" />
+        </LinearLayout>
 
         <TextView
             android:id="@+id/tvUnlockCount"
