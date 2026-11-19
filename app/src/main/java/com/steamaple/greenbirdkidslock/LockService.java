@@ -182,4 +182,23 @@ public class LockService extends Service {
     public IBinder onBind(Intent intent) {
         return null;
     }
+        // ==================== 下面是补充的静态方法 ====================
+
+    public static void requestFreeWindow(Context context) {
+        // 隐藏悬浮窗，让服务进入倒计时自由模式
+        Intent intent = new Intent(context, LockService.class);
+        intent.setAction("ACTION_FREE_WINDOW");
+        context.startService(intent);
+    }
+
+    public static void requestUnlock(Context context) {
+        // 停止前台服务，彻底解锁
+        Intent intent = new Intent(context, LockService.class);
+        context.stopService(intent);
+    }
+
+    public static void setLockScreenVisible(boolean visible) {
+        // 原版用来记录锁屏界面是否在前台。为了兼容，这里留空即可。
+        // 如果原版逻辑强依赖这个，可以在 PrefManager 里存个 boolean。
+    }
 }
