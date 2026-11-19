@@ -7,13 +7,17 @@ public class PrefManager {
     private final SharedPreferences prefs;
     private final Context context;
 
+    // 模式常量
+    public static final int MODE_PARENT = 0;
+    public static final int MODE_CHILD = 1;
+
     public PrefManager(Context context) {
         this.context = context;
         prefs = context.getSharedPreferences("kids_lock_prefs", Context.MODE_PRIVATE);
     }
 
     // ==========================================
-    // 1. 我们新加的方法（用于自定义时间和模式）
+    // 1. 新加的方法（用于自定义时间和模式）
     // ==========================================
     public boolean isChildMode() {
         return prefs.getBoolean("child_mode", false);
@@ -31,20 +35,17 @@ public class PrefManager {
         prefs.edit().putInt("interval_minutes", minutes).apply();
     }
 
+    public int getIntervalSeconds() {
+        int mins = getIntervalMinutes();
+        return mins == 0 ? 10 : mins * 60;
+    }
+
     public boolean isOnlineEnabled() {
         return prefs.getBoolean("online_enabled", true);
     }
 
     public void setOnlineEnabled(boolean enabled) {
         prefs.edit().putBoolean("online_enabled", enabled).apply();
-    }
-
-    public String getPin() {
-        return prefs.getString("parent_pin", "1234");
-    }
-
-    public void setPin(String pin) {
-        prefs.edit().putString("parent_pin", pin).apply();
     }
 
     public int getGrade() {
@@ -63,55 +64,36 @@ public class PrefManager {
         prefs.edit().putInt("unlock_count", count).apply();
     }
 
-
     // ==========================================
-    // 2. 原版代码里用到的方法（为了通过编译必须保留）
+    // 2. 在线题库
     // ==========================================
-    
-    // --- 在线题库相关 ---
     public boolean isOnline() {
-        return prefs.getBoolean("is_online", true); // 默认开启
-    }
-
-    public void setOnline(boolean online) {
-        prefs.edit().putBoolean("is_online", online).apply();
+        return prefs.getBoolean("is_online", true);
     }
 
     public String getServerUrl() {
         return prefs.getString("server_url", "https://biduncle.com/");
     }
 
-    public void setServerUrl(String url) {
-        prefs.edit().putString("server_url", url).apply();
-    }
-
     public String getChildId() {
         return prefs.getString("child_id", "child1");
-    }
-
-    public void setChildId(String id) {
-        prefs.edit().putString("child_id", id).apply();
     }
 
     public String getEdition() {
         return prefs.getString("edition", "通用");
     }
 
-    public void setEdition(String edition) {
-        prefs.edit().putString("edition", edition).apply();
-    }
-
-    // --- 掌握度算法相关 ---
     public String getMasteryJson() {
         return prefs.getString("mastery_json", "{}");
     }
 
     public void recordAnswer(String knowledge, boolean correct) {
-        // 原版用来记录薄弱知识点的，这里为了兼容做个空实现
-        // 如果需要真正记录，可以在这里写 JSON 解析和保存
+        // 空实现
     }
 
-    // --- 锁屏状态与开机自启相关 ---
+    // ==========================================
+    // 3. 开机与锁屏状态
+    // ==========================================
     public boolean isLocked() {
         return prefs.getBoolean("is_locked", false);
     }
@@ -124,19 +106,64 @@ public class PrefManager {
         return prefs.getBoolean("auto_start", true);
     }
 
-    public void setAutoStart(boolean autoStart) {
-        prefs.edit().putBoolean("auto_start", autoStart).apply();
-    }
-
     public void setHomeAliasEnabled(Context context, boolean enabled) {
-        // 原版用来控制桌面别名（可能用来伪装图标），这里留空
     }
 
     public void stopTimer() {
-        // 原版用来停止计时的，现在我们的 LockService 里已经处理了，这里留空
     }
 
-    // --- 解锁问题 ---
+    public void setMode(int mode) {
+        prefs.edit().putInt("app_mode", mode).apply();
+    }
+
+    public void startTimerSeconds(int seconds) {
+        // 留空
+    }
+
+    // ==========================================
+    // 4. 家长 PIN 相关 (包含防乱按锁定逻辑)
+    // ==========================================
+    public String getParentPin() {
+        return prefs.getString("parent_pin", "1234");
+    }
+
+    public String getPin() {
+        return getParentPin();
+    }
+
+    public void setPin(String pin) {
+        prefs.edit().putString("parent_pin", pin).apply();
+    }
+
+    public void recordPinFailure() {
+        int count = prefs.getInt("pin_fail_count", 0) + 1;
+        if (count >= 2) {
+            prefs.edit().putInt("pin_fail_count", 0)
+                    .putLong("pin_lock_until", System.currentTimeMillis() + 10 * 60 * 1000L) // 锁10分钟
+                    .apply();
+        } else {
+            prefs.edit().putInt("pin_fail_count", count).apply();
+        }
+    }
+
+    public boolean isPinLocked() {
+        long until = prefs.getLong("pin_lock_until", 0);
+        return System.currentTimeMillis() < until;
+    }
+
+    public long getPinLockRemainingMillis() {
+        long until = prefs.getLong("pin_lock_until", 0);
+        long remain = until - System.currentTimeMillis();
+        return remain > 0 ? remain : 0;
+    }
+
+    public void resetPinFailures() {
+        prefs.edit().putInt("pin_fail_count", 0).putLong("pin_lock_until", 0).apply();
+    }
+
+    // ==========================================
+    // 5. 解锁问题相关 (包含防乱按锁定逻辑)
+    // ==========================================
     public String getMotherYear() {
         return prefs.getString("mother_year", "1975");
     }
@@ -151,5 +178,31 @@ public class PrefManager {
 
     public void setFatherYear(String year) {
         prefs.edit().putString("father_year", year).apply();
+    }
+
+    public void recordSecurityFailure() {
+        int count = prefs.getInt("security_fail_count", 0) + 1;
+        if (count >= 2) {
+            prefs.edit().putInt("security_fail_count", 0)
+                    .putLong("security_lock_until", System.currentTimeMillis() + 40 * 60 * 1000L) // 锁40分钟
+                    .apply();
+        } else {
+            prefs.edit().putInt("security_fail_count", count).apply();
+        }
+    }
+
+    public boolean isSecurityLocked() {
+        long until = prefs.getLong("security_lock_until", 0);
+        return System.currentTimeMillis() < until;
+    }
+
+    public long getSecurityLockRemainingMillis() {
+        long until = prefs.getLong("security_lock_until", 0);
+        long remain = until - System.currentTimeMillis();
+        return remain > 0 ? remain : 0;
+    }
+
+    public void resetSecurityFailures() {
+        prefs.edit().putInt("security_fail_count", 0).putLong("security_lock_until", 0).apply();
     }
 }
