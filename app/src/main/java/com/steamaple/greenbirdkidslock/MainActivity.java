@@ -316,7 +316,7 @@ public class MainActivity extends AppCompatActivity {
         }
         box.addView(guideButton("③ 允许「开机自启动」", v -> openAutoStartSettings()));
 
-        Button close = guideButton("稍后再说", v -> {
+        Button close = guideButton("确定", v -> {
             if (holder[0] != null) holder[0].dismiss();
         });
         LinearLayout.LayoutParams closeLp = new LinearLayout.LayoutParams(
