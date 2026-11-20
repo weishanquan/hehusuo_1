@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="https://biduncle.com/hehusuo/img"
     android:id="@+id/overlayRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
@@ -9,16 +9,15 @@
     android:clickable="true">
 
     <!-- 
-        1. 因为这里是纯透明的，如果你的 GIF 没有铺满屏幕，
-        四周就会直接透出手机桌面的画面！
+        注意：这里必须有一张名叫 door_bg 的图片在 res/drawable/ 目录下
+        如果你还没传图片，先随便传一张 png 上去，名字叫 door_bg.png
     -->
     <ImageView
         android:id="@+id/ivGate"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:scaleType="centerCrop"
-        android:src="@drawable/door_bg" />
-        <!-- 注意：如果你用 Glide 加载动图，这里的 src 可以删掉，靠代码加载 -->
+        android:src="@drawable/close_door" />
 
     <!-- 倒计时文字 -->
     <TextView
@@ -36,15 +35,11 @@
         android:shadowDy="2"
         android:shadowRadius="4" />
 
-    <!-- 
-        答题框容器
-        因为外层父布局是透明的，为了让答题框里的字看得清，
-        这里我们给它加了一个白色的背景（#FFFFFF）。
-    -->
+    <!-- 答题框容器：尺寸由 Java 代码动态设置为 85%，这里先写 match_parent -->
     <FrameLayout
         android:id="@+id/flQuizContainer"
-        android:layout_width="85%"
-        android:layout_height="85%"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
         android:layout_gravity="center"
         android:visibility="gone"
         android:background="#FFFFFF"
