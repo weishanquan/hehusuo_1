@@ -6,16 +6,10 @@ import android.app.NotificationManager;
 import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
-import android.graphics.PixelFormat;
 import android.os.Build;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
-import android.view.Gravity;
-import android.view.LayoutInflater;
-import android.view.View;
-import android.view.WindowManager;
-import android.widget.TextView;
 
 import androidx.core.app.NotificationCompat;
 
@@ -23,12 +17,9 @@ public class LockService extends Service {
 
     private Handler handler;
     private Runnable lockRunnable;
-    private WindowManager windowManager;
-    private View overlayView;
     
-    // 倒计时相关
+    // 定时器，用于循环计时
     private Handler countdownHandler = new Handler(Looper.getMainLooper());
-    private int countdownSeconds = 10;
 
     private static final String CHANNEL_ID = "kids_lock_channel";
     private static final int NOTIFICATION_ID = 1001;
@@ -37,7 +28,6 @@ public class LockService extends Service {
     public void onCreate() {
         super.onCreate();
         handler = new Handler(Looper.getMainLooper());
-        windowManager = (WindowManager) getSystemService(WINDOW_SERVICE);
     }
 
     @Override
@@ -45,19 +35,8 @@ public class LockService extends Service {
         createNotificationChannel();
         startForeground(NOTIFICATION_ID, buildNotification());
 
-        if (intent != null && "ACTION_FREE_WINDOW".equals(intent.getAction())) {
-            removeOverlay();
-            startFreeWindowTimer();
-            return START_STICKY;
-        }
-
-        boolean isTimerStart = intent != null && intent.getBooleanExtra("start_by_timer", false);
-        
-        if (isTimerStart) {
-            startFreeWindowTimer();
-        } else {
-            showLockScreenWithGate();
-        }
+        // 循环启动后台计时器
+        startFreeWindowTimer();
 
         return START_STICKY;
     }
@@ -69,20 +48,10 @@ public class LockService extends Service {
         if (lockRunnable != null) handler.removeCallbacks(lockRunnable);
         
         lockRunnable = () -> {
-            showLockScreenWithGate();
+            // 时间到，直接拉起答题界面（图片由答题界面内部自己处理）
+            launchLockActivity();
         };
         handler.postDelayed(lockRunnable, delayMs);
-    }
-
-        private void showLockScreenWithGate() {
-        // 因为答题界面自带 10 秒图片倒计时，这里不需要悬浮窗了，直接拉起答题页！
-        launchLockActivity();
-    }
-
-        } catch (Exception e) {
-            e.printStackTrace();
-            launchLockActivity();
-        }
     }
 
     private void launchLockActivity() {
@@ -90,18 +59,8 @@ public class LockService extends Service {
         lockIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         startActivity(lockIntent);
         
-        // 循环计时
+        // 拉起界面后，开始下一轮循环计时
         startFreeWindowTimer();
-    }
-
-    public void removeOverlay() {
-        if (overlayView != null && windowManager != null) {
-            try {
-                windowManager.removeView(overlayView);
-            } catch (Exception ignored) {}
-            overlayView = null;
-        }
-        countdownHandler.removeCallbacksAndMessages(null);
     }
 
     private void createNotificationChannel() {
@@ -133,7 +92,6 @@ public class LockService extends Service {
         if (handler != null && lockRunnable != null) {
             handler.removeCallbacks(lockRunnable);
         }
-        removeOverlay();
     }
 
     @Override
@@ -142,7 +100,7 @@ public class LockService extends Service {
     }
 
     // ==========================================
-    // 补齐原版缺失的方法，防止其他文件报错
+    // 必须保留的静态方法，防止其他文件报错
     // ==========================================
     public static void requestFreeWindow(Context context) {
         Intent intent = new Intent(context, LockService.class);
