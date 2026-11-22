@@ -182,3 +182,20 @@ public class LockService extends Service {
         return null;
     }
 }
+    // ==========================================
+    // 补齐原版静态方法，防止 LockScreenActivity 报错
+    // ==========================================
+    public static void requestFreeWindow(Context context) {
+        Intent intent = new Intent(context, LockService.class);
+        intent.setAction("ACTION_FREE_WINDOW");
+        context.startService(intent);
+    }
+
+    public static void requestUnlock(Context context) {
+        Intent intent = new Intent(context, LockService.class);
+        context.stopService(intent);
+    }
+
+    public static void setLockScreenVisible(boolean visible) {
+        // 这里留空即可，原版用来控制悬浮窗，我们现在的逻辑不需要
+    }
