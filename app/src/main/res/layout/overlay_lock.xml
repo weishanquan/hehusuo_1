@@ -3,58 +3,33 @@
     android:id="@+id/overlayRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#E6000000"
+    android:background="@android:color/transparent" 
     android:focusable="true"
     android:focusableInTouchMode="true"
     android:clickable="true">
 
-    <LinearLayout
+    <!-- 全屏透明背景图（你的图片必须有透明通道，比如 PNG/GIF） -->
+    <ImageView
+        android:id="@+id/ivGate"
         android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="fitCenter"
+        android:src="@drawable/close_door" />
+
+    <!-- 10秒倒计时文字 -->
+    <TextView
+        android:id="@+id/tvCountDown"
+        android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:layout_gravity="center"
-        android:orientation="vertical"
-        android:gravity="center"
-        android:padding="32dp">
+        android:layout_gravity="bottom|center_horizontal"
+        android:layout_marginBottom="120dp"
+        android:text="10 秒后开始答题..."
+        android:textColor="#FFFFFF"
+        android:textSize="24sp"
+        android:textStyle="bold"
+        android:shadowColor="#000000"
+        android:shadowDx="2"
+        android:shadowDy="2"
+        android:shadowRadius="4" />
 
-        <!-- 应用图标 -->
-        <ImageView
-            android:layout_width="80dp"
-            android:layout_height="80dp"
-            android:src="@mipmap/ic_launcher"
-            android:contentDescription="@null" />
-
-        <!-- 大标题 -->
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="24dp"
-            android:text="手机已锁定"
-            android:textColor="@android:color/white"
-            android:textSize="32sp"
-            android:textStyle="bold" />
-
-        <!-- 副标题 -->
-        <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:text="请点击下方按钮完成答题解锁"
-            android:textColor="#E0E0E0"
-            android:textSize="18sp" />
-
-        <!-- 解锁按钮（加宽加高，方便手指点击） -->
-        <Button
-            android:id="@+id/btnOverlayUnlock"
-            android:layout_width="match_parent"
-            android:layout_height="64dp"
-            android:layout_marginTop="40dp"
-            android:layout_marginHorizontal="32dp"
-            android:text="开始答题解锁"
-            android:textColor="@android:color/white"
-            android:textSize="20sp"
-            android:background="@drawable/btn_option_bg"
-            android:focusable="true"
-            android:focusableInTouchMode="true" />
-
-    </LinearLayout>
 </FrameLayout>
