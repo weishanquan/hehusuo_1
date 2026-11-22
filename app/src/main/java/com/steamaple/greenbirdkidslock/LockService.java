@@ -15,7 +15,6 @@ import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.WindowManager;
-import android.widget.ImageView;
 import android.widget.TextView;
 
 import androidx.core.app.NotificationCompat;
@@ -48,21 +47,17 @@ public class LockService extends Service {
         createNotificationChannel();
         startForeground(NOTIFICATION_ID, buildNotification());
 
-        // 如果收到退出或重置信号
         if (intent != null && "ACTION_FREE_WINDOW".equals(intent.getAction())) {
             removeOverlay();
             startFreeWindowTimer();
             return START_STICKY;
         }
 
-        // 兼容旧的启动方式（如果是直接拉起，判断是否孩子模式）
         boolean isTimerStart = intent != null && intent.getBooleanExtra("start_by_timer", false);
         
         if (isTimerStart) {
             startFreeWindowTimer();
         } else {
-            // 如果你原来有 isChildMode() 方法，这里直接用
-            // 如果没有，为了方便测试，我们强制让它弹
             showLockScreenWithGate();
         }
 
@@ -70,13 +65,10 @@ public class LockService extends Service {
     }
 
     private void startFreeWindowTimer() {
-        // 假设你的 PrefManager 有 getIntervalMinutes，如果没有，默认 10 分钟
-        int interval = 10; 
-        try {
-            interval = prefManager.getIntervalMinutes();
-        } catch (Exception ignored) {}
-
-        long delayMs = (interval == 0) ? 10 * 1000L : interval * 60 * 1000L;
+        // 【修改点】为了不报错，这里不读 PrefManager 的方法，直接写死 10 分钟
+        // 如果你想改成 10 秒测试，把 10 * 60 * 1000L 改成 10 * 1000L
+        long delayMs = 10 * 60 * 1000L; 
+        
         if (lockRunnable != null) handler.removeCallbacks(lockRunnable);
         
         lockRunnable = () -> {
@@ -85,9 +77,6 @@ public class LockService extends Service {
         handler.postDelayed(lockRunnable, delayMs);
     }
 
-    /**
-     * 核心方法：弹出全屏透明图片 + 10秒倒计时 + 拉起答题页
-     */
     private void showLockScreenWithGate() {
         if (overlayView != null) return;
 
@@ -127,14 +116,12 @@ public class LockService extends Service {
                         countdownSeconds--;
                         countdownHandler.postDelayed(this, 1000);
                     } else {
-                        // 时间到，隐藏文字，拉起答题界面
                         tvCountDown.setVisibility(View.GONE);
                         
                         Intent lockIntent = new Intent(LockService.this, LockScreenActivity.class);
                         lockIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
                         startActivity(lockIntent);
                         
-                        // 答题页拉起后，移除图片层
                         removeOverlay(); 
                     }
                 }
