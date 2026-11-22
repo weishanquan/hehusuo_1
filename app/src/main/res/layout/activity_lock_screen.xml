@@ -137,6 +137,26 @@
                 android:textSize="24sp"
                 android:textStyle="bold"
                 android:layout_marginBottom="24dp" />
+            <!-- 🔴 新增：忘记密码解锁问题二选一（默认隐藏） -->
+            <LinearLayout
+                android:id="@+id/layoutRecoveryQuestions"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:visibility="gone"
+                android:gravity="center">
+
+                <Button android:id="@+id/btnQMother"
+                    android:layout_width="match_parent" android:layout_height="56dp"
+                    android:layout_marginBottom="16dp"
+                    android:text="问题一：母亲的出生年份" android:textSize="18sp"
+                    android:background="@drawable/btn_pin_bg" android:textColor="@color/btn_text" />
+                <Button android:id="@+id/btnQFather"
+                    android:layout_width="match_parent" android:layout_height="56dp"
+                    android:layout_marginBottom="24dp"
+                    android:text="问题二：父亲的出生年份" android:textSize="18sp"
+                    android:background="@drawable/btn_pin_bg" android:textColor="@color/btn_text" />
+            </LinearLayout>
 
             <LinearLayout
                 android:layout_width="match_parent"
