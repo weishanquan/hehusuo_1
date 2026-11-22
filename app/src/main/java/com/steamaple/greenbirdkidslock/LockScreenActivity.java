@@ -193,16 +193,26 @@ public class LockScreenActivity extends AppCompatActivity {
                 updatePinDisplay();
             }
         });
-        findViewById(R.id.btnPinBack).setOnClickListener(v -> {
+            findViewById(R.id.btnPinBack).setOnClickListener(v -> {
             handler.removeCallbacks(pinWrongRunnable);
             if (recoveryMode) {
                 exitRecoveryMode();
                 return;
             }
-            layoutPin.setVisibility(View.GONE);
-            layoutMain.setVisibility(View.VISIBLE);
-            pinInput.setLength(0);
-            updatePinDisplay();
+
+            // ==========================================
+            // 修改的核心逻辑：判断是否是从桌面点图标拉起的
+            // ==========================================
+            if (isTaskRoot()) {
+                // 如果当前 Activity 是任务栈的根（说明是从桌面图标直接点进来的），直接关闭退出
+                finish();
+            } else {
+                // 如果是从锁屏界面或者答题界面弹出的，正常退回答题主界面
+                layoutPin.setVisibility(View.GONE);
+                layoutMain.setVisibility(View.VISIBLE);
+                pinInput.setLength(0);
+                updatePinDisplay();
+            }
         });
 
         // 忘记密码入口：PIN 码右侧
