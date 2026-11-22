@@ -181,7 +181,6 @@ public class LockService extends Service {
     public IBinder onBind(Intent intent) {
         return null;
     }
-}
     // ==========================================
     // 补齐原版静态方法，防止 LockScreenActivity 报错
     // ==========================================
@@ -199,3 +198,5 @@ public class LockService extends Service {
     public static void setLockScreenVisible(boolean visible) {
         // 这里留空即可，原版用来控制悬浮窗，我们现在的逻辑不需要
     }
+}
+    
