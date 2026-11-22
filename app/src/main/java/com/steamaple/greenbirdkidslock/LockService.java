@@ -74,49 +74,10 @@ public class LockService extends Service {
         handler.postDelayed(lockRunnable, delayMs);
     }
 
-    private void showLockScreenWithGate() {
-        if (overlayView != null) return;
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !android.provider.Settings.canDrawOverlays(this)) {
-            launchLockActivity();
-            return;
-        }
-
-        try {
-            overlayView = LayoutInflater.from(this).inflate(R.layout.overlay_lock, null);
-            int type = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O ?
-                    WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY : WindowManager.LayoutParams.TYPE_PHONE;
-
-            WindowManager.LayoutParams params = new WindowManager.LayoutParams(
-                    WindowManager.LayoutParams.MATCH_PARENT,
-                    WindowManager.LayoutParams.MATCH_PARENT,
-                    type,
-                    WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE |
-                            WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL |
-                            WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
-                    PixelFormat.TRANSLUCENT
-            );
-            params.gravity = Gravity.CENTER;
-            overlayView.setBackgroundColor(android.graphics.Color.TRANSPARENT);
-
-            windowManager.addView(overlayView, params);
-
-            countdownSeconds = 10;
-            TextView tvCountDown = overlayView.findViewById(R.id.tvCountDown);
-            
-            countdownHandler.post(new Runnable() {
-                @Override
-                public void run() {
-                    if (countdownSeconds > 0) {
-                        tvCountDown.setText(countdownSeconds + " 秒后开始答题...");
-                        countdownSeconds--;
-                        countdownHandler.postDelayed(this, 1000);
-                    } else {
-                        removeOverlay(); 
-                        launchLockActivity();
-                    }
-                }
-            });
+        private void showLockScreenWithGate() {
+        // 因为答题界面自带 10 秒图片倒计时，这里不需要悬浮窗了，直接拉起答题页！
+        launchLockActivity();
+    }
 
         } catch (Exception e) {
             e.printStackTrace();
