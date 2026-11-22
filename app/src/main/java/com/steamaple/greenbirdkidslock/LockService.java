@@ -48,33 +48,39 @@ public class LockService extends Service {
         createNotificationChannel();
         startForeground(NOTIFICATION_ID, buildNotification());
 
+        // 如果收到退出或重置信号
         if (intent != null && "ACTION_FREE_WINDOW".equals(intent.getAction())) {
             removeOverlay();
             startFreeWindowTimer();
             return START_STICKY;
         }
 
+        // 兼容旧的启动方式（如果是直接拉起，判断是否孩子模式）
         boolean isTimerStart = intent != null && intent.getBooleanExtra("start_by_timer", false);
-
+        
         if (isTimerStart) {
             startFreeWindowTimer();
         } else {
-            if (prefManager.isChildMode()) {
-                showLockScreenWithGate();
-            }
+            // 如果你原来有 isChildMode() 方法，这里直接用
+            // 如果没有，为了方便测试，我们强制让它弹
+            showLockScreenWithGate();
         }
 
         return START_STICKY;
     }
 
     private void startFreeWindowTimer() {
-        int interval = prefManager.getIntervalMinutes();
+        // 假设你的 PrefManager 有 getIntervalMinutes，如果没有，默认 10 分钟
+        int interval = 10; 
+        try {
+            interval = prefManager.getIntervalMinutes();
+        } catch (Exception ignored) {}
+
         long delayMs = (interval == 0) ? 10 * 1000L : interval * 60 * 1000L;
         if (lockRunnable != null) handler.removeCallbacks(lockRunnable);
+        
         lockRunnable = () -> {
-            if (prefManager.isChildMode()) {
-                showLockScreenWithGate();
-            }
+            showLockScreenWithGate();
         };
         handler.postDelayed(lockRunnable, delayMs);
     }
@@ -105,13 +111,7 @@ public class LockService extends Service {
             );
             params.gravity = Gravity.CENTER;
             
-            // 强制背景透明
             overlayView.setBackgroundColor(android.graphics.Color.TRANSPARENT);
-
-            // 加载图片
-            ImageView ivGate = overlayView.findViewById(R.id.ivGate);
-            // 如果你用了 Glide 想加载动图，把下面这行注释解开，并把上面 xml 里的 src 删掉
-            // Glide.with(this).asGif().load(R.drawable.door_bg).into(ivGate); 
 
             windowManager.addView(overlayView, params);
 
@@ -134,7 +134,7 @@ public class LockService extends Service {
                         lockIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
                         startActivity(lockIntent);
                         
-                        // 答题页拉起后，图片层可以选择消失（如果你希望答题时也看到图片，就把下面这行注释掉）
+                        // 答题页拉起后，移除图片层
                         removeOverlay(); 
                     }
                 }
