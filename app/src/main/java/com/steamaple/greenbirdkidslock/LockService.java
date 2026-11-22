@@ -4,7 +4,6 @@ import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.Service;
-import android.content.Context;
 import android.content.Intent;
 import android.graphics.PixelFormat;
 import android.os.Build;
@@ -21,7 +20,6 @@ import androidx.core.app.NotificationCompat;
 
 public class LockService extends Service {
 
-    private PrefManager prefManager;
     private Handler handler;
     private Runnable lockRunnable;
     private WindowManager windowManager;
@@ -37,7 +35,6 @@ public class LockService extends Service {
     @Override
     public void onCreate() {
         super.onCreate();
-        prefManager = new PrefManager(this);
         handler = new Handler(Looper.getMainLooper());
         windowManager = (WindowManager) getSystemService(WINDOW_SERVICE);
     }
@@ -47,40 +44,37 @@ public class LockService extends Service {
         createNotificationChannel();
         startForeground(NOTIFICATION_ID, buildNotification());
 
-        if (intent != null && "ACTION_FREE_WINDOW".equals(intent.getAction())) {
-            removeOverlay();
-            startFreeWindowTimer();
-            return START_STICKY;
-        }
+        // 只要服务在运行，就一直循环
+        startFreeWindowTimer();
 
-        boolean isTimerStart = intent != null && intent.getBooleanExtra("start_by_timer", false);
-        
-        if (isTimerStart) {
-            startFreeWindowTimer();
-        } else {
-            showLockScreenWithGate();
-        }
-
-        return START_STICKY;
+        return START_STICKY; // 保证被系统杀掉后能重启
     }
 
     private void startFreeWindowTimer() {
-        // 【修改点】为了不报错，这里不读 PrefManager 的方法，直接写死 10 分钟
-        // 如果你想改成 10 秒测试，把 10 * 60 * 1000L 改成 10 * 1000L
-        long delayMs = 10 * 60 * 1000L; 
+        // ==============================================================
+        // ⚠️ 注意：这里写死了倒计时，方便你测试！
+        // 15 * 1000L = 15秒后弹出。正式给孩子用请改成 10 * 60 * 1000L（10分钟）
+        // ==============================================================
+        long delayMs = 15 * 1000L; 
         
         if (lockRunnable != null) handler.removeCallbacks(lockRunnable);
         
         lockRunnable = () -> {
+            // 时间到，先弹出透明全屏图片
             showLockScreenWithGate();
         };
         handler.postDelayed(lockRunnable, delayMs);
     }
 
+    /**
+     * 弹出全屏透明图片 + 10秒倒计时 + 随后拉起答题页
+     */
     private void showLockScreenWithGate() {
         if (overlayView != null) return;
 
+        // 如果没有悬浮窗权限，直接拉起答题页
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !android.provider.Settings.canDrawOverlays(this)) {
+            launchLockActivity();
             return;
         }
 
@@ -100,6 +94,7 @@ public class LockService extends Service {
             );
             params.gravity = Gravity.CENTER;
             
+            // 强制背景透明，透出桌面
             overlayView.setBackgroundColor(android.graphics.Color.TRANSPARENT);
 
             windowManager.addView(overlayView, params);
@@ -116,20 +111,28 @@ public class LockService extends Service {
                         countdownSeconds--;
                         countdownHandler.postDelayed(this, 1000);
                     } else {
-                        tvCountDown.setVisibility(View.GONE);
-                        
-                        Intent lockIntent = new Intent(LockService.this, LockScreenActivity.class);
-                        lockIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-                        startActivity(lockIntent);
-                        
+                        // 10 秒到了，移除透明图片层，拉起真正的答题界面
                         removeOverlay(); 
+                        launchLockActivity();
                     }
                 }
             });
 
         } catch (Exception e) {
             e.printStackTrace();
+            launchLockActivity();
         }
+    }
+
+    private void launchLockActivity() {
+        Intent lockIntent = new Intent(LockService.this, LockScreenActivity.class);
+        lockIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        startActivity(lockIntent);
+        
+        // ==============================================================
+        // 答题页弹出后，开启下一轮循环的计时（比如等 15 秒后再弹）
+        // ==============================================================
+        startFreeWindowTimer();
     }
 
     public void removeOverlay() {
@@ -177,19 +180,5 @@ public class LockService extends Service {
     @Override
     public IBinder onBind(Intent intent) {
         return null;
-    }
-
-    public static void requestFreeWindow(Context context) {
-        Intent intent = new Intent(context, LockService.class);
-        intent.setAction("ACTION_FREE_WINDOW");
-        context.startService(intent);
-    }
-
-    public static void requestUnlock(Context context) {
-        Intent intent = new Intent(context, LockService.class);
-        context.stopService(intent);
-    }
-
-    public static void setLockScreenVisible(boolean visible) {
     }
 }
