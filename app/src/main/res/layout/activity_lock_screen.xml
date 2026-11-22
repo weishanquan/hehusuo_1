@@ -4,6 +4,24 @@
     android:layout_height="match_parent"
     android:background="@color/lock_bg">
 
+    <!-- 1. 新增全屏图片 -->
+    <ImageView
+        android:id="@+id/ivFullScreenGate"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="fitCenter"
+        android:src="@drawable/close_door" />
+
+    <!-- 答题主界面 (加个背景色，这样图片出现时不会透出下面的字) -->
+    <LinearLayout
+        android:id="@+id/layoutMain"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
+        android:gravity="center"
+        android:background="@color/lock_bg" 
+        android:padding="@dimen/tv_margin_h">
+
     <!-- ===================== 答题主界面 ===================== -->
     <ScrollView
         android:id="@+id/layoutMainScroll"
