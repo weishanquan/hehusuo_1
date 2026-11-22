@@ -124,16 +124,25 @@ public class LockScreenActivity extends AppCompatActivity {
         setContentView(R.layout.activity_lock_screen);
 
         // ==========================================
-        // 只加这 7 行：先显示 10 秒图片，再显示答题界面
+        // 只在第一次打开界面时，显示 10 秒图片
         // ==========================================
         android.widget.ImageView ivGate = findViewById(R.id.ivFullScreenGate);
         android.view.View layoutMainView = findViewById(R.id.layoutMain);
-        layoutMainView.setVisibility(android.view.View.GONE);
         
-        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
+        // 如果是第一次弹出（sShowing 为 false），才执行图片倒计时
+        if (!sShowing) {
+            layoutMainView.setVisibility(android.view.View.GONE);
+            ivGate.setVisibility(android.view.View.VISIBLE);
+            
+            new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
+                ivGate.setVisibility(android.view.View.GONE);
+                layoutMainView.setVisibility(android.view.View.VISIBLE);
+            }, 10000); // 10秒后隐藏图片，显示题目
+        } else {
+            // 如果是答错题或者切屏回来，直接显示题目
             ivGate.setVisibility(android.view.View.GONE);
             layoutMainView.setVisibility(android.view.View.VISIBLE);
-        }, 10000);
+        }
 
         pref = new PrefManager(this);
         bank = QuestionBank.loadFromAssets(this);
