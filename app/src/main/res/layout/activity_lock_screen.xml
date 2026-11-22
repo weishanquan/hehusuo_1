@@ -201,14 +201,15 @@
                 android:layout_marginBottom="32dp">
 
                 <TextView
-                    android:id="@+id/tvPinDisplay"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="○  ○  ○  ○"
-                    android:textColor="@color/text_primary"
-                    android:textSize="32sp"
-                    android:letterSpacing="0.3"
-                    android:layout_marginBottom="16dp" />
+                android:id="@+id/tvPinDisplay"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="○  ○  ○  ○"
+                android:textColor="@color/text_primary"
+                android:textSize="26sp"
+                android:letterSpacing="0.1"
+                android:singleLine="true"
+                android:layout_marginBottom="16dp" />
 
                 <Button android:id="@+id/btnForgotPin"
                     android:layout_width="wrap_content" android:layout_height="48dp"
