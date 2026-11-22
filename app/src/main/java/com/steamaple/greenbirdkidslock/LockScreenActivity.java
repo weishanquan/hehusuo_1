@@ -146,6 +146,26 @@ public class LockScreenActivity extends AppCompatActivity {
         }
     }
 
+     // ==========================================
+        // 新增：先显示全屏图片，10秒后隐藏图片，显示答题内容
+        // ==========================================
+        android.widget.ImageView ivGate = findViewById(R.id.ivFullScreenGate);
+        android.view.View layoutMainView = findViewById(R.id.layoutMain);
+        
+        // 先隐藏答题界面，显示图片
+        layoutMainView.setVisibility(android.view.View.GONE);
+        ivGate.setVisibility(android.view.View.VISIBLE);
+
+        // 开始 10 秒倒计时
+        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(new Runnable() {
+            @Override
+            public void run() {
+                // 10秒后：隐藏图片，显示答题界面
+                ivGate.setVisibility(android.view.View.GONE);
+                layoutMainView.setVisibility(android.view.View.VISIBLE);
+            }
+        }, 10000); // 10000 毫秒 = 10 秒
+
     private void initViews() {
         layoutMain = findViewById(R.id.layoutMain);
         tvSubject = findViewById(R.id.tvSubject);
