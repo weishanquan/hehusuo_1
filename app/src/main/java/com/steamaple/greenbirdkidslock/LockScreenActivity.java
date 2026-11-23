@@ -142,10 +142,13 @@ public class LockScreenActivity extends AppCompatActivity {
             ivFullScreenGate.setVisibility(View.VISIBLE);
             
             // 使用 Glide 加载动图（确保你的 res/drawable 里有 close_door.gif 或 .webp）
-            Glide.with(this)
+        <!--    Glide.with(this)
                 .asGif()
                 .load(R.drawable.close_door) 
-                .into(ivFullScreenGate);
+                .into(ivFullScreenGate);  -->
+            
+            // 原生加载动态 WebP
+            ivFullScreenGate.setImageResource(R.drawable.close_door);
             
             // 10秒倒计时
             new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(new Runnable() {
