@@ -9,8 +9,8 @@
         android:id="@+id/ivFullScreenGate"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:scaleType="fitCenter"
-        android:src="@drawable/close_door" />
+        android:scaleType="centerCrop"
+        android:src="@drawable/close_door" /> 
 
     <!-- 2. 答题主界面（默认隐藏） -->
     <ScrollView
