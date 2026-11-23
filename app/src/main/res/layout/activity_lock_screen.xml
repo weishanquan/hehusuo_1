@@ -2,7 +2,7 @@
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/lock_bg">
+    android:background="@android:color/transparent"> <!-- 原来是 @color/lock_bg，改成透明 -->
 
     <!-- 1. 全屏图片（默认显示） -->
     <ImageView
