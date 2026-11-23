@@ -123,23 +123,34 @@ public class LockScreenActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_lock_screen);
 
-        // ==========================================
-        // 只在第一次打开界面时，显示 10 秒图片
+                // ==========================================
+        // 修正后的延时逻辑
         // ==========================================
         android.widget.ImageView ivGate = findViewById(R.id.ivFullScreenGate);
         android.view.View layoutMainView = findViewById(R.id.layoutMain);
         
-        // 如果是第一次弹出（sShowing 为 false），才执行图片倒计时
         if (!sShowing) {
+            // 第一次显示图片
             layoutMainView.setVisibility(android.view.View.GONE);
             ivGate.setVisibility(android.view.View.VISIBLE);
             
-            new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> {
-                ivGate.setVisibility(android.view.View.GONE);
-                layoutMainView.setVisibility(android.view.View.VISIBLE);
-            }, 10000); // 10秒后隐藏图片，显示题目
+            new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(new Runnable() {
+                @Override
+                public void run() {
+                    // 10秒后：隐藏图片，显示答题页
+                    ivGate.setVisibility(android.view.View.GONE);
+                    layoutMainView.setVisibility(android.view.View.VISIBLE);
+                    
+                    // ⚠️ 关键：10秒后强制调用原版加载题目的方法！
+                    if (parentGate) {
+                        showPinPad();
+                    } else {
+                        loadRound(); 
+                    }
+                }
+            }, 10000); // 10秒
         } else {
-            // 如果是答错题或者切屏回来，直接显示题目
+            // 如果不是第一次，直接显示题目
             ivGate.setVisibility(android.view.View.GONE);
             layoutMainView.setVisibility(android.view.View.VISIBLE);
         }
