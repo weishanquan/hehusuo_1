@@ -176,8 +176,9 @@ public class MainActivity extends AppCompatActivity {
         }
 
         btnBuyVip.setOnClickListener(v -> {
-            Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse("https://biduncle.com/vip")); // 替换为你的购买页
-            startActivity(intent);
+    Intent intent = new Intent(MainActivity.this, WebActivity.class);
+    intent.putExtra(WebActivity.EXTRA_URL, "https://biduncle.com/hehusuo/goumai.html");
+    startActivity(intent);
         });
 
         btnInputVip.setOnClickListener(v -> showVipInputDialog());
