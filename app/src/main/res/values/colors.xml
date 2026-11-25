@@ -1,31 +1,31 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- 页面基础底色：截图米白奶油背景 -->
-    <color name="bg_page">#F5F5EF</color>
-    <!-- 卡片底色（通用卡片、VIP卡片、权限提示卡片） -->
-    <color name="bg_card">#FFFFFF</color>
+    <!-- 主色系｜适配浅色答题锁界面，保留原有全部name不改动，只更换色值 -->
+    <color name="bg_dark">#F5F5EF</color>         <!-- 原深色背景 → 页面米白奶油底色 -->
+    <color name="bg_surface">#FFFFFF</color>      <!-- 原深色表层 → 通用卡片白底 -->
+    <color name="bg_surface_light">#E6F4EF</color><!-- 原浅深色表层 → 浅绿辅助底色（输入激活按钮背景） -->
+    <color name="primary">#184A38</color>         <!-- 原主色 → 墨绿主色（标题、实心按钮背景） -->
+    <color name="accent">#666666</color>          <!-- 原强调色 → 正文灰色文字 -->
+    <color name="highlight">#D62828</color>       <!-- 原高亮色 → 警告红色文字 -->
 
-    <!-- 主色系 墨绿主题 -->
-    <color name="primary_dark">#184A38</color>
-    <color name="primary_light">#E6F4EF</color>
-
-    <!-- 文字颜色 -->
-    <color name="text_title">#184A38</color>
-    <color name="text_body">#666666</color>
-    <color name="text_warning">#D62828</color>
-
-    <!-- 按钮配色 -->
-    <color name="btn_solid_bg">#184A38</color>
-    <color name="btn_solid_text">#FFFFFF</color>
-    <color name="btn_outline_bg">#E6F4EF</color>
-    <color name="btn_outline_text">#184A38</color>
+    <!-- 文字 -->
+    <color name="text_primary">#184A38</color>    <!-- 原主要文字 → 墨绿标题文字 -->
+    <color name="text_secondary">#666666</color> <!-- 原次要文字 → 普通说明正文灰色 -->
 
     <!-- 状态色 -->
-    <color name="correct_green">#2A9D5C</color>
-    <color name="wrong_red">#D62828</color>
-    <color name="warning_orange">#F4A261</color>
+    <color name="correct_green">#2A9D5C</color>   <!-- 答对绿色，保持不变 -->
+    <color name="wrong_red">#D62828</color>       <!-- 错误红色，换成截图警告红 -->
+    <color name="warning_orange">#F4A261</color>  <!-- 警告橙色，保留备用 -->
 
-    <!-- 保留你原有锁屏相关，如果你后面切深色页还能用 -->
+    <!-- 按钮 -->
+    <color name="btn_normal">#184A38</color>      <!-- 普通按钮 → 墨绿实心按钮背景 -->
+    <color name="btn_focused">#E6F4EF</color>     <!-- 聚焦按钮 → 浅绿底（输入激活按钮背景） -->
+    <color name="btn_focused_border">#184A38</color> <!-- 聚焦边框 → 墨绿 -->
+    <color name="btn_text">#FFFFFF</color>         <!-- 按钮文字 → 白色（实心按钮） -->
+
+    <!-- 背景 -->
+    <!-- 锁屏答题页背景：如需深色锁屏，可单独在 values-night 覆盖这个值 -->
     <color name="lock_bg">#324446</color>
-    <color name="settings_bg">#324446</color>
+    <!-- 主页（设置页）背景：当前浅色主页使用 bg_dark，这个保留给旧逻辑兼容 -->
+    <color name="settings_bg">#F5F5EF</color>
 </resources>
