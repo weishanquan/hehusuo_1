@@ -4,7 +4,6 @@ import android.app.AlertDialog;
 import android.app.admin.DevicePolicyManager;
 import android.content.ComponentName;
 import android.content.Context;
-import android.content.DialogInterface;
 import android.content.Intent;
 import android.os.Build;
 import android.os.Bundle;
@@ -24,6 +23,10 @@ import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.net.URLEncoder;
 import java.util.List;
 
 /**
@@ -40,16 +43,15 @@ public class MainActivity extends AppCompatActivity {
     private final Handler handler = new Handler(Looper.getMainLooper());
 
     private TextView tvStatus, tvRemaining, tvMode, tvGrade, tvSubjects, tvInterval, tvUnlockCount, tvOverlayHint;
-    private TextView tvOnline;
+    private TextView tvOnline, tvVipTitle, tvVipSubtitle;
     private Button btnGradeDown, btnGradeUp;
     private Button btnEnableChild, btnEnableParent, btnAdminProtect;
+    private Button btnBuyVip, btnInputVip;
     private TextView tvAdminHint;
     private Button btnConfigOnline, btnToggleOnline;
-    /** 本次打开 App 是否已经自动弹过“开机锁屏权限”引导，避免反复打扰。 */
+    
     private boolean permissionPromptShown = false;
-    /** 刚从系统电池设置页返回时，检查是否真的生效，没生效就提示手动路径。 */
     private boolean batterySettingsAttempted = false;
-    /** 若本机是 Device Owner，只调用一次 setUninstallBlocked。 */
     private boolean ownerUninstallBlocked = false;
 
     private final Runnable updateRunnable = new Runnable() {
@@ -75,8 +77,6 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
 
-        // 孩子模式下（包括答题后的自由观看窗口），进设置前必须先做家长验证，
-        // 否则孩子可以直接改 PIN、改解锁问题或切到家长模式。
         if (pref.isChildMode()) {
             Intent gate = new Intent(this, LockScreenActivity.class);
             gate.putExtra(LockScreenActivity.EXTRA_PARENT_GATE, true);
@@ -116,7 +116,7 @@ public class MainActivity extends AppCompatActivity {
         tvRemaining = findViewById(R.id.tvRemaining);
         tvMode = findViewById(R.id.tvMode);
         tvOverlayHint = findViewById(R.id.tvOverlayHint);
-        // 状态行作为“权限管理”入口：总是打开三项设置引导
+        
         tvOverlayHint.setOnClickListener(v -> {
             if (isFinishing()) return;
             showPermissionGuideDialog(true, true);
@@ -134,18 +134,44 @@ public class MainActivity extends AppCompatActivity {
         tvOnline = findViewById(R.id.tvOnline);
         btnConfigOnline = findViewById(R.id.btnConfigOnline);
         btnToggleOnline = findViewById(R.id.btnToggleOnline);
+
+        // 绑定 VIP 卡片 UI
+        tvVipTitle = findViewById(R.id.tvVipTitle);
+        tvVipSubtitle = findViewById(R.id.tvVipSubtitle);
+        btnBuyVip = findViewById(R.id.btnBuyVip);
+        btnInputVip = findViewById(R.id.btnInputVip);
+
+        // 判断 VIP 状态并更新卡片
+        if (pref.isVipValid()) {
+            long remainDays = (pref.getVipExpireTime() - System.currentTimeMillis()) / (1000 * 60 * 60 * 24);
+            tvVipTitle.setText("VIP 会员生效中");
+            tvVipTitle.setTextColor(getResources().getColor(android.R.color.holo_green_dark));
+            tvVipSubtitle.setText("剩余有效期：" + Math.max(1, remainDays) + " 天。感谢您的支持！");
+            btnBuyVip.setText("续费");
+        } else if (!pref.isTrialExpired()) {
+            long diff = (System.currentTimeMillis() - pref.getFirstLaunchTime()) / (1000 * 60 * 60 * 24);
+            long remainDays = 7 - diff;
+            tvVipTitle.setText("试用期剩余 " + remainDays + " 天");
+            tvVipTitle.setTextColor(getResources().getColor(android.R.color.holo_red_dark));
+            tvVipSubtitle.setText("试用结束后，需要输入 VIP 激活码才能继续锁定应用。");
+        } else {
+            tvVipTitle.setText("试用已结束");
+            tvVipTitle.setTextColor(getResources().getColor(android.R.color.holo_red_dark));
+            tvVipSubtitle.setText("锁定功能已受限。请获取 VIP 激活码以继续使用。");
+        }
+
+        btnBuyVip.setOnClickListener(v -> {
+            Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse("https://biduncle.com/vip")); // 替换为你的购买页
+            startActivity(intent);
+        });
+
+        btnInputVip.setOnClickListener(v -> showVipInputDialog());
     }
 
     private void setupListeners() {
-        // 模式切换统一放在"操作"区（开启孩子模式 / 切换到家长模式），不再保留顶部重复的切换按钮
-
-        // 年级调整（1~9）
         btnGradeDown.setOnClickListener(v -> { pref.setGrade(Math.max(1, pref.getGrade() - 1)); updateStatus(); });
         btnGradeUp.setOnClickListener(v -> { pref.setGrade(Math.min(9, pref.getGrade() + 1)); updateStatus(); });
 
-        // 出题间隔（内部统一按"秒"存；最后一个 10 秒按钮是【测试专用】）
-        // 【测试用】10 秒来自 PrefManager.TEST_INTERVAL_SECONDS，仅用于在电视上快速验证
-        // "答题解锁 → 到点重新锁屏"的循环，正式给孩子使用时请选 10 分钟及以上。
         int[] intButtons = {R.id.btnInt10s, R.id.btnInt10, R.id.btnInt15, R.id.btnInt30,
                 R.id.btnInt45, R.id.btnInt60, R.id.btnInt90, R.id.btnInt120};
         int[] intValues = {PrefManager.TEST_INTERVAL_SECONDS,
@@ -160,7 +186,6 @@ public class MainActivity extends AppCompatActivity {
             });
         }
 
-        // 解锁题数（1 题 = 答对一道即解锁，适合低龄/快速验证）
         int[] countButtons = {R.id.btnUnlock1, R.id.btnUnlock3, R.id.btnUnlock5, R.id.btnUnlock10};
         int[] countValues = {1, 3, 5, 10};
         for (int i = 0; i < countButtons.length; i++) {
@@ -172,7 +197,6 @@ public class MainActivity extends AppCompatActivity {
             });
         }
 
-        // 在线题库（NAS 后台）
         btnConfigOnline.setOnClickListener(v -> showServerDialog());
         btnToggleOnline.setOnClickListener(v -> {
             if (pref.isOnline()) {
@@ -190,42 +214,76 @@ public class MainActivity extends AppCompatActivity {
             updateStatus();
         });
 
-        // PIN
         findViewById(R.id.btnSetPin).setOnClickListener(v -> showPinDialog());
-
-        // 忘记 PIN 时的解锁问题（父母出生年份）
         findViewById(R.id.btnSetSecurity).setOnClickListener(v -> showSecurityQuestionsDialog());
-
-        // 开启孩子模式（立即锁屏）
         btnEnableChild.setOnClickListener(v -> enterChildModeAndLock());
-
-        // 切换到家长模式（解锁）
         btnEnableParent.setOnClickListener(v -> enterParentMode());
-
-        // 防卸载保护：设备管理器（可选，需用户手动激活）
         btnAdminProtect.setOnClickListener(v -> toggleAdminProtection());
     }
 
-    /**
-     * 进入家长模式：解除锁屏、停止自由观看计时和前台服务、关闭 HOME 拦截。
-     * 由“操作-切换到家长模式（解锁）”按钮调用。
-     */
+    // ==================== VIP 激活弹窗逻辑 ====================
+
+    private void showVipInputDialog() {
+        EditText input = new EditText(this);
+        input.setHint("请输入激活码 (例如 VIP1-XXXX-XXXX)");
+
+        new AlertDialog.Builder(this)
+                .setTitle("激活 VIP")
+                .setView(input)
+                .setPositiveButton("激活", (dialog, which) -> {
+                    String code = input.getText().toString().trim();
+                    if (code.isEmpty()) {
+                        toast("激活码不能为空");
+                        return;
+                    }
+                    verifyVipCode(code);
+                })
+                .setNegativeButton("取消", null)
+                .show();
+    }
+
+    private void verifyVipCode(String code) {
+        new Thread(() -> {
+            try {
+                String url = "https://biduncle.com/wp-json/quizlock/v1/vip/verify";
+                HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
+                conn.setRequestMethod("POST");
+                conn.setDoOutput(true);
+                conn.setRequestProperty("Content-Type", "application/x-www-form-urlencoded");
+                String postData = "code=" + URLEncoder.encode(code, "UTF-8");
+                try (OutputStream os = conn.getOutputStream()) {
+                    os.write(postData.getBytes("UTF-8"));
+                }
+
+                int responseCode = conn.getResponseCode();
+                if (responseCode == 200) {
+                    runOnUiThread(() -> {
+                        pref.setVipExpireTime(30); // 默认加 30 天
+                        toast("激活成功！有效期已增加");
+                        recreate(); // 刷新 UI
+                    });
+                } else {
+                    runOnUiThread(() -> toast("激活失败，激活码无效或已被使用"));
+                }
+                conn.disconnect();
+            } catch (Exception e) {
+                runOnUiThread(() -> toast("网络错误，请稍后再试"));
+            }
+        }).start();
+    }
+
+    // ==================== 原版逻辑 ====================
+
     private void enterParentMode() {
         pref.setMode(PrefManager.MODE_PARENT);
         pref.setLocked(false);
         pref.setHomeAliasEnabled(this, false);
         pref.stopTimer();
-        // 停服务会走 onDestroy → hideOverlay()，悬浮窗一并移除
         stopService(new Intent(this, LockService.class));
         toast("已切换到家长模式，锁屏已解除，不再弹题");
         updateStatus();
     }
 
-    /**
-     * 进入孩子模式并立即锁屏。
-     * Android 10+ 后台不能直接弹 Activity，必须先确认悬浮窗权限，
-     * 否则到点不会自动出现答题界面、按 HOME 也能绕过。
-     */
     private void enterChildModeAndLock() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(this)) {
             new AlertDialog.Builder(this)
@@ -247,7 +305,6 @@ public class MainActivity extends AppCompatActivity {
                     Uri.parse("package:" + getPackageName()));
             startActivity(intent);
         } catch (Exception e) {
-            // 少数电视没有直接的悬浮窗授权页，退回应用详情页让用户手动开
             try {
                 startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                         Uri.parse("package:" + getPackageName())));
@@ -261,16 +318,10 @@ public class MainActivity extends AppCompatActivity {
         return Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(this);
     }
 
-    /**
-     * 打开 App 时检查“开机自动锁屏”需要的三项设置：
-     * 悬浮窗权限（可检测）、电池省电白名单（可检测）、开机自启动（无法检测，只能引导）。
-     * 每次打开 App 只提示一次；三项都正常时不再打扰。
-     */
     private void promptPermissionsIfNeeded() {
         if (permissionPromptShown) return;
         boolean needOverlay = needsOverlayPermission();
         boolean needBattery = !isIgnoringBatteryOptimizations();
-        // “开机自启动”无法检测，至少保证首次启动时把入口展示过一次
         boolean autoStartGuideSeen = getSharedPreferences("kids_lock_ui", MODE_PRIVATE)
                 .getBoolean("autostart_guide_seen", false);
         if (!needOverlay && !needBattery && autoStartGuideSeen) return;
@@ -281,7 +332,6 @@ public class MainActivity extends AppCompatActivity {
         showPermissionGuideDialog(needOverlay, needBattery);
     }
 
-    /** 合并的权限引导弹窗：三个按钮分别去对应设置页。 */
     private void showPermissionGuideDialog(boolean needOverlay, boolean needBattery) {
         final AlertDialog[] holder = new AlertDialog[1];
 
@@ -360,7 +410,7 @@ public class MainActivity extends AppCompatActivity {
         new AlertDialog.Builder(this)
                 .setTitle("加入电池省电白名单")
                 .setMessage("为避免锁屏服务被系统清理，请允许本应用后台运行。\n\n"
-                        + "一般路径：设置 → 应用 → 绿鸟儿童锁屏大师 → 电池/省电 → 允许后台运行（或“不限制”）。\n\n"
+                        + "一般路径：设置 → 应用 → 呵护锁 → 电池/省电 → 允许后台运行（或“不限制”）。\n\n"
                         + "电视系统如果不支持自动跳转，可点“打开应用详情”手动设置。")
                 .setPositiveButton("尝试打开系统设置", (d, w) -> openBatterySettings())
                 .setNeutralButton("打开应用详情", (d, w) -> openAppDetailsSettings())
@@ -368,7 +418,6 @@ public class MainActivity extends AppCompatActivity {
                 .show();
     }
 
-    /** 先试系统的“忽略电池优化”确认框，再试电池优化列表；都不行就退到应用详情。 */
     private void openBatterySettings() {
         try {
             batterySettingsAttempted = true;
@@ -387,7 +436,7 @@ public class MainActivity extends AppCompatActivity {
             batterySettingsAttempted = false;
             Log.w(TAG, "battery settings list unavailable", e);
         }
-        toast("电视系统没有电池设置页，已打开应用详情，请手动允许后台运行");
+        toast("系统没有电池设置页，已打开应用详情，请手动允许后台运行");
         openAppDetailsSettings();
     }
 
@@ -396,11 +445,10 @@ public class MainActivity extends AppCompatActivity {
             startActivity(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
                     Uri.parse("package:" + getPackageName())));
         } catch (Exception e) {
-            toast("请到电视「设置 → 应用」中找到本应用，手动允许后台运行");
+            toast("请到系统「设置 → 应用」中找到本应用，手动允许后台运行");
         }
     }
 
-    /** 开机自启动没有统一 API：先试小米安全中心，再退回应用详情页。 */
     private void openAutoStartSettings() {
         try {
             Intent miui = new Intent();
@@ -410,7 +458,7 @@ public class MainActivity extends AppCompatActivity {
             return;
         } catch (Exception ignored) {
         }
-        toast("若没有自启动选项，请到电视「安全中心 → 自启动管理」中允许本应用");
+        toast("若没有自启动选项，请到系统「安全中心 → 自启动管理」中允许本应用");
         openAppDetailsSettings();
     }
 
@@ -425,11 +473,6 @@ public class MainActivity extends AppCompatActivity {
         startActivity(lockIntent);
     }
 
-    /**
-     * 设置家长 PIN：改用遥控器九宫格数字键，而不是 EditText + 系统输入法。
-     * TV 上 EditText 弹出软键盘后，每输入一位焦点会被对话框按钮抢走（表现为“一输数字就跳到确认键”），
-     * 所以这里和锁屏的 PIN 键盘一样，全程只用可聚焦按钮，不依赖输入法。
-     */
     private ComponentName adminComponent() {
         return new ComponentName(this, KidsLockDeviceAdminReceiver.class);
     }
@@ -439,15 +482,11 @@ public class MainActivity extends AppCompatActivity {
         return dpm != null && dpm.isAdminActive(adminComponent());
     }
 
-    /**
-     * 开启/关闭“设备管理器”防卸载保护。
-     * 注意：普通应用无法真正禁止卸载；启用后系统会要求先停用设备管理器才能卸载。
-     */
     private void toggleAdminProtection() {
         DevicePolicyManager dpm = (DevicePolicyManager) getSystemService(Context.DEVICE_POLICY_SERVICE);
         ComponentName admin = adminComponent();
         if (dpm == null) {
-            toast("当前电视不支持设备管理器");
+            toast("当前系统不支持设备管理器");
             return;
         }
 
@@ -509,7 +548,6 @@ public class MainActivity extends AppCompatActivity {
         displayLp.setMargins(0, dp(16), 0, dp(16));
         box.addView(display, displayLp);
 
-        // 底部“保存”按钮，输入满 4 位后才可用
         final Button save = pinPadButton("保存");
         save.setEnabled(false);
         save.setAlpha(0.5f);
@@ -520,7 +558,6 @@ public class MainActivity extends AppCompatActivity {
             if (holder[0] != null) holder[0].dismiss();
         });
 
-        // 1~9 三行
         for (int row = 0; row < 3; row++) {
             LinearLayout line = new LinearLayout(this);
             line.setOrientation(LinearLayout.HORIZONTAL);
@@ -534,7 +571,6 @@ public class MainActivity extends AppCompatActivity {
             box.addView(line);
         }
 
-        // 清除 | 0 | 取消
         LinearLayout lastRow = new LinearLayout(this);
         lastRow.setOrientation(LinearLayout.HORIZONTAL);
         lastRow.setGravity(Gravity.CENTER);
@@ -571,7 +607,6 @@ public class MainActivity extends AppCompatActivity {
         dialog.show();
     }
 
-    /** PIN 键盘按钮（遥控器可聚焦）。 */
     private Button pinPadButton(String text) {
         Button b = new Button(this);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(76), dp(56));
@@ -587,7 +622,6 @@ public class MainActivity extends AppCompatActivity {
         return b;
     }
 
-    /** 追加一位 PIN：满 4 位后启用“保存”并把焦点移过去（输入过程中焦点不会乱跳）。 */
     private void appendPinDigit(StringBuilder pin, int digit, TextView display, Button save) {
         if (pin.length() >= 4) return;
         pin.append(digit);
@@ -608,17 +642,10 @@ public class MainActivity extends AppCompatActivity {
         display.setText(sb.toString());
     }
 
-    // ==================== 忘记 PIN 的解锁问题 ====================
-
-    /** 年份输入回调（不用 java.util.function，兼容低版本 Android）。 */
     private interface YearCallback {
         void onYearEntered(int year);
     }
 
-    /**
-     * 设置“忘记 PIN”的两道解锁问题：必须依次录入母亲、父亲两个出生年份，
-     * 两个都录完才保存，避免只设置一半。
-     */
     private void showSecurityQuestionsDialog() {
         showYearEntryDialog("解锁问题 1/2：母亲的出生年份", "下一步", motherYear ->
                 showYearEntryDialog("解锁问题 2/2：父亲的出生年份", "保存", fatherYear -> {
@@ -627,7 +654,6 @@ public class MainActivity extends AppCompatActivity {
                 }));
     }
 
-    /** 通用年份录入弹窗（遥控器数字键盘，不弹输入法）。 */
     private void showYearEntryDialog(String titleText, String actionText, YearCallback callback) {
         final StringBuilder year = new StringBuilder();
         final AlertDialog[] holder = new AlertDialog[1];
@@ -684,7 +710,6 @@ public class MainActivity extends AppCompatActivity {
             callback.onYearEntered(value);
         });
 
-        // 1~9 三行
         for (int row = 0; row < 3; row++) {
             LinearLayout line = new LinearLayout(this);
             line.setOrientation(LinearLayout.HORIZONTAL);
@@ -698,7 +723,6 @@ public class MainActivity extends AppCompatActivity {
             box.addView(line);
         }
 
-        // 清除 | 0 | 取消
         LinearLayout lastRow = new LinearLayout(this);
         lastRow.setOrientation(LinearLayout.HORIZONTAL);
         lastRow.setGravity(Gravity.CENTER);
@@ -798,11 +822,9 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void updateStatus() {
-        // 模式
         boolean child = pref.isChildMode();
         tvMode.setText("当前模式：" + (child ? "孩子模式（答题解锁）" : "家长模式（不弹题）"));
 
-        // 悬浮窗权限（Android 10+ 自动锁屏依赖它）
         if (tvOverlayHint != null) {
             boolean canOverlay = Build.VERSION.SDK_INT < Build.VERSION_CODES.M
                     || Settings.canDrawOverlays(this);
@@ -815,10 +837,8 @@ public class MainActivity extends AppCompatActivity {
             }
         }
 
-        // 年级 / 科目
         int grade = pref.getGrade();
         String gradeLine = "当前年级：" + gradeLabel(grade);
-        // 内置题库目前只录了 5 年级：选了其它年级时提前告知，锁屏界面会自动就近取题
         if (!bank.hasQuestionsForGrade(grade)) {
             int fallbackGrade = bank.nearestGradeWithQuestions(grade);
             if (fallbackGrade > 0) {
@@ -829,12 +849,9 @@ public class MainActivity extends AppCompatActivity {
         List<String> subs = bank.gradeSubjects(grade);
         tvSubjects.setText("科目范围：" + join(subs, "、"));
 
-        // 间隔 / 题数
-        // 【测试用】选中 10 秒时这里会显示"10 秒"，方便确认当前处于测试档位
         tvInterval.setText("出题间隔（自由观看）：" + formatInterval(pref.getIntervalSeconds()));
         tvUnlockCount.setText("解锁题数：" + pref.getUnlockCount() + " 道连续答对");
 
-        // 状态
         if (pref.isLocked()) {
             tvStatus.setText("当前状态：已锁屏");
             tvStatus.setTextColor(getResources().getColor(R.color.wrong_red));
