@@ -145,7 +145,7 @@ public class MainActivity extends AppCompatActivity {
         // ========== 新增：VIP 按钮圆角 ==========
     GradientDrawable buyBg = new GradientDrawable();
     buyBg.setColor(getResources().getColor(R.color.btn_normal));
-    buyBg.setCornerRadius(dp(20));
+    buyBg.setCornerRadius(dp(16));
     btnBuyVip.setBackground(buyBg);
     btnBuyVip.setTextColor(getResources().getColor(R.color.btn_text));
 
