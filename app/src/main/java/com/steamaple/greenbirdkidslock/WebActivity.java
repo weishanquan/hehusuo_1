@@ -5,6 +5,8 @@ import android.view.View;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.webkit.WebChromeClient;
+import android.widget.ImageView;
 import android.widget.ProgressBar;
 import androidx.appcompat.app.AppCompatActivity;
 
@@ -12,6 +14,7 @@ public class WebActivity extends AppCompatActivity {
     public static final String EXTRA_URL = "url";
     private WebView webView;
     private ProgressBar progressBar;
+    private ImageView ivClose;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -20,6 +23,10 @@ public class WebActivity extends AppCompatActivity {
 
         webView = findViewById(R.id.webView);
         progressBar = findViewById(R.id.progressBar);
+        ivClose = findViewById(R.id.ivClose);
+
+        // 点击X关闭弹窗
+        ivClose.setOnClickListener(v -> finish());
 
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
@@ -34,7 +41,7 @@ public class WebActivity extends AppCompatActivity {
             }
         });
 
-        webView.setWebChromeClient(new android.webkit.WebChromeClient() {
+        webView.setWebChromeClient(new WebChromeClient() {
             @Override
             public void onProgressChanged(WebView view, int newProgress) {
                 if (newProgress < 100) {
@@ -57,7 +64,7 @@ public class WebActivity extends AppCompatActivity {
         if (webView.canGoBack()) {
             webView.goBack();
         } else {
-            super.onBackPressed();
+            finish();
         }
     }
 }
