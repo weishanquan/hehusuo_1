@@ -1,5 +1,6 @@
 package com.steamaple.greenbirdkidslock;
 
+import android.graphics.drawable.GradientDrawable;
 import android.app.AlertDialog;
 import android.app.admin.DevicePolicyManager;
 import android.content.ComponentName;
@@ -140,6 +141,20 @@ public class MainActivity extends AppCompatActivity {
         tvVipSubtitle = findViewById(R.id.tvVipSubtitle);
         btnBuyVip = findViewById(R.id.btnBuyVip);
         btnInputVip = findViewById(R.id.btnInputVip);
+
+        // ========== 新增：VIP 按钮圆角 ==========
+    GradientDrawable buyBg = new GradientDrawable();
+    buyBg.setColor(getResources().getColor(R.color.btn_normal));
+    buyBg.setCornerRadius(dp(20));
+    btnBuyVip.setBackground(buyBg);
+    btnBuyVip.setTextColor(getResources().getColor(R.color.btn_text));
+
+    GradientDrawable inputBg = new GradientDrawable();
+    inputBg.setColor(getResources().getColor(R.color.btn_focused));
+    inputBg.setCornerRadius(dp(20));
+    btnInputVip.setBackground(inputBg);
+    btnInputVip.setTextColor(getResources().getColor(R.color.btn_focused_border));
+    // ======================================
 
         // 判断 VIP 状态并更新卡片
         if (pref.isVipValid()) {
