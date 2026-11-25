@@ -104,6 +104,8 @@
                 android:value="Children's screen time management timer" />
         </service>
 
+        <activity android:name=".WebActivity" />
+
     </application>
 
 </manifest>
