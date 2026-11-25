@@ -44,22 +44,13 @@
 
         <!-- Lock Screen Activity -->
         <activity
-        <!--    android:name=".LockScreenActivity"
+            android:name=".LockScreenActivity"
             android:exported="false"
             android:launchMode="singleTask"
             android:excludeFromRecents="true"
             android:configChanges="orientation|screenSize|keyboardHidden"
             android:screenOrientation="portrait"
-            android:theme="@style/Theme.KidsLock.FullScreen" />  -->
-
-            <activity
-            android:name=".LockScreenActivity"
-            android:theme="@style/Theme.Transparent" 
-            android:exported="false"
-            android:launchMode="singleTask"
-            android:excludeFromRecents="true"
-            android:configChanges="orientation|screenSize|keyboardHidden"
-            android:screenOrientation="portrait" />
+            android:theme="@style/Theme.KidsLock.FullScreen" />
 
         <!-- HOME launcher alias (disabled by default, enabled when locked) -->
         <activity-alias

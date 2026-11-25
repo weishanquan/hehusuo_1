@@ -2,25 +2,17 @@
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@android:color/transparent"> <!-- 原来是 @color/lock_bg，改成透明 -->
+    android:background="@color/lock_bg">
 
-    <!-- 1. 全屏图片（默认显示） -->
-    <ImageView
-        android:id="@+id/ivFullScreenGate"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:scaleType="centerCrop"
-        android:src="@drawable/close_door" /> 
-
-    <!-- 2. 答题主界面（默认隐藏） -->
+    <!-- ===================== 答题主界面 ===================== -->
     <ScrollView
-        android:id="@+id/layoutMain"
+        android:id="@+id/layoutMainScroll"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:fillViewport="true"
-        android:visibility="gone">
-
+        android:fillViewport="true">
+        
         <LinearLayout
+            android:id="@+id/layoutMain"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:orientation="vertical"
@@ -57,24 +49,61 @@
                 android:textSize="16sp"
                 android:layout_marginBottom="32dp" />
 
-            <!-- 选项按钮 -->
+            <!-- 选项按钮（改为竖向排列，方便手指点击） -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical">
+                android:orientation="vertical"
+                android:gravity="center">
 
-                <Button android:id="@+id/btnOption1" style="@style/Widget.AppCompat.Button.Borderless"
-                    android:layout_width="match_parent" android:layout_height="64dp" android:layout_marginBottom="16dp"
-                    android:background="@drawable/btn_option_bg" android:textColor="@color/btn_text" android:textSize="20sp" />
-                <Button android:id="@+id/btnOption2" style="@style/Widget.AppCompat.Button.Borderless"
-                    android:layout_width="match_parent" android:layout_height="64dp" android:layout_marginBottom="16dp"
-                    android:background="@drawable/btn_option_bg" android:textColor="@color/btn_text" android:textSize="20sp" />
-                <Button android:id="@+id/btnOption3" style="@style/Widget.AppCompat.Button.Borderless"
-                    android:layout_width="match_parent" android:layout_height="64dp" android:layout_marginBottom="16dp"
-                    android:background="@drawable/btn_option_bg" android:textColor="@color/btn_text" android:textSize="20sp" />
-                <Button android:id="@+id/btnOption4" style="@style/Widget.AppCompat.Button.Borderless"
-                    android:layout_width="match_parent" android:layout_height="64dp" android:layout_marginBottom="24dp"
-                    android:background="@drawable/btn_option_bg" android:textColor="@color/btn_text" android:textSize="20sp" />
+                <Button
+                    android:id="@+id/btnOption1"
+                    style="@style/Widget.AppCompat.Button.Borderless"
+                    android:layout_width="match_parent"
+                    android:layout_height="64dp"
+                    android:layout_marginBottom="16dp"
+                    android:background="@drawable/btn_option_bg"
+                    android:textColor="@color/btn_text"
+                    android:textSize="20sp"
+                    android:focusable="true"
+                    android:clickable="true" />
+
+                <Button
+                    android:id="@+id/btnOption2"
+                    style="@style/Widget.AppCompat.Button.Borderless"
+                    android:layout_width="match_parent"
+                    android:layout_height="64dp"
+                    android:layout_marginBottom="16dp"
+                    android:background="@drawable/btn_option_bg"
+                    android:textColor="@color/btn_text"
+                    android:textSize="20sp"
+                    android:focusable="true"
+                    android:clickable="true" />
+
+                <Button
+                    android:id="@+id/btnOption3"
+                    style="@style/Widget.AppCompat.Button.Borderless"
+                    android:layout_width="match_parent"
+                    android:layout_height="64dp"
+                    android:layout_marginBottom="16dp"
+                    android:background="@drawable/btn_option_bg"
+                    android:textColor="@color/btn_text"
+                    android:textSize="20sp"
+                    android:focusable="true"
+                    android:clickable="true" />
+
+                <Button
+                    android:id="@+id/btnOption4"
+                    style="@style/Widget.AppCompat.Button.Borderless"
+                    android:layout_width="match_parent"
+                    android:layout_height="64dp"
+                    android:layout_marginBottom="24dp"
+                    android:background="@drawable/btn_option_bg"
+                    android:textColor="@color/btn_text"
+                    android:textSize="20sp"
+                    android:focusable="true"
+                    android:clickable="true" />
+
             </LinearLayout>
 
             <!-- 反馈文字 -->
@@ -108,12 +137,14 @@
                 android:textSize="16sp"
                 android:background="@drawable/btn_settings_bg"
                 android:paddingHorizontal="24dp"
-                android:paddingVertical="12dp" />
+                android:paddingVertical="12dp"
+                android:focusable="true"
+                android:clickable="true" />
 
         </LinearLayout>
     </ScrollView>
 
-    <!-- 3. PIN 输入界面（默认隐藏） -->
+    <!-- ===================== PIN 输入界面 ===================== -->
     <ScrollView
         android:id="@+id/layoutPin"
         android:layout_width="match_parent"
@@ -137,7 +168,8 @@
                 android:textSize="24sp"
                 android:textStyle="bold"
                 android:layout_marginBottom="24dp" />
-            <!-- 🔴 新增：忘记密码解锁问题二选一（默认隐藏） -->
+
+            <!-- 解锁问题二选一（“忘记密码”模式显示，任一题答对即可解锁） -->
             <LinearLayout
                 android:id="@+id/layoutRecoveryQuestions"
                 android:layout_width="match_parent"
@@ -150,14 +182,17 @@
                     android:layout_width="match_parent" android:layout_height="56dp"
                     android:layout_marginBottom="16dp"
                     android:text="问题一：母亲的出生年份" android:textSize="18sp"
-                    android:background="@drawable/btn_pin_bg" android:textColor="@color/btn_text" />
+                    android:background="@drawable/btn_pin_bg" android:textColor="@color/btn_text"
+                    android:focusable="true" android:clickable="true" />
                 <Button android:id="@+id/btnQFather"
                     android:layout_width="match_parent" android:layout_height="56dp"
                     android:layout_marginBottom="24dp"
                     android:text="问题二：父亲的出生年份" android:textSize="18sp"
-                    android:background="@drawable/btn_pin_bg" android:textColor="@color/btn_text" />
+                    android:background="@drawable/btn_pin_bg" android:textColor="@color/btn_text"
+                    android:focusable="true" android:clickable="true" />
             </LinearLayout>
 
+            <!-- PIN 点 + “忘记密码”入口 -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -166,53 +201,123 @@
                 android:layout_marginBottom="32dp">
 
                 <TextView
-                    android:id="@+id/tvPinDisplay"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="○  ○  ○  ○"
-                    android:textColor="@color/text_primary"
-                    android:textSize="26sp"
-                    android:letterSpacing="0.1"
-                    android:singleLine="true"
-                    android:layout_marginBottom="16dp" />
+                android:id="@+id/tvPinDisplay"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="○  ○  ○  ○"
+                android:textColor="@color/text_primary"
+                android:textSize="26sp"
+                android:letterSpacing="0.1"
+                android:singleLine="true"
+                android:layout_marginBottom="16dp" />
 
                 <Button android:id="@+id/btnForgotPin"
                     android:layout_width="wrap_content" android:layout_height="48dp"
-                    android:text="忘记密码？" android:textSize="16sp"
+                    android:text="忘记密码？"
+                    android:textSize="16sp"
                     android:background="@drawable/btn_pin_bg"
                     android:textColor="@color/btn_text"
-                    android:paddingHorizontal="24dp" />
+                    android:paddingHorizontal="24dp"
+                    android:focusable="true" android:clickable="true" />
             </LinearLayout>
 
-            <!-- 键盘 1-9 -->
+            <!-- 数字键盘 3x4 -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:orientation="vertical"
                 android:gravity="center">
 
-                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center">
-                    <Button android:id="@+id/btnPin1" android:layout_width="0dp" android:layout_weight="1" android:layout_height="64dp" android:layout_margin="8dp" android:text="1" android:textSize="28sp" android:background="@drawable/btn_pin_bg" android:textColor="@color/btn_text" />
-                    <Button android:id="@+id/btnPin2" android:layout_width="0dp" android:layout_weight="1" android:layout_height="64dp" android:layout_margin="8dp" android:text="2" android:textSize="28sp" android:background="@drawable/btn_pin_bg" android:textColor="@color/btn_text" />
-                    <Button android:id="@+id/btnPin3" android:layout_width="0dp" android:layout_weight="1" android:layout_height="64dp" android:layout_margin="8dp" android:text="3" android:textSize="28sp" android:background="@drawable/btn_pin_bg" android:textColor="@color/btn_text" />
+                <!-- 1 2 3 -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center">
+                    <Button android:id="@+id/btnPin1"
+                        android:layout_width="0dp" android:layout_weight="1"
+                        android:layout_height="64dp" android:layout_margin="8dp"
+                        android:text="1" android:textSize="28sp"
+                        android:background="@drawable/btn_pin_bg" android:textColor="@color/btn_text" />
+                    <Button android:id="@+id/btnPin2"
+                        android:layout_width="0dp" android:layout_weight="1"
+                        android:layout_height="64dp" android:layout_margin="8dp"
+                        android:text="2" android:textSize="28sp"
+                        android:background="@drawable/btn_pin_bg" android:textColor="@color/btn_text" />
+                    <Button android:id="@+id/btnPin3"
+                        android:layout_width="0dp" android:layout_weight="1"
+                        android:layout_height="64dp" android:layout_margin="8dp"
+                        android:text="3" android:textSize="28sp"
+                        android:background="@drawable/btn_pin_bg" android:textColor="@color/btn_text" />
                 </LinearLayout>
 
-                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center">
-                    <Button android:id="@+id/btnPin4" android:layout_width="0dp" android:layout_weight="1" android:layout_height="64dp" android:layout_margin="8dp" android:text="4" android:textSize="28sp" android:background="@drawable/btn_pin_bg" android:textColor="@color/btn_text" />
-                    <Button android:id="@+id/btnPin5" android:layout_width="0dp" android:layout_weight="1" android:layout_height="64dp" android:layout_margin="8dp" android:text="5" android:textSize="28sp" android:background="@drawable/btn_pin_bg" android:textColor="@color/btn_text" />
-                    <Button android:id="@+id/btnPin6" android:layout_width="0dp" android:layout_weight="1" android:layout_height="64dp" android:layout_margin="8dp" android:text="6" android:textSize="28sp" android:background="@drawable/btn_pin_bg" android:textColor="@color/btn_text" />
+                <!-- 4 5 6 -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center">
+                    <Button android:id="@+id/btnPin4"
+                        android:layout_width="0dp" android:layout_weight="1"
+                        android:layout_height="64dp" android:layout_margin="8dp"
+                        android:text="4" android:textSize="28sp"
+                        android:background="@drawable/btn_pin_bg" android:textColor="@color/btn_text" />
+                    <Button android:id="@+id/btnPin5"
+                        android:layout_width="0dp" android:layout_weight="1"
+                        android:layout_height="64dp" android:layout_margin="8dp"
+                        android:text="5" android:textSize="28sp"
+                        android:background="@drawable/btn_pin_bg" android:textColor="@color/btn_text" />
+                    <Button android:id="@+id/btnPin6"
+                        android:layout_width="0dp" android:layout_weight="1"
+                        android:layout_height="64dp" android:layout_margin="8dp"
+                        android:text="6" android:textSize="28sp"
+                        android:background="@drawable/btn_pin_bg" android:textColor="@color/btn_text" />
                 </LinearLayout>
 
-                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center">
-                    <Button android:id="@+id/btnPin7" android:layout_width="0dp" android:layout_weight="1" android:layout_height="64dp" android:layout_margin="8dp" android:text="7" android:textSize="28sp" android:background="@drawable/btn_pin_bg" android:textColor="@color/btn_text" />
-                    <Button android:id="@+id/btnPin8" android:layout_width="0dp" android:layout_weight="1" android:layout_height="64dp" android:layout_margin="8dp" android:text="8" android:textSize="28sp" android:background="@drawable/btn_pin_bg" android:textColor="@color/btn_text" />
-                    <Button android:id="@+id/btnPin9" android:layout_width="0dp" android:layout_weight="1" android:layout_height="64dp" android:layout_margin="8dp" android:text="9" android:textSize="28sp" android:background="@drawable/btn_pin_bg" android:textColor="@color/btn_text" />
+                <!-- 7 8 9 -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center">
+                    <Button android:id="@+id/btnPin7"
+                        android:layout_width="0dp" android:layout_weight="1"
+                        android:layout_height="64dp" android:layout_margin="8dp"
+                        android:text="7" android:textSize="28sp"
+                        android:background="@drawable/btn_pin_bg" android:textColor="@color/btn_text" />
+                    <Button android:id="@+id/btnPin8"
+                        android:layout_width="0dp" android:layout_weight="1"
+                        android:layout_height="64dp" android:layout_margin="8dp"
+                        android:text="8" android:textSize="28sp"
+                        android:background="@drawable/btn_pin_bg" android:textColor="@color/btn_text" />
+                    <Button android:id="@+id/btnPin9"
+                        android:layout_width="0dp" android:layout_weight="1"
+                        android:layout_height="64dp" android:layout_margin="8dp"
+                        android:text="9" android:textSize="28sp"
+                        android:background="@drawable/btn_pin_bg" android:textColor="@color/btn_text" />
                 </LinearLayout>
 
-                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center">
-                    <Button android:id="@+id/btnPinClear" android:layout_width="0dp" android:layout_weight="1" android:layout_height="64dp" android:layout_margin="8dp" android:text="清除" android:textSize="18sp" android:background="@drawable/btn_pin_bg" android:textColor="@color/btn_text" />
-                    <Button android:id="@+id/btnPin0" android:layout_width="0dp" android:layout_weight="1" android:layout_height="64dp" android:layout_margin="8dp" android:text="0" android:textSize="28sp" android:background="@drawable/btn_pin_bg" android:textColor="@color/btn_text" />
-                    <Button android:id="@+id/btnPinBack" android:layout_width="0dp" android:layout_weight="1" android:layout_height="64dp" android:layout_margin="8dp" android:text="退出" android:textSize="18sp" android:background="@drawable/btn_pin_bg" android:textColor="@color/btn_text" />
+                <!-- 清除 0 返回 -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center">
+                    <Button android:id="@+id/btnPinClear"
+                        android:layout_width="0dp" android:layout_weight="1"
+                        android:layout_height="64dp" android:layout_margin="8dp"
+                        android:text="清除" android:textSize="18sp"
+                        android:background="@drawable/btn_pin_bg" android:textColor="@color/btn_text" />
+                    <Button android:id="@+id/btnPin0"
+                        android:layout_width="0dp" android:layout_weight="1"
+                        android:layout_height="64dp" android:layout_margin="8dp"
+                        android:text="0" android:textSize="28sp"
+                        android:background="@drawable/btn_pin_bg" android:textColor="@color/btn_text" />
+                    <Button android:id="@+id/btnPinBack"
+                        android:layout_width="0dp" android:layout_weight="1"
+                        android:layout_height="64dp" android:layout_margin="8dp"
+                        android:text="返回" android:textSize="18sp"
+                        android:background="@drawable/btn_pin_bg" android:textColor="@color/btn_text" />
                 </LinearLayout>
 
             </LinearLayout>
