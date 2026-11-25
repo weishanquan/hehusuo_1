@@ -1,31 +1,31 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- 主色系 -->
-    <color name="bg_dark">#0D1B2A</color>
-    <color name="bg_surface">#1B263B</color>
-    <color name="bg_surface_light">#243447</color>
-    <color name="primary">#415A77</color>
-    <color name="accent">#E0E1DD</color>
-    <color name="highlight">#778DA9</color>
+    <!-- 页面基础底色：截图米白奶油背景 -->
+    <color name="bg_page">#F5F5EF</color>
+    <!-- 卡片底色（通用卡片、VIP卡片、权限提示卡片） -->
+    <color name="bg_card">#FFFFFF</color>
 
-    <!-- 文字 -->
-    <color name="text_primary">#E0E1DD</color>
-    <color name="text_secondary">#778DA9</color>
+    <!-- 主色系 墨绿主题 -->
+    <color name="primary_dark">#184A38</color>
+    <color name="primary_light">#E6F4EF</color>
+
+    <!-- 文字颜色 -->
+    <color name="text_title">#184A38</color>
+    <color name="text_body">#666666</color>
+    <color name="text_warning">#D62828</color>
+
+    <!-- 按钮配色 -->
+    <color name="btn_solid_bg">#184A38</color>
+    <color name="btn_solid_text">#FFFFFF</color>
+    <color name="btn_outline_bg">#E6F4EF</color>
+    <color name="btn_outline_text">#184A38</color>
 
     <!-- 状态色 -->
     <color name="correct_green">#2A9D5C</color>
-    <color name="wrong_red">#E63946</color>
+    <color name="wrong_red">#D62828</color>
     <color name="warning_orange">#F4A261</color>
 
-    <!-- 按钮 -->
-    <color name="btn_normal">#1B263B</color>
-    <color name="btn_focused">#415A77</color>
-    <color name="btn_focused_border">#778DA9</color>
-    <color name="btn_text">#E0E1DD</color>
-
-    <!-- 背景 -->
-    <!-- 锁屏答题页背景：与主页一致 RGB(50, 68, 70) -->
+    <!-- 保留你原有锁屏相关，如果你后面切深色页还能用 -->
     <color name="lock_bg">#324446</color>
-    <!-- 主页（设置页）背景：RGB(50, 68, 70) -->
     <color name="settings_bg">#324446</color>
 </resources>
