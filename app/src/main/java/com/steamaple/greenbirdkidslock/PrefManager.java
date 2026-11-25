@@ -362,7 +362,7 @@ public class PrefManager {
         long first = getFirstLaunchTime();
         long now = System.currentTimeMillis();
         long diffDays = (now - first) / (1000 * 60 * 60 * 24);
-        return diffDays >= 0;
+        return diffDays >= 7;
     }
 
     // 获取 VIP 到期时间
