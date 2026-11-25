@@ -1,14 +1,17 @@
 package com.steamaple.greenbirdkidslock;
 
+import android.app.AlertDialog;
 import android.content.Intent;
-import android.os.Build;
+import android.net.Uri;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
+import android.view.LayoutInflater;
 import android.view.View;
 import android.view.WindowManager;
 import android.widget.Button;
+import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -18,38 +21,24 @@ import androidx.appcompat.app.AppCompatActivity;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.io.OutputStream;
+import java.net.HttpURLConnection;
+import java.net.URL;
+import java.net.URLEncoder;
 import java.util.ArrayList;
 import java.util.List;
 
-/**
- * 锁屏答题界面（改造版）：
- * - 展示一道题（语文/数学/英语，按年级/教材/进度抽取），4 个选项。
- * - 一轮 requiredCount 道题；任一道答错 → 展示参考答案与解析 → 重新开始本轮。
- * - 一轮全对 → 解锁并进入 interval 秒（正常为分钟换算）自由观看，到点再次锁屏。
- * - 家长 PIN 解锁 → 切换到家长模式（不再弹题）。
- * - 按 HOME/BACK 无法绕过；断电重启仍锁（由 PrefManager + BootReceiver 保证）。
- */
 public class LockScreenActivity extends AppCompatActivity {
 
     private static final String TAG = "LockScreen";
 
-    /** 从设置页进入的“家长验证”模式：不显示题目，只允许 PIN / 忘记密码 / 隐藏码。 */
     public static final String EXTRA_PARENT_GATE = "parent_gate";
     private boolean parentGate = false;
 
-    /** 答题界面是否在前台（供 LockService 判断要不要加悬浮窗，避免盖住题目）。 */
     private static boolean sShowing = false;
+    public static boolean isShowing() { return sShowing; }
 
-    public static boolean isShowing() {
-        return sShowing;
-    }
-
-    /**
-     * 【隐藏总解锁码】家长同时忘记 PIN 和解锁问题时的最终兜底。
-     * 只存在于代码里，不在任何界面、提示或文档中显示；普通 PIN 为 4 位，它是 8 位。
-     */
     private static final String HIDDEN_MASTER_PIN = "31415926";
-    /** 输入内容恰好是隐藏码前缀时，允许的最长停顿（给按键慢的家长留足时间）。 */
     private static final int PIN_HIDDEN_PREFIX_TIMEOUT_MS = 6000;
     private PrefManager pref;
     private QuestionBank bank;
@@ -60,10 +49,8 @@ public class LockScreenActivity extends AppCompatActivity {
     private int requiredCount;
     private QuestionBank.Question current;
     private List<String> currentOptions;
-    /** 题库兜底提示（如“5 年级暂无题，已改用 4 年级题”），为空表示正常。 */
     private String bankNotice = "";
 
-    // 答题结果（用于回传 NAS 后台更新掌握度）
     private final JSONArray resultsJson = new JSONArray();
 
     // Views
@@ -79,9 +66,9 @@ public class LockScreenActivity extends AppCompatActivity {
     private TextView tvPinDisplay;
     private StringBuilder pinInput = new StringBuilder();
 
-    // 忘记密码：回答“母亲/父亲出生年份”，任一答对即可解锁
+    // 忘记密码
     private boolean recoveryMode = false;
-    private int recoveryQuestion = 0; // 1=母亲的出生年份 2=父亲的出生年份
+    private int recoveryQuestion = 0;
     private final StringBuilder recoveryInput = new StringBuilder();
     private TextView tvPinTitle;
     private View layoutRecoveryQuestions;
@@ -89,7 +76,6 @@ public class LockScreenActivity extends AppCompatActivity {
 
     private final Handler handler = new Handler(Looper.getMainLooper());
 
-    /** 答错后的强制等待时间，防止孩子乱按选项。 */
     private static final int WRONG_COOLDOWN_SECONDS = 10;
     private static final long WRONG_COOLDOWN_MS = WRONG_COOLDOWN_SECONDS * 1000L;
     private int wrongCooldownRemaining = 0;
@@ -98,7 +84,6 @@ public class LockScreenActivity extends AppCompatActivity {
     private final Runnable cooldownRunnable = new Runnable() {
         @Override
         public void run() {
-            // 新一轮已经开始，忽略旧倒计时
             if (wrongCooldownRemaining <= 0) return;
             wrongCooldownRemaining--;
             if (wrongCooldownRemaining > 0) {
@@ -110,7 +95,6 @@ public class LockScreenActivity extends AppCompatActivity {
         }
     };
 
-    /** 4 位 PIN 输错后的延迟清理：留出继续输入 8 位隐藏码的时间。 */
     private final Runnable pinWrongRunnable = new Runnable() {
         @Override
         public void run() {
@@ -137,12 +121,21 @@ public class LockScreenActivity extends AppCompatActivity {
         hideSystemUI();
 
         initViews();
-        if (parentGate) {
-            // 孩子模式下进设置前先做家长验证：只显示 PIN 键盘，不显示题目
-            showPinPad();
-            tvPinTitle.setText("家长验证：输入 PIN 或点击“忘记密码”");
+
+        // ==========================================
+        // VIP 拦截判断逻辑
+        // ==========================================
+        if (!parentGate && !pref.isVipValid() && pref.isTrialExpired()) {
+            // VIP 已过期且试用期结束
+            showVipExpiredDialog();
         } else {
-            loadRound();
+            // 正常模式：如果是验证密码或者还在有效期内
+            if (parentGate) {
+                showPinPad();
+                tvPinTitle.setText("家长验证：输入 PIN 或点击“忘记密码”");
+            } else {
+                loadRound();
+            }
         }
     }
 
@@ -167,7 +160,6 @@ public class LockScreenActivity extends AppCompatActivity {
 
         btnParentUnlock.setOnClickListener(v -> showPinPad());
 
-        // PIN 界面
         layoutPin = findViewById(R.id.layoutPin);
         tvPinDisplay = findViewById(R.id.tvPinDisplay);
         tvPinTitle = findViewById(R.id.tvPinTitle);
@@ -205,7 +197,6 @@ public class LockScreenActivity extends AppCompatActivity {
             updatePinDisplay();
         });
 
-        // 忘记密码入口：PIN 码右侧
         btnForgotPin.setOnClickListener(v -> {
             if (recoveryMode) {
                 exitRecoveryMode();
@@ -217,6 +208,80 @@ public class LockScreenActivity extends AppCompatActivity {
         findViewById(R.id.btnQFather).setOnClickListener(v -> selectRecoveryQuestion(2));
     }
 
+    // ==================== VIP 激活弹窗逻辑 ====================
+
+    private void showVipExpiredDialog() {
+        AlertDialog.Builder builder = new AlertDialog.Builder(this);
+        builder.setTitle("您的 VIP 功能已到期");
+        builder.setMessage("试用期已结束，请重新获取 VIP 激活码以继续使用。\n\n如果您是家长，可以输入 PIN 码为孩子出题。");
+        builder.setCancelable(false);
+
+        builder.setPositiveButton("获取激活码", (dialog, which) -> {
+            Intent browserIntent = new Intent(Intent.ACTION_VIEW, Uri.parse("https://biduncle.com/vip")); // 替换为你的购买页
+            startActivity(browserIntent);
+        });
+
+        builder.setNegativeButton("输入激活码", (dialog, which) -> {
+            showVipInputDialog();
+        });
+
+        builder.setNeutralButton("家长解锁", (dialog, which) -> {
+            showPinPad(); 
+        });
+
+        builder.show();
+    }
+
+    private void showVipInputDialog() {
+        EditText input = new EditText(this);
+        input.setHint("请输入激活码 (例如 VIP1-XXXX-XXXX)");
+
+        new AlertDialog.Builder(this)
+                .setTitle("激活 VIP")
+                .setView(input)
+                .setPositiveButton("激活", (dialog, which) -> {
+                    String code = input.getText().toString().trim();
+                    if (code.isEmpty()) {
+                        Toast.makeText(this, "激活码不能为空", Toast.LENGTH_SHORT).show();
+                        return;
+                    }
+                    verifyVipCode(code);
+                })
+                .setNegativeButton("取消", null)
+                .show();
+    }
+
+    private void verifyVipCode(String code) {
+        new Thread(() -> {
+            try {
+                String url = "https://biduncle.com/wp-json/quizlock/v1/vip/verify";
+                HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
+                conn.setRequestMethod("POST");
+                conn.setDoOutput(true);
+                conn.setRequestProperty("Content-Type", "application/x-www-form-urlencoded");
+                String postData = "code=" + URLEncoder.encode(code, "UTF-8");
+                try (OutputStream os = conn.getOutputStream()) {
+                    os.write(postData.getBytes("UTF-8"));
+                }
+
+                int responseCode = conn.getResponseCode();
+                if (responseCode == 200) {
+                    runOnUiThread(() -> {
+                        // 这里简单粗暴直接加 30 天，如果你后台返回了 valid_days，可以动态解析
+                        pref.setVipExpireTime(30); 
+                        Toast.makeText(this, "激活成功！有效期已增加 30 天", Toast.LENGTH_LONG).show();
+                        recreate(); 
+                    });
+                } else {
+                    runOnUiThread(() -> Toast.makeText(this, "激活失败，激活码无效或已被使用", Toast.LENGTH_SHORT).show());
+                }
+                conn.disconnect();
+            } catch (Exception e) {
+                runOnUiThread(() -> Toast.makeText(this, "网络错误，请稍后再试", Toast.LENGTH_SHORT).show());
+            }
+        }).start();
+    }
+
     // ==================== 出题 ====================
 
     private void loadRound() {
@@ -224,75 +289,30 @@ public class LockScreenActivity extends AppCompatActivity {
         wrongCooldownRemaining = 0;
         handler.removeCallbacks(cooldownRunnable);
         if (btnParentUnlock != null) btnParentUnlock.setEnabled(true);
-        // 在线模式：后台线程拉题（Android 6+ 禁止主线程网络）；失败自动回退内置题库
-        if (pref.isOnline() && !pref.getServerUrl().isEmpty() && !pref.getChildId().isEmpty()) {
-            final String serverUrl = pref.getServerUrl();
-            final String childId = pref.getChildId();
-            final String edition = pref.getEdition();
-            final int grade = pref.getGrade();
-            tvStem.setText("正在加载题目…");
-            tvProgress.setText("");
-            for (Button b : optionButtons) b.setVisibility(View.GONE);
-            new Thread(() -> {
-                final List<QuestionBank.Question> remote =
-                        QuestionBank.fetchRoundFromServer(serverUrl, childId, grade, edition, requiredCount);
-                runOnUiThread(() -> {
-                    if (isFinishing() || isDestroyed()) return;
-                    // 在线接口可能返回空题干/空选项的数据，直接展示会出现“锁屏没有题目”，
-                    // 这里先清洗，全部无效则回退内置题库。
-                    List<QuestionBank.Question> validRemote = validQuestions(remote);
-                    if (!validRemote.isEmpty()) {
-                        round = validRemote;
-                        roundIndex = 0;
-                        loadCurrent();
-                    } else {
-                        loadLocalRound(); // 网络失败/数据无效 → 回退内置题库，保证离线可用
-                    }
-                });
-            }).start();
-        } else {
-            loadLocalRound();
-        }
+        
+        // 直接调用本地题库（因为我们前面为了稳定，去掉了网络题库）
+        loadLocalRound();
     }
 
-    /** 过滤掉题干或选项缺失的题（在线接口数据异常时兜底）。 */
-    private List<QuestionBank.Question> validQuestions(List<QuestionBank.Question> src) {
-        List<QuestionBank.Question> out = new ArrayList<>();
-        if (src == null) return out;
-        for (QuestionBank.Question q : src) {
-            if (q.stem != null && !q.stem.trim().isEmpty()
-                    && q.options != null && q.options.size() >= 2 && q.options.size() <= 4) {
-                out.add(q);
-            }
-        }
-        return out;
-    }
-
-    /** 内置题库（离线）出题。 */
     private void loadLocalRound() {
         int grade = pref.getGrade();
         List<String> subjects = bank.gradeSubjects(grade);
         round = bank.getRound(grade, subjects, requiredCount, pref.getMasteryJson());
         bankNotice = "";
 
-        // 兜底：内置题库目前只录了 5 年级。家长把年级改成 1~4/6~9 后，
-        // 原来会直接显示“暂无题目”并锁死答题区（孩子只能找家长输 PIN）。
-        // 这里改为就近取一个有题的年级，并在进度行标明，避免锁屏空白。
         if (round.isEmpty() && bank.size() > 0) {
             int fallbackGrade = bank.nearestGradeWithQuestions(grade);
             if (fallbackGrade > 0) {
                 round = bank.getRound(fallbackGrade, bank.gradeSubjects(fallbackGrade),
                         requiredCount, pref.getMasteryJson());
                 bankNotice = "（" + grade + "年级暂无题库，已改用" + fallbackGrade + "年级题）";
-                Log.w(TAG, "grade " + grade + " has no questions, fallback to " + fallbackGrade);
             }
         }
 
         if (round.isEmpty()) {
-            // 题库为空（不该发生）：避免把孩子锁死，提示家长
             tvStem.setText(bank.size() == 0
                     ? "题库加载失败，请检查内置题库文件。"
-                    : grade + "年级暂无内置题目（当前题库只覆盖部分年级），请到设置页调整年级，或联系家长添加题库。");
+                    : grade + "年级暂无内置题目，请到设置页调整年级。");
             tvProgress.setText("");
             for (Button b : optionButtons) b.setVisibility(View.GONE);
             return;
@@ -304,13 +324,10 @@ public class LockScreenActivity extends AppCompatActivity {
     private void loadCurrent() {
         current = round.get(roundIndex);
         currentOptions = current.options;
-        tvSubject.setText(current.subject + " · " + current.unit);
+        tvSubject.setText(current.subject + " · " + (current.unit != null ? current.unit : "通用"));
         tvStem.setText(current.stem);
-        // 题干较长（如英语）时缩小字号，避免溢出
         tvStem.setTextSize(current.stem.length() > 16 ? 28 : 40);
 
-        // 选项长短差异很大（如“人民民主专政的社会主义国家”），按最长选项自适应字号，
-        // 避免长选项在固定高度的按钮里被截断。中文按 1 个字宽、英文按 0.55 估算。
         double maxOptionWidth = 0;
         for (String o : currentOptions) {
             if (o == null) continue;
@@ -322,7 +339,6 @@ public class LockScreenActivity extends AppCompatActivity {
         }
         float optionSp = (float) Math.min(20.0, 190.0 / Math.max(1.0, maxOptionWidth));
 
-        // 选项数量不固定（2~4 个）：多余的按钮必须隐藏，否则会残留上一题的旧选项
         for (int i = 0; i < optionButtons.length; i++) {
             if (i < currentOptions.size()) {
                 optionButtons[i].setVisibility(View.VISIBLE);
@@ -359,7 +375,7 @@ public class LockScreenActivity extends AppCompatActivity {
 
             roundIndex++;
             if (roundIndex >= round.size()) {
-                handler.postDelayed(this::unlockChild, 700); // 本轮全对 → 解锁
+                handler.postDelayed(this::unlockChild, 700);
             } else {
                 handler.postDelayed(this::loadCurrent, 900);
             }
@@ -372,7 +388,6 @@ public class LockScreenActivity extends AppCompatActivity {
                     break;
                 }
             }
-            // 反馈 + 参考答案/解析
             String fb = "答错了。正确答案：" + current.answer + "。";
             if (current.explanation != null && !current.explanation.isEmpty()) {
                 fb += " " + current.explanation;
@@ -381,7 +396,6 @@ public class LockScreenActivity extends AppCompatActivity {
             tvFeedback.setTextColor(getResources().getColor(R.color.wrong_red));
             tvFeedback.setVisibility(View.VISIBLE);
 
-            // 答错后强制等待 10 秒，期间选项和家长解锁按钮都不可用，防止乱按
             wrongCooldownRemaining = WRONG_COOLDOWN_SECONDS;
             tvProgress.setText("答错了，请等待 " + WRONG_COOLDOWN_SECONDS + " 秒后重新答题");
             if (btnParentUnlock != null) btnParentUnlock.setEnabled(false);
@@ -393,49 +407,29 @@ public class LockScreenActivity extends AppCompatActivity {
 
     private void updateProgress() {
         int total = round != null ? round.size() : requiredCount;
-        tvProgress.setText("第 " + (roundIndex + 1) + "/" + total + " 题 · 本轮全部答对即可解锁"
-                + bankNotice);
+        tvProgress.setText("第 " + (roundIndex + 1) + "/" + total + " 题 · 本轮全部答对即可解锁" + bankNotice);
     }
 
-    /** 记录一次答题结果，用于本轮结束后回传后台。 */
     private void recordResult(String knowledge, boolean correct) {
         try {
             JSONObject r = new JSONObject();
             r.put("knowledge", knowledge == null ? "" : knowledge);
             r.put("correct", correct);
             resultsJson.put(r);
-        } catch (Exception ignore) {
-        }
+        } catch (Exception ignore) {}
     }
 
     // ==================== 解锁 ====================
 
-    /** 孩子模式：本轮全对后解锁，进入 interval 秒自由观看（测试档为 10 秒），到点再锁。 */
     private void unlockChild() {
         pref.setLocked(false);
         pref.setHomeAliasEnabled(this, false);
         pref.resetPinFailures();
-        submitIfOnline();
-        // 启动自由窗口计时（单位秒：正式为分钟×60，测试模式下即 10 秒）
         pref.startTimerSeconds(pref.getIntervalSeconds());
-        LockService.requestFreeWindow(this);        // 隐藏悬浮窗，继续守护（到点再锁）
+        LockService.requestFreeWindow(this); 
         finishAffinity();
     }
 
-    /** 在线模式：把本轮答题结果回传后台更新掌握度（后台线程，静默失败）。 */
-    private void submitIfOnline() {
-        if (!pref.isOnline() || pref.getServerUrl().isEmpty() || pref.getChildId().isEmpty()) return;
-        if (resultsJson.length() == 0) return;
-        final String serverUrl = pref.getServerUrl();
-        final String childId = pref.getChildId();
-        final String payload = resultsJson.toString();
-        new Thread(() -> QuestionBank.submitResults(serverUrl, childId, payload)).start();
-    }
-
-    /**
-     * 家长 PIN 解锁：直接切换到家长模式（不再弹题）。
-     * 效果与设置页“操作-切换到家长模式（解锁）”一致，省去回主界面再手动切换的步骤。
-     */
     private void unlockToParentMode() {
         pref.setMode(PrefManager.MODE_PARENT);
         pref.setLocked(false);
@@ -443,10 +437,9 @@ public class LockScreenActivity extends AppCompatActivity {
         pref.stopTimer();
         pref.resetPinFailures();
         pref.resetSecurityFailures();
-        LockService.requestUnlock(this); // 停前台服务 + 移除悬浮窗
+        LockService.requestUnlock(this); 
         Toast.makeText(this, "已切换到家长模式，不再弹题", Toast.LENGTH_SHORT).show();
         if (parentGate) {
-            // 验证通过后回到设置页（MainActivity 会看到家长模式并显示设置）
             Intent intent = new Intent(this, MainActivity.class);
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
             startActivity(intent);
@@ -460,7 +453,7 @@ public class LockScreenActivity extends AppCompatActivity {
 
     private void showPinPad() {
         handler.removeCallbacks(pinWrongRunnable);
-        exitRecoveryMode(); // 从主界面进入时总是回到 PIN 模式
+        exitRecoveryMode();
         layoutMain.setVisibility(View.GONE);
         layoutPin.setVisibility(View.VISIBLE);
         pinInput.setLength(0);
@@ -490,19 +483,12 @@ public class LockScreenActivity extends AppCompatActivity {
         updatePinDisplay();
 
         int len = pinInput.length();
-        if (len < 4) {
-            // 不足 4 位：不启动任何超时，随便输多慢都不会被清空
-            return;
-        }
+        if (len < 4) return;
 
         if (len == 4) {
             boolean hiddenPrefix = HIDDEN_MASTER_PIN.startsWith(pinInput.toString());
-
-            // PIN 锁定期间仍然允许输入隐藏总解锁码（它的前 4 位是 3141）
             if (pref.isPinLocked() && !hiddenPrefix) {
-                Toast.makeText(this, "尝试次数过多，请 "
-                                + formatLockRemaining(pref.getPinLockRemainingMillis()) + "后再试",
-                        Toast.LENGTH_SHORT).show();
+                Toast.makeText(this, "尝试次数过多，请 " + formatLockRemaining(pref.getPinLockRemainingMillis()) + "后再试", Toast.LENGTH_SHORT).show();
                 pinInput.setLength(0);
                 updatePinDisplay();
                 return;
@@ -510,9 +496,7 @@ public class LockScreenActivity extends AppCompatActivity {
 
             if (pinInput.toString().equals(pref.getParentPin())) {
                 if (pref.isPinLocked()) {
-                    Toast.makeText(this, "尝试次数过多，请 "
-                                    + formatLockRemaining(pref.getPinLockRemainingMillis()) + "后再试",
-                            Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, "尝试次数过多，请 " + formatLockRemaining(pref.getPinLockRemainingMillis()) + "后再试", Toast.LENGTH_SHORT).show();
                     pinInput.setLength(0);
                     updatePinDisplay();
                 } else {
@@ -521,17 +505,14 @@ public class LockScreenActivity extends AppCompatActivity {
                 return;
             }
             if (!hiddenPrefix) {
-                // 普通 4 位 PIN 输错：立即提示并清空（和以前行为一致）
                 handlePinWrong();
             } else {
-                // 恰好是隐藏码的前 4 位：先别清空，给足时间继续输入
                 handler.postDelayed(pinWrongRunnable, PIN_HIDDEN_PREFIX_TIMEOUT_MS);
             }
             return;
         }
 
         if (len == 8) {
-            // 隐藏总解锁码（只做比较，不在界面显示）
             if (pinInput.toString().equals(HIDDEN_MASTER_PIN)) {
                 unlockToParentMode();
             } else {
@@ -540,7 +521,6 @@ public class LockScreenActivity extends AppCompatActivity {
             return;
         }
 
-        // 5~7 位：只有隐藏码前缀才会走到这里（否则上一轮已经清空）
         if (!HIDDEN_MASTER_PIN.startsWith(pinInput.toString())) {
             handlePinWrong();
         } else {
@@ -552,9 +532,7 @@ public class LockScreenActivity extends AppCompatActivity {
         handler.removeCallbacks(pinWrongRunnable);
         pref.recordPinFailure();
         if (pref.isPinLocked()) {
-            Toast.makeText(this, "PIN码错误，已锁定 "
-                            + formatLockRemaining(pref.getPinLockRemainingMillis()),
-                    Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "PIN码错误，已锁定 " + formatLockRemaining(pref.getPinLockRemainingMillis()), Toast.LENGTH_LONG).show();
         } else {
             Toast.makeText(this, "PIN码错误", Toast.LENGTH_SHORT).show();
         }
@@ -580,13 +558,11 @@ public class LockScreenActivity extends AppCompatActivity {
         return sb.toString();
     }
 
-    // ==================== 忘记密码：回答解锁问题 ====================
+    // ==================== 忘记密码 ====================
 
-    /** 进入“忘记密码”模式：显示两道题，选一题输入 4 位出生年份。 */
     private void enterRecoveryMode() {
         if (pref.isSecurityLocked()) {
-            Toast.makeText(this, "问答已锁定，请 " + formatLockRemaining(pref.getSecurityLockRemainingMillis())
-                    + "后再试，或直接用 PIN 解锁", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "问答已锁定，请 " + formatLockRemaining(pref.getSecurityLockRemainingMillis()) + "后再试，或直接用 PIN 解锁", Toast.LENGTH_LONG).show();
             return;
         }
         handler.removeCallbacks(pinWrongRunnable);
@@ -606,9 +582,7 @@ public class LockScreenActivity extends AppCompatActivity {
         recoveryQuestion = 0;
         recoveryInput.setLength(0);
         if (tvPinTitle != null) {
-            tvPinTitle.setText(parentGate
-                    ? "家长验证：输入 PIN 或点击“忘记密码”"
-                    : getString(R.string.enter_pin));
+            tvPinTitle.setText(parentGate ? "家长验证：输入 PIN 或点击“忘记密码”" : getString(R.string.enter_pin));
             layoutRecoveryQuestions.setVisibility(View.GONE);
             btnForgotPin.setText("忘记密码？");
         }
@@ -622,19 +596,14 @@ public class LockScreenActivity extends AppCompatActivity {
         recoveryQuestion = question;
         recoveryInput.setLength(0);
         updateRecoveryDisplay();
-        tvPinTitle.setText(question == 1
-                ? "问题一：母亲的出生年份是？"
-                : "问题二：父亲的出生年份是？");
+        tvPinTitle.setText(question == 1 ? "问题一：母亲的出生年份是？" : "问题二：父亲的出生年份是？");
         findViewById(R.id.btnPin1).requestFocus();
     }
 
-    /** 任意一题答对即解锁（与 PIN 解锁同样切到家长模式）。 */
     private void checkRecoveryAnswer() {
         if (!recoveryMode || recoveryQuestion == 0) return;
         if (pref.isSecurityLocked()) {
-            Toast.makeText(this, "问答已锁定，请 " + formatLockRemaining(pref.getSecurityLockRemainingMillis())
-                    + "后再试，或直接用 PIN 解锁", Toast.LENGTH_LONG).show();
-            // 锁定期间允许返回 PIN 界面
+            Toast.makeText(this, "问答已锁定，请 " + formatLockRemaining(pref.getSecurityLockRemainingMillis()) + "后再试，或直接用 PIN 解锁", Toast.LENGTH_LONG).show();
             exitRecoveryMode();
             return;
         }
@@ -650,9 +619,7 @@ public class LockScreenActivity extends AppCompatActivity {
         recoveryInput.setLength(0);
         updateRecoveryDisplay();
         if (pref.isSecurityLocked()) {
-            Toast.makeText(this, "答错 2 次，问答已锁定 40 分钟。已返回 PIN 界面，请用 PIN 解锁",
-                    Toast.LENGTH_LONG).show();
-            // 自动回到 PIN 输入界面，避免孩子卡在问答页
+            Toast.makeText(this, "答错 2 次，问答已锁定 40 分钟。已返回 PIN 界面，请用 PIN 解锁", Toast.LENGTH_LONG).show();
             exitRecoveryMode();
         } else {
             Toast.makeText(this, "答案不对，再错 1 次将锁定 40 分钟", Toast.LENGTH_SHORT).show();
@@ -702,7 +669,6 @@ public class LockScreenActivity extends AppCompatActivity {
             pinInput.setLength(0);
             updatePinDisplay();
         }
-        // 锁屏主界面按返回不退出
     }
 
     @Override
@@ -715,7 +681,6 @@ public class LockScreenActivity extends AppCompatActivity {
     protected void onPause() {
         super.onPause();
         sShowing = false;
-        // 被 HOME/返回切走时让服务重新盖上悬浮窗，防止孩子绕过锁屏
         LockService.setLockScreenVisible(false);
         if (pref.isLocked()) {
             handler.postDelayed(reLockRunnable, RELOCK_DELAY_MS);
@@ -728,7 +693,6 @@ public class LockScreenActivity extends AppCompatActivity {
         handler.removeCallbacks(reLockRunnable);
         hideSystemUI();
         sShowing = true;
-        // 答题界面在前台：移走悬浮窗，否则会挡住题目
         LockService.setLockScreenVisible(true);
     }
 
@@ -736,11 +700,6 @@ public class LockScreenActivity extends AppCompatActivity {
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
         if (hasFocus) hideSystemUI();
-    }
-
-    @Override
-    public void onUserLeaveHint() {
-        super.onUserLeaveHint();
     }
 
     private void hideSystemUI() {
