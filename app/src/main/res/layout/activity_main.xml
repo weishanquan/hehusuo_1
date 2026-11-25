@@ -95,7 +95,7 @@
             android:focusable="true"
             android:clickable="true"
             android:padding="12dp"
-            android:background="#FFF0F0"
+            android:background="@drawable/card_round"
             android:layout_marginBottom="16dp" />
 
         <!-- 4. 状态显示 -->
