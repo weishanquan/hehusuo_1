@@ -345,10 +345,8 @@ public class PrefManager {
                 : PackageManager.COMPONENT_ENABLED_STATE_DISABLED;
         pm.setComponentEnabledSetting(alias, state, PackageManager.DONT_KILL_APP);
     }
-}
 
     // ==================== VIP 和试用期相关 ====================
-    
     // 获取首次安装时间
     public long getFirstLaunchTime() {
         long time = prefs.getLong("first_launch_time", 0);
@@ -382,3 +380,5 @@ public class PrefManager {
     public boolean isVipValid() {
         return System.currentTimeMillis() < getVipExpireTime();
     }
+
+}
