@@ -3,7 +3,9 @@
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
     android:orientation="vertical"
-    android:background="#FFFFFF">
+    android:background="#FFFFFF"
+    android:layout_marginHorizontal="16dp"
+    android:layout_marginVertical="24dp">
 
     <!-- 顶部标题栏 + 关闭按钮 -->
     <RelativeLayout
