@@ -346,3 +346,39 @@ public class PrefManager {
         pm.setComponentEnabledSetting(alias, state, PackageManager.DONT_KILL_APP);
     }
 }
+
+    // ==================== VIP 和试用期相关 ====================
+    
+    // 获取首次安装时间
+    public long getFirstLaunchTime() {
+        long time = prefs.getLong("first_launch_time", 0);
+        if (time == 0) {
+            time = System.currentTimeMillis();
+            prefs.edit().putLong("first_launch_time", time).apply();
+        }
+        return time;
+    }
+
+    // 检查试用期是否过期 (7天)
+    public boolean isTrialExpired() {
+        long first = getFirstLaunchTime();
+        long now = System.currentTimeMillis();
+        long diffDays = (now - first) / (1000 * 60 * 60 * 24);
+        return diffDays >= 7;
+    }
+
+    // 获取 VIP 到期时间
+    public long getVipExpireTime() {
+        return prefs.getLong("vip_expire_time", 0);
+    }
+
+    // 设置 VIP 到期时间 (当前时间 + 传入的天数)
+    public void setVipExpireTime(int days) {
+        long expire = System.currentTimeMillis() + (days * 24L * 60 * 60 * 1000);
+        prefs.edit().putLong("vip_expire_time", expire).apply();
+    }
+
+    // 检查当前是否处于 VIP 有效期
+    public boolean isVipValid() {
+        return System.currentTimeMillis() < getVipExpireTime();
+    }
