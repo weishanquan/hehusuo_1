@@ -215,6 +215,7 @@ public class LockScreenActivity extends AppCompatActivity {
     TextView tvMessage = dialogView.findViewById(R.id.tvMessage);
     Button btnGetCode = dialogView.findViewById(R.id.btnGetCode);
     Button btnInputCode = dialogView.findViewById(R.id.btnInputCode);
+    Button btnParentUnlock = dialogView.findViewById(R.id.btnParentUnlock);
 
     tvMessage.setText("试用期已结束，请重新获取 VIP 激活码以继续使用。\n\n如果您是家长，可以输入 PIN 码为孩子出题。");
 
@@ -222,15 +223,10 @@ public class LockScreenActivity extends AppCompatActivity {
     builder.setTitle("您的 VIP 功能已到期");
     builder.setView(dialogView);
     builder.setCancelable(false);
-
-    // 家长解锁：原生按钮，保留原来系统样式
-    builder.setNeutralButton("家长解锁", (dialog, which) -> {
-        showPinPad();
-    });
-
     AlertDialog dialog = builder.create();
 
-    // 获取激活码：内部 WebActivity 打开
+// 获取激活码：内部 WebActivity 打开
+        
     btnGetCode.setOnClickListener(v -> {
         Intent intent = new Intent(LockScreenActivity.this, WebActivity.class);
         intent.putExtra(WebActivity.EXTRA_URL, "https://biduncle.com/hehusuo/goumai.html");
@@ -238,14 +234,23 @@ public class LockScreenActivity extends AppCompatActivity {
         dialog.dismiss();
     });
 
-    // 输入激活码
+// 输入激活码
+        
     btnInputCode.setOnClickListener(v -> {
         showVipInputDialog();
         dialog.dismiss();
     });
 
+// 家长解锁
+        
+    btnParentUnlock.setOnClickListener(v -> {
+        showPinPad();
+        dialog.dismiss();
+    });
+
     dialog.show();
 }
+
 
 
     private void showVipInputDialog() {
