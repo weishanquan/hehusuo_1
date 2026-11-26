@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:padding="20dp">
+
+    <TextView
+        android:id="@+id/tvMessage"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:textSize="16sp"
+        android:layout_marginBottom="16dp"/>
+
+    <Button
+        android:id="@+id/btnGetCode"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="获取激活码"
+        android:background="@drawable/btn_option_bg"
+        android:textColor="#ffffff"
+        android:paddingVertical="12dp"/>
+
+    <Button
+        android:id="@+id/btnInputCode"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="输入激活码"
+        android:background="@drawable/btn_option_bg"
+        android:textColor="#ffffff"
+        android:paddingVertical="12dp"
+        android:layout_marginTop="8dp"/>
+
+    <!-- 引入单独抽出来的家长解锁按钮 -->
+    <include
+        layout="@layout/lock_unlock_btn"
+        android:layout_marginTop="8dp"/>
+
+</LinearLayout>
