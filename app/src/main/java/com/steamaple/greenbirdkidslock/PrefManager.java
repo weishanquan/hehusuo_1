@@ -370,9 +370,12 @@ public class PrefManager {
         return prefs.getLong("vip_expire_time", 0);
     }
 
-    // 设置 VIP 到期时间 (当前时间 + 传入的天数)
+        // 设置 VIP 到期时间 (当前时间 + 传入的天数)
     public void setVipExpireTime(int days) {
-        long expire = System.currentTimeMillis() + (days * 24L * 60 * 60 * 1000);
+        long currentExpire = getVipExpireTime();
+        // 如果当前还在有效期内，就在原基础上叠加；如果已过期，就从当前时间开始算
+        long baseTime = Math.max(currentExpire, System.currentTimeMillis());
+        long expire = baseTime + (days * 24L * 60 * 60 * 1000);
         prefs.edit().putLong("vip_expire_time", expire).apply();
     }
 
