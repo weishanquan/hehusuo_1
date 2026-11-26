@@ -69,7 +69,6 @@ public class MainActivity extends AppCompatActivity {
         pref = new PrefManager(this);
         bank = QuestionBank.loadFromAssets(this);
 
-        // 锁屏状态下禁止进入设置（防绕过）
         if (pref.isLocked()) {
             Intent lockIntent = new Intent(this, LockScreenActivity.class);
             lockIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
@@ -142,7 +141,6 @@ public class MainActivity extends AppCompatActivity {
         btnBuyVip = findViewById(R.id.btnBuyVip);
         btnInputVip = findViewById(R.id.btnInputVip);
 
-        // 判断 VIP 状态并更新卡片
         if (pref.isVipValid()) {
             long remainDays = (pref.getVipExpireTime() - System.currentTimeMillis()) / (1000 * 60 * 60 * 24);
             tvVipTitle.setText("VIP 会员生效中");
@@ -162,7 +160,7 @@ public class MainActivity extends AppCompatActivity {
         }
 
         btnBuyVip.setOnClickListener(v -> {
-            Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse("https://biduncle.com/hehusuo/goumai.html")); // 替换为你的购买页
+            Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse("https://biduncle.com/hehusuo/goumai.html"));
             startActivity(intent);
         });
 
@@ -222,11 +220,9 @@ public class MainActivity extends AppCompatActivity {
         btnAdminProtect.setOnClickListener(v -> toggleAdminProtection());
     }
 
-    // ==================== VIP 激活弹窗逻辑 ====================
-
     private void showVipInputDialog() {
         EditText input = new EditText(this);
-        input.setHint("请输入激活码 (例如 VIPX-XXXX-XXXX)");
+        input.setHint("请输入激活码 (例如 VIP1-XXXX-XXXX)");
 
         new AlertDialog.Builder(this)
                 .setTitle("激活 VIP")
@@ -292,8 +288,6 @@ public class MainActivity extends AppCompatActivity {
             }
         }).start();
     }
-
-    // ==================== 原版逻辑 ====================
 
     private void enterParentMode() {
         pref.setMode(PrefManager.MODE_PARENT);
@@ -847,23 +841,35 @@ public class MainActivity extends AppCompatActivity {
         tvMode.setText("当前模式：" + (child ? "孩子模式（答题解锁）" : "家长模式（不弹题）"));
 
         if (tvOverlayHint != null) {
+            // 1. 检测悬浮窗权限
             boolean canOverlay = Build.VERSION.SDK_INT < Build.VERSION_CODES.M
                     || Settings.canDrawOverlays(this);
+            
+            // 2. 检测电池白名单（忽略电池优化）
+            boolean canBattery = isIgnoringBatteryOptimizations();
+
+            // 拼接状态文字
+            StringBuilder statusText = new StringBuilder();
+            boolean allGood = true;
+
             if (canOverlay) {
-                tvOverlayHint.setText("悬浮窗权限：已开启（点击管理开机锁屏权限）");
+                statusText.append("✅ 悬浮窗权限：已开启\n");
+            } else {
+                statusText.append("❌ 悬浮窗权限：未开启\n");
+                allGood = false;
+            }
+
+            if (canBattery) {
+                statusText.append("✅ 电池白名单：已开启");
+            } else {
+                statusText.append("❌ 电池白名单：未开启（后台会被杀）");
+                allGood = false;
+            }
+
+            tvOverlayHint.setText(statusText.toString());
+            
+            // 如果有一个没开，就显示红色，全开了显示绿色
+            if (allGood) {
                 tvOverlayHint.setTextColor(getResources().getColor(R.color.correct_green));
             } else {
-                tvOverlayHint.setText("悬浮窗权限：未开启（点击设置悬浮窗/自启/省电白名单）");
-                tvOverlayHint.setTextColor(getResources().getColor(R.color.wrong_red));
-            }
-        }
-
-        int grade = pref.getGrade();
-        String gradeLine = "当前年级：" + gradeLabel(grade);
-        if (!bank.hasQuestionsForGrade(grade)) {
-            int fallbackGrade = bank.nearestGradeWithQuestions(grade);
-            if (fallbackGrade > 0) {
-                gradeLine += "\n⚠ 该年级暂无内置题目，锁屏将改用" + fallbackGrade + "年级题目";
-            }
-        }
-        tvGrade.setText
+                tvOverlayHint.setTextColor(getResources().getColor(R
