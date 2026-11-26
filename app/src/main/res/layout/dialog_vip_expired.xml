@@ -31,9 +31,19 @@
         android:paddingVertical="12dp"
         android:layout_marginTop="8dp"/>
 
-    <!-- 引入单独抽出来的家长解锁按钮 -->
-    <include
-        layout="@layout/lock_unlock_btn"
-        android:layout_marginTop="8dp"/>
+    <!-- 家长解锁按钮 -->
+    <Button
+        android:id="@+id/btnParentUnlock"
+        style="@style/Widget.AppCompat.Button.Borderless"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="家长解锁"
+        android:textColor="@color/text_secondary"
+        android:textSize="16sp"
+        android:background="@drawable/btn_settings_bg"
+        android:paddingHorizontal="24dp"
+        android:paddingVertical="12dp"
+        android:focusable="true"
+        android:clickable="true" />
 
 </LinearLayout>
