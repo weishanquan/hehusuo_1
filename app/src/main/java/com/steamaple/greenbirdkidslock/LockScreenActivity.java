@@ -249,7 +249,7 @@ public class LockScreenActivity extends AppCompatActivity {
 
     private void showVipInputDialog() {
         EditText input = new EditText(this);
-        input.setHint("请输入激活码 (例如 VIP1-XXXX-XXXX)");
+        input.setHint("请输入激活码 (例如 VIPX-XXXX-XXXX)");
 
         new AlertDialog.Builder(this)
                 .setTitle("激活 VIP")
