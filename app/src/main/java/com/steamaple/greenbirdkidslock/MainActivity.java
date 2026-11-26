@@ -1,21 +1,21 @@
 package com.steamaple.greenbirdkidslock;
 
-import android.graphics.drawable.GradientDrawable;
 import android.app.AlertDialog;
 import android.app.admin.DevicePolicyManager;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
-import android.net.Uri;
 import android.os.Looper;
 import android.os.PowerManager;
-import android.util.Log;
 import android.provider.Settings;
 import android.text.InputType;
+import android.util.Log;
 import android.view.Gravity;
+import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
@@ -24,17 +24,17 @@ import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 
+import org.json.JSONObject;
+
+import java.io.BufferedReader;
+import java.io.InputStream;
+import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.net.URLEncoder;
 import java.util.List;
 
-/**
- * 设置主界面（改造版）。
- * 家长可配置：家长/孩子模式、孩子年级/科目、出题间隔、解锁题数、PIN。
- * 并可在"孩子模式/家长模式"之间切换。
- */
 public class MainActivity extends AppCompatActivity {
 
     private static final String TAG = "MainActivity";
@@ -50,7 +50,7 @@ public class MainActivity extends AppCompatActivity {
     private Button btnBuyVip, btnInputVip;
     private TextView tvAdminHint;
     private Button btnConfigOnline, btnToggleOnline;
-    
+
     private boolean permissionPromptShown = false;
     private boolean batterySettingsAttempted = false;
     private boolean ownerUninstallBlocked = false;
@@ -142,20 +142,6 @@ public class MainActivity extends AppCompatActivity {
         btnBuyVip = findViewById(R.id.btnBuyVip);
         btnInputVip = findViewById(R.id.btnInputVip);
 
-        // ========== 新增：VIP 按钮圆角 ==========
-    GradientDrawable buyBg = new GradientDrawable();
-    buyBg.setColor(getResources().getColor(R.color.btn_normal));
-    buyBg.setCornerRadius(dp(16));
-    btnBuyVip.setBackground(buyBg);
-    btnBuyVip.setTextColor(getResources().getColor(R.color.btn_text));
-
-    GradientDrawable inputBg = new GradientDrawable();
-    inputBg.setColor(getResources().getColor(R.color.btn_focused));
-    inputBg.setCornerRadius(dp(20));
-    btnInputVip.setBackground(inputBg);
-    btnInputVip.setTextColor(getResources().getColor(R.color.btn_focused_border));
-    // ======================================
-
         // 判断 VIP 状态并更新卡片
         if (pref.isVipValid()) {
             long remainDays = (pref.getVipExpireTime() - System.currentTimeMillis()) / (1000 * 60 * 60 * 24);
@@ -176,9 +162,8 @@ public class MainActivity extends AppCompatActivity {
         }
 
         btnBuyVip.setOnClickListener(v -> {
-    Intent intent = new Intent(MainActivity.this, WebActivity.class);
-    intent.putExtra(WebActivity.EXTRA_URL, "https://biduncle.com/hehusuo/goumai.html");
-    startActivity(intent);
+            Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse("https://biduncle.com/hehusuo/goumai.html")); // 替换为你的购买页
+            startActivity(intent);
         });
 
         btnInputVip.setOnClickListener(v -> showVipInputDialog());
@@ -273,10 +258,30 @@ public class MainActivity extends AppCompatActivity {
 
                 int responseCode = conn.getResponseCode();
                 if (responseCode == 200) {
+                    InputStream is = conn.getInputStream();
+                    BufferedReader reader = new BufferedReader(new InputStreamReader(is));
+                    StringBuilder response = new StringBuilder();
+                    String line;
+                    while ((line = reader.readLine()) != null) {
+                        response.append(line);
+                    }
+                    reader.close();
+
+                    int validDays = 30;
+                    try {
+                        JSONObject jsonObject = new JSONObject(response.toString());
+                        if (jsonObject.has("valid_days")) {
+                            validDays = jsonObject.getInt("valid_days");
+                        }
+                    } catch (Exception e) {
+                        Log.e("VIP", "解析天数失败", e);
+                    }
+
+                    final int finalValidDays = validDays;
                     runOnUiThread(() -> {
-                        pref.setVipExpireTime(30); // 默认加 30 天
-                        toast("激活成功！有效期已增加");
-                        recreate(); // 刷新 UI
+                        pref.setVipExpireTime(finalValidDays);
+                        toast("激活成功！有效期已增加 " + finalValidDays + " 天");
+                        recreate(); 
                     });
                 } else {
                     runOnUiThread(() -> toast("激活失败，激活码无效或已被使用"));
@@ -427,7 +432,7 @@ public class MainActivity extends AppCompatActivity {
                 .setTitle("加入电池省电白名单")
                 .setMessage("为避免锁屏服务被系统清理，请允许本应用后台运行。\n\n"
                         + "一般路径：设置 → 应用 → 呵护锁 → 电池/省电 → 允许后台运行（或“不限制”）。\n\n"
-                        + "电视系统如果不支持自动跳转，可点“打开应用详情”手动设置。")
+                        + "系统如果不支持自动跳转，可点“打开应用详情”手动设置。")
                 .setPositiveButton("尝试打开系统设置", (d, w) -> openBatterySettings())
                 .setNeutralButton("打开应用详情", (d, w) -> openAppDetailsSettings())
                 .setNegativeButton("取消", null)
@@ -861,97 +866,4 @@ public class MainActivity extends AppCompatActivity {
                 gradeLine += "\n⚠ 该年级暂无内置题目，锁屏将改用" + fallbackGrade + "年级题目";
             }
         }
-        tvGrade.setText(gradeLine);
-        List<String> subs = bank.gradeSubjects(grade);
-        tvSubjects.setText("科目范围：" + join(subs, "、"));
-
-        tvInterval.setText("出题间隔（自由观看）：" + formatInterval(pref.getIntervalSeconds()));
-        tvUnlockCount.setText("解锁题数：" + pref.getUnlockCount() + " 道连续答对");
-
-        if (pref.isLocked()) {
-            tvStatus.setText("当前状态：已锁屏");
-            tvStatus.setTextColor(getResources().getColor(R.color.wrong_red));
-            tvRemaining.setText("请答题解锁");
-        } else if (pref.isTimerActive()) {
-            long remaining = pref.getRemainingMillis();
-            if (remaining <= 0) {
-                tvStatus.setText("当前状态：时间到");
-                tvStatus.setTextColor(getResources().getColor(R.color.wrong_red));
-            } else {
-                long totalSec = remaining / 1000;
-                tvStatus.setText("当前状态：自由观看中");
-                tvStatus.setTextColor(getResources().getColor(R.color.correct_green));
-                tvRemaining.setText("距下次答题：" + String.format("%02d:%02d", totalSec / 60, totalSec % 60));
-            }
-        } else {
-            tvStatus.setText("当前状态：待命");
-            tvStatus.setTextColor(getResources().getColor(R.color.text_secondary));
-            tvRemaining.setText("");
-        }
-
-        // 防卸载保护状态
-        if (btnAdminProtect != null && tvAdminHint != null) {
-            boolean adminActive = isAdminActive();
-            btnAdminProtect.setText(adminActive
-                    ? "关闭防卸载保护（关闭后才能卸载）"
-                    : "开启防卸载保护（设备管理器）");
-            tvAdminHint.setText(adminActive
-                    ? "防卸载保护：已开启（卸载前需先在系统设置里停用设备管理器）"
-                    : "防卸载保护：未开启（孩子可以直接卸载本应用）");
-            tvAdminHint.setTextColor(getResources().getColor(
-                    adminActive ? R.color.correct_green : R.color.wrong_red));
-
-            // 如果本机已配置为 Device Owner，可以真正禁止卸载（普通设备做不到）
-            DevicePolicyManager dpm = (DevicePolicyManager) getSystemService(Context.DEVICE_POLICY_SERVICE);
-            try {
-                if (!adminActive) {
-                    ownerUninstallBlocked = false;
-                } else if (!ownerUninstallBlocked && dpm != null
-                        && dpm.isDeviceOwnerApp(getPackageName())) {
-                    dpm.setUninstallBlocked(adminComponent(), getPackageName(), true);
-                    ownerUninstallBlocked = true;
-                }
-            } catch (Exception ignored) {
-            }
-        }
-
-        // 在线题库状态
-        if (tvOnline != null) {
-            if (pref.isOnline() && !pref.getServerUrl().isEmpty()) {
-                tvOnline.setText("在线题库：开启 · " + pref.getServerUrl() + " · 孩子ID=" + pref.getChildId());
-            } else {
-                tvOnline.setText("在线题库：关闭（使用内置题库）");
-            }
-        }
-    }
-
-    /** 间隔文案：不足 60 秒按秒显示（目前只有【测试专用】的 10 秒档会走到这里）。 */
-    private static String formatInterval(int seconds) {
-        if (seconds < 60) return seconds + " 秒";
-        return (seconds / 60) + " 分钟";
-    }
-
-    private static String gradeLabel(int grade) {
-        if (grade <= 6) return "小学" + grade + "年级";
-        switch (grade) {
-            case 7: return "初一";
-            case 8: return "初二";
-            case 9: return "初三";
-            default: return grade + "年级";
-        }
-    }
-
-    /** 手动拼接（String.join 需 API 26，Android 6.0/API 23 不可用）。 */
-    private static String join(List<String> list, String sep) {
-        StringBuilder sb = new StringBuilder();
-        for (int i = 0; i < list.size(); i++) {
-            if (i > 0) sb.append(sep);
-            sb.append(list.get(i));
-        }
-        return sb.toString();
-    }
-
-    private void toast(String msg) {
-        Toast.makeText(this, msg, Toast.LENGTH_SHORT).show();
-    }
-}
+        tvGrade.setText
