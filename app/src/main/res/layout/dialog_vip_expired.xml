@@ -31,19 +31,15 @@
         android:paddingVertical="12dp"
         android:layout_marginTop="8dp"/>
 
-    <!-- 家长解锁按钮 -->
+    <!-- 家长解锁，和上面两个按钮样式统一 -->
     <Button
         android:id="@+id/btnParentUnlock"
-        style="@style/Widget.AppCompat.Button.Borderless"
-        android:layout_width="wrap_content"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:text="家长解锁"
-        android:textColor="@color/text_secondary"
-        android:textSize="16sp"
-        android:background="@drawable/btn_settings_bg"
-        android:paddingHorizontal="24dp"
+        android:background="@drawable/btn_option_bg"
+        android:textColor="#ffffff"
         android:paddingVertical="12dp"
-        android:focusable="true"
-        android:clickable="true" />
+        android:layout_marginTop="8dp"/>
 
 </LinearLayout>
