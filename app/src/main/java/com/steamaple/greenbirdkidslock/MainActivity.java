@@ -222,7 +222,7 @@ public class MainActivity extends AppCompatActivity {
 
     private void showVipInputDialog() {
         EditText input = new EditText(this);
-        input.setHint("请输入激活码 (例如 VIP1-XXXX-XXXX)");
+        input.setHint("请输入激活码 (例如 VIPX-XXXX-XXXX)");
 
         new AlertDialog.Builder(this)
                 .setTitle("激活 VIP")
@@ -872,4 +872,104 @@ public class MainActivity extends AppCompatActivity {
             if (allGood) {
                 tvOverlayHint.setTextColor(getResources().getColor(R.color.correct_green));
             } else {
-                tvOverlayHint.setTextColor(getResources().getColor(R
+                tvOverlayHint.setTextColor(getResources().getColor(R.color.wrong_red));
+            }
+        }
+
+        int grade = pref.getGrade();
+        String gradeLine = "当前年级：" + gradeLabel(grade);
+        if (!bank.hasQuestionsForGrade(grade)) {
+            int fallbackGrade = bank.nearestGradeWithQuestions(grade);
+            if (fallbackGrade > 0) {
+                gradeLine += "\n⚠ 该年级暂无内置题目，锁屏将改用" + fallbackGrade + "年级题目";
+            }
+        }
+        tvGrade.setText(gradeLine);
+        List<String> subs = bank.gradeSubjects(grade);
+        tvSubjects.setText("科目范围：" + join(subs, "、"));
+
+        tvInterval.setText("出题间隔（自由观看）：" + formatInterval(pref.getIntervalSeconds()));
+        tvUnlockCount.setText("解锁题数：" + pref.getUnlockCount() + " 道连续答对");
+
+        if (pref.isLocked()) {
+            tvStatus.setText("当前状态：已锁屏");
+            tvStatus.setTextColor(getResources().getColor(R.color.wrong_red));
+            tvRemaining.setText("请答题解锁");
+        } else if (pref.isTimerActive()) {
+            long remaining = pref.getRemainingMillis();
+            if (remaining <= 0) {
+                tvStatus.setText("当前状态：时间到");
+                tvStatus.setTextColor(getResources().getColor(R.color.wrong_red));
+            } else {
+                long totalSec = remaining / 1000;
+                tvStatus.setText("当前状态：自由观看中");
+                tvStatus.setTextColor(getResources().getColor(R.color.correct_green));
+                tvRemaining.setText("距下次答题：" + String.format("%02d:%02d", totalSec / 60, totalSec % 60));
+            }
+        } else {
+            tvStatus.setText("当前状态：待命");
+            tvStatus.setTextColor(getResources().getColor(R.color.text_secondary));
+            tvRemaining.setText("");
+        }
+
+        if (btnAdminProtect != null && tvAdminHint != null) {
+            boolean adminActive = isAdminActive();
+            btnAdminProtect.setText(adminActive
+                    ? "关闭防卸载保护（关闭后才能卸载）"
+                    : "开启防卸载保护（设备管理器）");
+            tvAdminHint.setText(adminActive
+                    ? "防卸载保护：已开启（卸载前需先在系统设置里停用设备管理器）"
+                    : "防卸载保护：未开启（孩子可以直接卸载本应用）");
+            tvAdminHint.setTextColor(getResources().getColor(
+                    adminActive ? R.color.correct_green : R.color.wrong_red));
+
+            DevicePolicyManager dpm = (DevicePolicyManager) getSystemService(Context.DEVICE_POLICY_SERVICE);
+            try {
+                if (!adminActive) {
+                    ownerUninstallBlocked = false;
+                } else if (!ownerUninstallBlocked && dpm != null
+                        && dpm.isDeviceOwnerApp(getPackageName())) {
+                    dpm.setUninstallBlocked(adminComponent(), getPackageName(), true);
+                    ownerUninstallBlocked = true;
+                }
+            } catch (Exception ignored) {
+            }
+        }
+
+        if (tvOnline != null) {
+            if (pref.isOnline() && !pref.getServerUrl().isEmpty()) {
+                tvOnline.setText("在线题库：开启 · " + pref.getServerUrl() + " · 孩子ID=" + pref.getChildId());
+            } else {
+                tvOnline.setText("在线题库：关闭（使用内置题库）");
+            }
+        }
+    }
+
+    private static String formatInterval(int seconds) {
+        if (seconds < 60) return seconds + " 秒";
+        return (seconds / 60) + " 分钟";
+    }
+
+    private static String gradeLabel(int grade) {
+        if (grade <= 6) return "小学" + grade + "年级";
+        switch (grade) {
+            case 7: return "初一";
+            case 8: return "初二";
+            case 9: return "初三";
+            default: return grade + "年级";
+        }
+    }
+
+    private static String join(List<String> list, String sep) {
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < list.size(); i++) {
+            if (i > 0) sb.append(sep);
+            sb.append(list.get(i));
+        }
+        return sb.toString();
+    }
+
+    private void toast(String msg) {
+        Toast.makeText(this, msg, Toast.LENGTH_SHORT).show();
+    }
+}
