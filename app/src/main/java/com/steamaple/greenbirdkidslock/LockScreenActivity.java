@@ -211,26 +211,27 @@ public class LockScreenActivity extends AppCompatActivity {
     // ==================== VIP 激活弹窗逻辑 ====================
 
     private void showVipExpiredDialog() {
-        AlertDialog.Builder builder = new AlertDialog.Builder(this);
-        builder.setTitle("您的 VIP 功能已到期");
-        builder.setMessage("试用期已结束，请重新获取 VIP 激活码以继续使用。\n\n如果您是家长，可以输入 PIN 码为孩子出题。");
-        builder.setCancelable(false);
+    AlertDialog.Builder builder = new AlertDialog.Builder(this);
+    builder.setTitle("您的 VIP 功能已到期");
+    builder.setMessage("试用期已结束，请重新获取 VIP 激活码以继续使用。\n\n如果您是家长，可以输入 PIN 码为孩子出题。");
+    builder.setCancelable(false);
 
-        builder.setPositiveButton("获取激活码", (dialog, which) -> {
-            Intent browserIntent = new Intent(Intent.ACTION_VIEW, Uri.parse("https://biduncle.com/vip")); // 替换为你的购买页
-            startActivity(browserIntent);
-        });
+    builder.setPositiveButton("获取激活码", (dialog, which) -> {
+        Intent intent = new Intent(LockScreenActivity.this, WebActivity.class);
+        intent.putExtra(WebActivity.EXTRA_URL, "https://biduncle.com/hehusuo/goumai.html");
+        startActivity(intent);
+    });
 
-        builder.setNegativeButton("输入激活码", (dialog, which) -> {
-            showVipInputDialog();
-        });
+    builder.setNegativeButton("输入激活码", (dialog, which) -> {
+        showVipInputDialog();
+    });
 
-        builder.setNeutralButton("家长解锁", (dialog, which) -> {
-            showPinPad(); 
-        });
+    builder.setNeutralButton("家长解锁", (dialog, which) -> {
+        showPinPad();
+    });
 
-        builder.show();
-    }
+    builder.show();
+}
 
     private void showVipInputDialog() {
         EditText input = new EditText(this);
