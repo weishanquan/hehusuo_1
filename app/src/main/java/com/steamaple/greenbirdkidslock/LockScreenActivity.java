@@ -226,15 +226,17 @@ public class LockScreenActivity extends AppCompatActivity {
         builder.setCancelable(false);
         AlertDialog dialog = builder.create();
 
-        btnGetCode.setOnClickListener(v -> {
-            // 1. 必须先关掉弹窗！
+            btnGetCode.setOnClickListener(v -> {
             dialog.dismiss();
-            
-            // 2. 再启动 WebActivity
             Intent intent = new Intent(LockScreenActivity.this, WebActivity.class);
             intent.putExtra(WebActivity.EXTRA_URL, "https://biduncle.com/hehusuo/goumai.html");
-            // 加一个 Flag，确保它能在任何界面之上弹出来
+            
+            //  核心修改：加上这两个 Flag，强行让网页在最高层级显示，不被锁屏盖住
             intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+            
+            // 如果你希望它像一个弹窗一样，可以加上这个：
+            // intent.addFlags(Intent.FLAG_ACTIVITY_NEW_DOCUMENT | Intent.FLAG_ACTIVITY_MULTIPLE_TASK);
+            
             startActivity(intent);
         });
 
