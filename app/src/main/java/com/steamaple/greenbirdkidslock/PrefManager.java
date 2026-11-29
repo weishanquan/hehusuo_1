@@ -10,14 +10,11 @@ import org.json.JSONObject;
 /**
  * SharedPreferences 封装：管理所有持久化设置和状态。
  * 状态在重启后仍然保留，保证锁屏不会被绕过。
- *
- * 改造新增：运行模式(CHILD/PARENT)、年级、教材版、出题间隔、知识点掌握度。
  */
 public class PrefManager {
 
     public static final String MODE_CHILD = "CHILD";
     public static final String MODE_PARENT = "PARENT";
-    /** 首次安装默认家长模式：先让家长完成 PIN/题库设置，再手动开启孩子模式。 */
     private static final String DEFAULT_MODE = MODE_PARENT;
 
     private static final String PREF_NAME = "kids_lock_prefs";
@@ -43,24 +40,24 @@ public class PrefManager {
     private static final String KEY_GRADE = "grade";
     private static final String KEY_EDITION = "edition";
     private static final String KEY_MASTERY = "mastery_json";
-    private static final String KEY_ONLINE = "online_enabled";
-    private static final String KEY_SERVER_URL = "server_url";
-    private static final String KEY_CHILD_ID = "child_id";
+    
+    // 多选框过滤条件
+    private static final String KEY_FILTER_GRADES = "filter_grades";
+    private static final String KEY_FILTER_DIFFS = "filter_difficulties";
+    private static final String KEY_FILTER_SUBJECTS = "filter_subjects";
 
     // Defaults
     private static final boolean DEFAULT_AUTO_START = true;
-    private static final int DEFAULT_INTERVAL_MIN = 10;        // 旧版默认（分钟），仅迁移用
-    private static final int DEFAULT_INTERVAL_SECONDS = 10 * 60; // 默认 10 分钟
+    private static final int DEFAULT_INTERVAL_MIN = 10;
+    private static final int DEFAULT_INTERVAL_SECONDS = 10 * 60;
     private static final int DEFAULT_UNLOCK_COUNT = 3;
     private static final String DEFAULT_PARENT_PIN = "1234";
     private static final String DEFAULT_MOTHER_YEAR = "1975";
     private static final String DEFAULT_FATHER_YEAR = "1976";
     private static final int DEFAULT_GRADE = 5;
     private static final String DEFAULT_EDITION = "通用";
-    /** 普通 PIN：错 2 次锁定 10 分钟（隐藏总解锁码不受影响）。 */
     private static final int MAX_PIN_FAILS = 2;
     private static final long PIN_LOCKOUT_MS = 10 * 60 * 1000L;
-    /** 解锁问题（父母出生年份）：错 2 次锁定 40 分钟（与 PIN 分开计数，PIN 仍可用）。 */
     private static final int MAX_SECURITY_FAILS = 2;
     private static final long SECURITY_LOCKOUT_MS = 40 * 60 * 1000L;
 
@@ -107,48 +104,28 @@ public class PrefManager {
         prefs.edit().putString(KEY_EDITION, edition).apply();
     }
 
-    // --- 在线题库（NAS 后台）---
-    /** 是否启用联网拉题（关闭则用内置题库）。 */
-    public boolean isOnline() {
-        return prefs.getBoolean(KEY_ONLINE, false);
+    // --- 多选框过滤条件 ---
+    public void saveFilterSettings(String grades, String difficulties, String subjects) {
+        prefs.edit()
+            .putString(KEY_FILTER_GRADES, grades)
+            .putString(KEY_FILTER_DIFFS, difficulties)
+            .putString(KEY_FILTER_SUBJECTS, subjects)
+            .apply();
     }
 
-    public void setOnline(boolean enabled) {
-        prefs.edit().putBoolean(KEY_ONLINE, enabled).apply();
+    public String getFilterGrades() { 
+        return prefs.getString(KEY_FILTER_GRADES, "1,2,3"); 
     }
-
-    /** NAS 后台地址，如 http://192.168.1.10:8000（可为空=未配置）。 */
-    public String getServerUrl() {
-        return prefs.getString(KEY_SERVER_URL, "");
+    public String getFilterDifficulties() { 
+        return prefs.getString(KEY_FILTER_DIFFS, "easy,medium"); 
     }
-
-    public void setServerUrl(String url) {
-        prefs.edit().putString(KEY_SERVER_URL, url == null ? "" : url).apply();
-    }
-
-    /** 孩子ID（后台 /api/next 用；后台会在缺失时自动创建）。 */
-    public String getChildId() {
-        return prefs.getString(KEY_CHILD_ID, "");
-    }
-
-    public void setChildId(String childId) {
-        prefs.edit().putString(KEY_CHILD_ID, childId == null ? "" : childId).apply();
+    public String getFilterSubjects() { 
+        return prefs.getString(KEY_FILTER_SUBJECTS, "语文,数学"); 
     }
 
     // --- Interval (自由观看窗口：秒) ---
-
-    /**
-     * 【测试专用】10 秒出题间隔。
-     * 仅用于联调"答题解锁 → 10 秒后自动重新锁屏"的完整链路，方便在电视上快速验证；
-     * 正式给孩子使用时请选择 10 分钟及以上，不要使用该测试值。
-     */
     public static final int TEST_INTERVAL_SECONDS = 10;
 
-    /**
-     * 出题间隔（秒）。
-     * 兼容旧版本只存分钟的实现：若新 key 尚无值而旧 key(interval_min) 有值，
-     * 自动换算为"分钟 × 60"并迁移过来，避免升级后丢掉家长之前的设置。
-     */
     public int getIntervalSeconds() {
         if (!prefs.contains(KEY_INTERVAL_SEC) && prefs.contains(KEY_INTERVAL_MIN)) {
             int oldMinutes = prefs.getInt(KEY_INTERVAL_MIN, DEFAULT_INTERVAL_MIN);
@@ -215,7 +192,7 @@ public class PrefManager {
         prefs.edit().putString(KEY_PARENT_PIN, pin).apply();
     }
 
-    // --- 忘记 PIN 的解锁问题（父母出生年份，任一答对即可解锁） ---
+    // --- 忘记 PIN 的解锁问题 ---
     public String getMotherYear() {
         return prefs.getString(KEY_MOTHER_YEAR, DEFAULT_MOTHER_YEAR);
     }
@@ -224,7 +201,6 @@ public class PrefManager {
         return prefs.getString(KEY_FATHER_YEAR, DEFAULT_FATHER_YEAR);
     }
 
-    /** 设置解锁问题答案：必须两个一起设置，避免只改一个导致另一个仍是默认值。 */
     public void setSecurityAnswers(String motherYear, String fatherYear) {
         prefs.edit()
                 .putString(KEY_MOTHER_YEAR, motherYear)
@@ -258,7 +234,7 @@ public class PrefManager {
         prefs.edit().putInt(KEY_PIN_FAIL_COUNT, 0).putLong(KEY_PIN_LOCK_UNTIL, 0).apply();
     }
 
-    // --- 解锁问题（父母出生年份）的独立锁定：错 2 次锁 40 分钟 ---
+    // --- 解锁问题防暴力 ---
     public boolean isSecurityLocked() {
         return System.currentTimeMillis() < prefs.getLong(KEY_SECURITY_LOCK_UNTIL, 0);
     }
@@ -284,12 +260,7 @@ public class PrefManager {
         prefs.edit().putInt(KEY_SECURITY_FAIL_COUNT, 0).putLong(KEY_SECURITY_LOCK_UNTIL, 0).apply();
     }
 
-    // --- 自由窗口计时：复用原计时机制 ---
-
-    /**
-     * 启动自由观看窗口（秒）。
-     * 正常使用传入分钟换算后的秒数；传入 {@link #TEST_INTERVAL_SECONDS}(10 秒) 即测试模式。
-     */
+    // --- 自由窗口计时 ---
     public void startTimerSeconds(int seconds) {
         long endTime = System.currentTimeMillis() + (long) seconds * 1000;
         setTimerActive(true);
@@ -306,15 +277,11 @@ public class PrefManager {
         return isTimerActive() && System.currentTimeMillis() >= getTimerEndTime();
     }
 
-    // --- 知识点掌握度（进度模型） ---
+    // --- 知识点掌握度 ---
     public String getMasteryJson() {
         return prefs.getString(KEY_MASTERY, "{}");
     }
 
-    /**
-     * 记录一次答题结果，更新知识点掌握度(0~1)：
-     * 答对 +0.15（封顶1），答错 -0.2（保底0）。
-     */
     public void recordAnswer(String knowledge, boolean correct) {
         if (knowledge == null || knowledge.isEmpty()) return;
         JSONObject m;
@@ -332,11 +299,6 @@ public class PrefManager {
         prefs.edit().putString(KEY_MASTERY, m.toString()).apply();
     }
 
-    /**
-     * 启用/禁用 HOME launcher alias。
-     * 锁屏时启用，让按 HOME 键回到锁屏界面。
-     * 解锁时禁用，让按 HOME 键回到正常电视桌面。
-     */
     public void setHomeAliasEnabled(Context context, boolean enabled) {
         ComponentName alias = new ComponentName(context, "com.steamaple.greenbirdkidslock.LockScreenHome");
         PackageManager pm = context.getPackageManager();
@@ -347,7 +309,6 @@ public class PrefManager {
     }
 
     // ==================== VIP 和试用期相关 ====================
-    // 获取首次安装时间
     public long getFirstLaunchTime() {
         long time = prefs.getLong("first_launch_time", 0);
         if (time == 0) {
@@ -357,31 +318,25 @@ public class PrefManager {
         return time;
     }
 
-    // 检查试用期是否过期 (7天)
     public boolean isTrialExpired() {
         long first = getFirstLaunchTime();
         long now = System.currentTimeMillis();
         long diffDays = (now - first) / (1000 * 60 * 60 * 24);
-        return diffDays >= 0;
+        return diffDays >= 7; // 注意：如果是正式版应该是 >= 7，测试时你可以临时改成 >= 0
     }
 
-    // 获取 VIP 到期时间
     public long getVipExpireTime() {
         return prefs.getLong("vip_expire_time", 0);
     }
 
-        // 设置 VIP 到期时间 (当前时间 + 传入的天数)
     public void setVipExpireTime(int days) {
         long currentExpire = getVipExpireTime();
-        // 如果当前还在有效期内，就在原基础上叠加；如果已过期，就从当前时间开始算
         long baseTime = Math.max(currentExpire, System.currentTimeMillis());
         long expire = baseTime + (days * 24L * 60 * 60 * 1000);
         prefs.edit().putLong("vip_expire_time", expire).apply();
     }
 
-    // 检查当前是否处于 VIP 有效期
     public boolean isVipValid() {
         return System.currentTimeMillis() < getVipExpireTime();
     }
-
 }
