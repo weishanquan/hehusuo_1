@@ -48,7 +48,7 @@ public class MainActivity extends AppCompatActivity {
     private final Handler handler = new Handler(Looper.getMainLooper());
 
     private TextView tvStatus, tvRemaining, tvMode, tvGrade, tvSubjects, tvInterval, tvUnlockCount, tvOverlayHint;
-    private TextView tvVipTitle, tvVipSubtitle;
+     private TextView tvVipTitle, tvVipSubtitle, tvAdminHint;
     private Button btnGradeDown, btnGradeUp;
     private Button btnEnableChild, btnEnableParent, btnAdminProtect;
     private Button btnBuyVip, btnInputVip;
