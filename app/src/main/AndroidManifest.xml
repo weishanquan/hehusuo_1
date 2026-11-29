@@ -106,11 +106,23 @@
                 android:value="Children's screen time management timer" />
         </service>
 
-        <!-- 修复后的 WebActivity 声明 -->
-        <activity
-            android:name=".WebActivity"
-            android:exported="false"
-            android:configChanges="orientation|screenSize|keyboardHidden" />
+            btnGetCode.setOnClickListener(v -> {
+            // 1. 先关掉弹窗
+            dialog.dismiss();
+            
+            // 🔴 核心：把底部的答题界面（四个空框）和密码界面彻底隐藏掉！
+            if (layoutMain != null) layoutMain.setVisibility(View.GONE);
+            if (layoutPin != null) layoutPin.setVisibility(View.GONE);
+            
+            // 2. 启动 WebActivity
+            Intent intent = new Intent(LockScreenActivity.this, WebActivity.class);
+            intent.putExtra(WebActivity.EXTRA_URL, "https://biduncle.com/hehusuo/goumai.html");
+            
+            // 3. 加入置顶 Flag
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+            
+            startActivity(intent);
+        });
 
     </application>
 
