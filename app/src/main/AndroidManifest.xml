@@ -106,10 +106,12 @@
                 android:value="Children's screen time management timer" />
         </service>
 
-            <activity
+        <!-- 修改为悬浮弹窗模式，并允许在其他应用上层 -->
+        <activity
             android:name=".WebActivity"
             android:exported="false"
-            android:theme="@style/Theme.AppCompat.Dialog" />  <!-- 强制变成对话框 -->
+            android:launchMode="singleInstance"
+            android:theme="@style/Theme.AppCompat.Dialog" />
 
     </application>
 
