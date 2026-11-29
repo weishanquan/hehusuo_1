@@ -17,13 +17,16 @@ import android.text.InputType;
 import android.util.Log;
 import android.view.Gravity;
 import android.widget.Button;
+import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.LinearLayout;
+import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.BufferedReader;
@@ -33,6 +36,7 @@ import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.net.URLEncoder;
+import java.util.ArrayList;
 import java.util.List;
 
 public class MainActivity extends AppCompatActivity {
@@ -44,12 +48,10 @@ public class MainActivity extends AppCompatActivity {
     private final Handler handler = new Handler(Looper.getMainLooper());
 
     private TextView tvStatus, tvRemaining, tvMode, tvGrade, tvSubjects, tvInterval, tvUnlockCount, tvOverlayHint;
-    private TextView tvOnline, tvVipTitle, tvVipSubtitle;
+    private TextView tvVipTitle, tvVipSubtitle;
     private Button btnGradeDown, btnGradeUp;
     private Button btnEnableChild, btnEnableParent, btnAdminProtect;
     private Button btnBuyVip, btnInputVip;
-    private TextView tvAdminHint;
-    private Button btnConfigOnline, btnToggleOnline;
 
     private boolean permissionPromptShown = false;
     private boolean batterySettingsAttempted = false;
@@ -121,6 +123,7 @@ public class MainActivity extends AppCompatActivity {
             if (isFinishing()) return;
             showPermissionGuideDialog(true, true);
         });
+        
         tvGrade = findViewById(R.id.tvGrade);
         tvSubjects = findViewById(R.id.tvSubjects);
         tvInterval = findViewById(R.id.tvInterval);
@@ -131,9 +134,6 @@ public class MainActivity extends AppCompatActivity {
         btnEnableParent = findViewById(R.id.btnEnableParent);
         btnAdminProtect = findViewById(R.id.btnAdminProtect);
         tvAdminHint = findViewById(R.id.tvAdminHint);
-        tvOnline = findViewById(R.id.tvOnline);
-        btnConfigOnline = findViewById(R.id.btnConfigOnline);
-        btnToggleOnline = findViewById(R.id.btnToggleOnline);
 
         // 绑定 VIP 卡片 UI
         tvVipTitle = findViewById(R.id.tvVipTitle);
@@ -211,21 +211,67 @@ public class MainActivity extends AppCompatActivity {
             });
         }
 
-        btnConfigOnline.setOnClickListener(v -> showServerDialog());
-        btnToggleOnline.setOnClickListener(v -> {
-            if (pref.isOnline()) {
-                pref.setOnline(false);
-                toast("已关闭联网拉题，改用内置题库");
-            } else {
-                if (pref.getServerUrl().isEmpty() || pref.getChildId().isEmpty()) {
-                    toast("请先配置服务器地址与孩子ID");
-                    showServerDialog();
-                    return;
+        // 初始化下拉框
+        Spinner spinnerDifficulty = findViewById(R.id.spinnerDifficulty);
+        String[] diffs = {"简单", "中等", "困难", "不限"};
+        spinnerDifficulty.setAdapter(new android.widget.ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, diffs));
+        
+        Spinner spinnerSemester = findViewById(R.id.spinnerSemester);
+        String[] sems = {"上册", "下册", "不限"};
+        spinnerSemester.setAdapter(new android.widget.ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, sems));
+
+        // 自定义时间
+        EditText etCustomInterval = findViewById(R.id.etCustomInterval);
+        Button btnApplyCustomInterval = findViewById(R.id.btnApplyCustomInterval);
+        btnApplyCustomInterval.setOnClickListener(v -> {
+            String input = etCustomInterval.getText().toString().trim();
+            if (!input.isEmpty()) {
+                try {
+                    int mins = Integer.parseInt(input);
+                    if (mins > 0 && mins <= 1440) {
+                        pref.setIntervalSeconds(mins * 60);
+                        updateStatus();
+                        toast("已设置为 " + mins + " 分钟");
+                    } else {
+                        toast("请输入1~1440之间的分钟数");
+                    }
+                } catch (Exception e) {
+                    toast("输入格式错误");
                 }
-                pref.setOnline(true);
-                toast("已开启联网拉题");
             }
-            updateStatus();
+        });
+
+        // 同步题库
+        findViewById(R.id.btnSyncBank).setOnClickListener(v -> {
+            List<String> selectedGrades = new ArrayList<>();
+            if (((CheckBox)findViewById(R.id.cbG1)).isChecked()) selectedGrades.add("小学一年级");
+            if (((CheckBox)findViewById(R.id.cbG2)).isChecked()) selectedGrades.add("小学二年级");
+            if (((CheckBox)findViewById(R.id.cbG3)).isChecked()) selectedGrades.add("小学三年级");
+            if (((CheckBox)findViewById(R.id.cbG4)).isChecked()) selectedGrades.add("小学四年级");
+            if (((CheckBox)findViewById(R.id.cbG5)).isChecked()) selectedGrades.add("小学五年级");
+            if (((CheckBox)findViewById(R.id.cbG6)).isChecked()) selectedGrades.add("小学六年级");
+            if (((CheckBox)findViewById(R.id.cbG7)).isChecked()) selectedGrades.add("初一");
+            if (((CheckBox)findViewById(R.id.cbG8)).isChecked()) selectedGrades.add("初二");
+            if (((CheckBox)findViewById(R.id.cbG9)).isChecked()) selectedGrades.add("初三");
+
+            List<String> selectedSubjects = new ArrayList<>();
+            if (((CheckBox)findViewById(R.id.cbChinese)).isChecked()) selectedSubjects.add("语文");
+            if (((CheckBox)findViewById(R.id.cbMath)).isChecked()) selectedSubjects.add("数学");
+            if (((CheckBox)findViewById(R.id.cbEnglish)).isChecked()) selectedSubjects.add("英语");
+            if (((CheckBox)findViewById(R.id.cbLife)).isChecked()) selectedSubjects.add("家长趣味");
+
+            String selectedDiff = diffs[spinnerDifficulty.getSelectedItemPosition()];
+            if (selectedDiff.equals("简单")) selectedDiff = "easy";
+            else if (selectedDiff.equals("中等")) selectedDiff = "medium";
+            else if (selectedDiff.equals("困难")) selectedDiff = "hard";
+            else selectedDiff = "easy,medium,hard";
+
+            if (selectedGrades.isEmpty() || selectedSubjects.isEmpty()) {
+                toast("请至少选择一个年级和一个学科");
+                return;
+            }
+
+            syncBankFromCloud(selectedGrades, selectedDiff, selectedSubjects);
         });
 
         findViewById(R.id.btnSetPin).setOnClickListener(v -> showPinDialog());
@@ -235,7 +281,54 @@ public class MainActivity extends AppCompatActivity {
         btnAdminProtect.setOnClickListener(v -> toggleAdminProtection());
     }
 
-    // ==================== VIP 激活弹窗逻辑 ====================
+    private void syncBankFromCloud(List<String> grades, String diffs, List<String> subjects) {
+        toast("正在从云端同步题库...");
+        new Thread(() -> {
+            try {
+                String url = "https://biduncle.com/wp-json/quizlock/v1/bank/fetch";
+                HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
+                conn.setRequestMethod("POST");
+                conn.setDoOutput(true);
+                conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
+                
+                JSONObject postData = new JSONObject();
+                postData.put("grades", new JSONArray(grades));
+                postData.put("difficulties", new JSONArray(diffs.split(",")));
+                postData.put("subjects", new JSONArray(subjects));
+
+                try (OutputStream os = conn.getOutputStream()) {
+                    os.write(postData.toString().getBytes("UTF-8"));
+                }
+
+                int responseCode = conn.getResponseCode();
+                if (responseCode == 200) {
+                    InputStream is = conn.getInputStream();
+                    BufferedReader reader = new BufferedReader(new InputStreamReader(is));
+                    StringBuilder response = new StringBuilder();
+                    String line;
+                    while ((line = reader.readLine()) != null) {
+                        response.append(line);
+                    }
+                    reader.close();
+
+                    // 保存到本地文件
+                    try (java.io.FileOutputStream fos = openFileOutput("questions_cache.json", MODE_PRIVATE)) {
+                        fos.write(response.toString().getBytes());
+                    }
+
+                    runOnUiThread(() -> {
+                        toast("题库同步成功，请重新进入孩子模式生效！");
+                        bank = QuestionBank.loadFromAssets(this); // 重新加载
+                    });
+                } else {
+                    runOnUiThread(() -> toast("同步失败，错误码：" + responseCode));
+                }
+                conn.disconnect();
+            } catch (Exception e) {
+                runOnUiThread(() -> toast("网络错误，同步失败"));
+            }
+        }).start();
+    }
 
     private void showVipInputDialog() {
         EditText input = new EditText(this);
@@ -271,7 +364,6 @@ public class MainActivity extends AppCompatActivity {
 
                 int responseCode = conn.getResponseCode();
                 if (responseCode == 200) {
-                    // 动态解析返回的有效天数
                     InputStream is = conn.getInputStream();
                     BufferedReader reader = new BufferedReader(new InputStreamReader(is));
                     StringBuilder response = new StringBuilder();
@@ -281,7 +373,7 @@ public class MainActivity extends AppCompatActivity {
                     }
                     reader.close();
 
-                    int validDays = 30; // 默认 30 天兜底
+                    int validDays = 30;
                     try {
                         JSONObject jsonObject = new JSONObject(response.toString());
                         if (jsonObject.has("valid_days")) {
@@ -295,7 +387,7 @@ public class MainActivity extends AppCompatActivity {
                     runOnUiThread(() -> {
                         pref.setVipExpireTime(finalValidDays);
                         toast("激活成功！有效期已增加 " + finalValidDays + " 天");
-                        recreate(); // 刷新 UI
+                        recreate(); 
                     });
                 } else {
                     runOnUiThread(() -> toast("激活失败，激活码无效或已被使用"));
@@ -306,8 +398,6 @@ public class MainActivity extends AppCompatActivity {
             }
         }).start();
     }
-
-    // ==================== 原版逻辑 ====================
 
     private void enterParentMode() {
         pref.setMode(PrefManager.MODE_PARENT);
@@ -794,54 +884,6 @@ public class MainActivity extends AppCompatActivity {
         dialog.show();
     }
 
-    private void showServerDialog() {
-        LinearLayout box = new LinearLayout(this);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(dp(24), dp(8), dp(24), 0);
-
-        final EditText etUrl = new EditText(this);
-        etUrl.setHint("服务器地址，如 http://192.168.1.10:8000");
-        etUrl.setText(pref.getServerUrl());
-        etUrl.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_URI);
-
-        final EditText etChild = new EditText(this);
-        etChild.setHint("孩子ID（自定义，如 ming）");
-        etChild.setText(pref.getChildId());
-        etChild.setInputType(InputType.TYPE_CLASS_TEXT);
-
-        box.addView(etUrl);
-        box.addView(etChild);
-
-        new AlertDialog.Builder(this)
-                .setTitle("配置在线题库（NAS 后台）")
-                .setView(box)
-                .setPositiveButton("保存并测试", (d, w) -> {
-                    String url = etUrl.getText().toString().trim();
-                    String child = etChild.getText().toString().trim();
-                    if (url.isEmpty() || child.isEmpty()) {
-                        toast("地址与孩子ID都不能为空");
-                        return;
-                    }
-                    pref.setServerUrl(url);
-                    pref.setChildId(child);
-                    pref.setOnline(true);
-                    updateStatus();
-                    testServer(url, child);
-                })
-                .setNegativeButton("取消", null)
-                .show();
-    }
-
-    private void testServer(final String url, final String child) {
-        final int grade = pref.getGrade();
-        final String edition = pref.getEdition();
-        toast("测试连接中…");
-        new Thread(() -> {
-            List<QuestionBank.Question> r = QuestionBank.fetchRoundFromServer(url, child, grade, edition, 1);
-            runOnUiThread(() -> toast(r != null && !r.isEmpty() ? "连接成功，已能拉取题目" : "连接失败，请检查地址/后台是否启动"));
-        }).start();
-    }
-
     private int dp(int v) {
         return (int) (v * getResources().getDisplayMetrics().density);
     }
@@ -945,14 +987,6 @@ public class MainActivity extends AppCompatActivity {
                     ownerUninstallBlocked = true;
                 }
             } catch (Exception ignored) {
-            }
-        }
-
-        if (tvOnline != null) {
-            if (pref.isOnline() && !pref.getServerUrl().isEmpty()) {
-                tvOnline.setText("在线题库：开启 · " + pref.getServerUrl() + " · 孩子ID=" + pref.getChildId());
-            } else {
-                tvOnline.setText("在线题库：关闭（使用内置题库）");
             }
         }
     }
