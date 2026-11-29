@@ -1,18 +1,27 @@
 package com.steamaple.greenbirdkidslock;
 
 import android.app.AlertDialog;
+import android.app.Dialog;
 import android.content.Intent;
-import android.net.Uri;
+import android.graphics.Color;
+import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
+import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.WindowManager;
+import android.webkit.WebChromeClient;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
+import android.webkit.WebViewClient;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
+import android.widget.ProgressBar;
+import android.widget.RelativeLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -226,22 +235,46 @@ public class LockScreenActivity extends AppCompatActivity {
         builder.setCancelable(false);
         AlertDialog dialog = builder.create();
 
-            btnGetCode.setOnClickListener(v -> {
-            // 1. 关闭当前的 VIP 提示弹窗
+        // 🔴 终极方案：直接在当前锁屏界面内弹出一个全屏的 WebView 对话框
+        btnGetCode.setOnClickListener(v -> {
             dialog.dismiss();
             
-            // 2. 隐藏底部的答题框和密码键盘，防止透出白板
-            if (layoutMain != null) layoutMain.setVisibility(View.GONE);
-            if (layoutPin != null) layoutPin.setVisibility(View.GONE);
+            // 创建全屏 Dialog
+            Dialog webDialog = new Dialog(LockScreenActivity.this, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
             
-            // 3. 启动网页，并赋予最高权限
-            Intent intent = new Intent(LockScreenActivity.this, WebActivity.class);
-            intent.putExtra(WebActivity.EXTRA_URL, "https://biduncle.com/hehusuo/goumai.html");
+            // 创建根布局
+            RelativeLayout layout = new RelativeLayout(LockScreenActivity.this);
+            layout.setBackgroundColor(Color.WHITE);
             
-            // 核心 Flag：强制新开任务栈，突破锁屏限制
-            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_NO_ANIMATION);
+            // WebView
+            WebView webView = new WebView(LockScreenActivity.this);
+            WebSettings settings = webView.getSettings();
+            settings.setJavaScriptEnabled(true);
+            settings.setDomStorageEnabled(true);
+            webView.loadUrl("https://biduncle.com/hehusuo/goumai.html");
             
-            startActivity(intent);
+            RelativeLayout.LayoutParams webParams = new RelativeLayout.LayoutParams(
+                    RelativeLayout.LayoutParams.MATCH_PARENT,
+                    RelativeLayout.LayoutParams.MATCH_PARENT);
+            layout.addView(webView, webParams);
+            
+            // 关闭按钮 (右上角悬浮)
+            Button btnClose = new Button(LockScreenActivity.this);
+            btnClose.setText("X");
+            btnClose.setTextSize(18);
+            btnClose.setTextColor(Color.WHITE);
+            btnClose.setBackgroundColor(Color.parseColor("#CC0000"));
+            btnClose.setOnClickListener(cv -> webDialog.dismiss());
+            
+            RelativeLayout.LayoutParams btnParams = new RelativeLayout.LayoutParams(100, 100);
+            btnParams.addRule(RelativeLayout.ALIGN_PARENT_TOP);
+            btnParams.addRule(RelativeLayout.ALIGN_PARENT_RIGHT);
+            btnParams.topMargin = 60;
+            btnParams.rightMargin = 40;
+            layout.addView(btnClose, btnParams);
+            
+            webDialog.setContentView(layout);
+            webDialog.show();
         });
 
         btnInputCode.setOnClickListener(v -> {
@@ -291,7 +324,6 @@ public class LockScreenActivity extends AppCompatActivity {
 
                 int responseCode = conn.getResponseCode();
                 if (responseCode == 200) {
-                    // 读取后台返回的 JSON
                     InputStream is = conn.getInputStream();
                     BufferedReader reader = new BufferedReader(new InputStreamReader(is));
                     StringBuilder response = new StringBuilder();
@@ -301,8 +333,7 @@ public class LockScreenActivity extends AppCompatActivity {
                     }
                     reader.close();
 
-                    // 解析 valid_days 字段
-                    int validDays = 30; // 默认兜底天数
+                    int validDays = 30;
                     try {
                         JSONObject jsonObject = new JSONObject(response.toString());
                         if (jsonObject.has("valid_days")) {
@@ -314,7 +345,7 @@ public class LockScreenActivity extends AppCompatActivity {
 
                     final int finalValidDays = validDays;
                     runOnUiThread(() -> {
-                        pref.setVipExpireTime(finalValidDays); // 使用解析出来的天数
+                        pref.setVipExpireTime(finalValidDays);
                         Toast.makeText(this, "激活成功！有效期已增加 " + finalValidDays + " 天", Toast.LENGTH_LONG).show();
                         recreate(); 
                     });
