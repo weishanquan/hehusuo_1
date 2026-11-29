@@ -84,17 +84,17 @@
             </LinearLayout>
         </LinearLayout>
 
-        <!-- 3. 无障碍权限警告（必须保留在最前面） -->
+        <!-- 3. 无障碍/电池权限监控 -->
         <TextView
             android:id="@+id/tvOverlayHint"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:textColor="@color/text_secondary"
             android:textSize="14sp"
-            android:gravity="center"
+            android:gravity="start|center_vertical"
             android:focusable="true"
             android:clickable="true"
-            android:padding="12dp"
+            android:padding="16dp"
             android:background="@drawable/card_round"
             android:layout_marginBottom="16dp" />
 
@@ -116,6 +116,66 @@
             android:layout_marginBottom="24dp" />
 
         <!-- ===== 孩子信息 ===== -->
+
+        <!-- ===== 孩子信息与题库筛选 ===== -->
+        
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="题库筛选（按需勾选）"
+            android:textColor="@color/highlight"
+            android:textSize="18sp"
+            android:textStyle="bold"
+            android:layout_marginBottom="12dp" />
+
+        <!-- 年级多选 -->
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="适用年级" android:textColor="@color/text_secondary" />
+        <GridLayout
+            android:id="@+id/gridGrades"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:columnCount="3" android:layout_marginBottom="12dp">
+            <CheckBox android:id="@+id/cbG1" android:text="一年级" android:textColor="@color/text_primary" />
+            <CheckBox android:id="@+id/cbG2" android:text="二年级" android:textColor="@color/text_primary" />
+            <CheckBox android:id="@+id/cbG3" android:text="三年级" android:textColor="@color/text_primary" />
+            <CheckBox android:id="@+id/cbG4" android:text="四年级" android:textColor="@color/text_primary" />
+            <CheckBox android:id="@+id/cbG5" android:text="五年级" android:textColor="@color/text_primary" />
+            <CheckBox android:id="@+id/cbG6" android:text="六年级" android:textColor="@color/text_primary" />
+            <CheckBox android:id="@+id/cbG7" android:text="初一" android:textColor="@color/text_primary" />
+            <CheckBox android:id="@+id/cbG8" android:text="初二" android:textColor="@color/text_primary" />
+            <CheckBox android:id="@+id/cbG9" android:text="初三" android:textColor="@color/text_primary" />
+        </GridLayout>
+
+        <!-- 学科多选 -->
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="学科范围" android:textColor="@color/text_secondary" />
+        <GridLayout
+            android:id="@+id/gridSubjects"
+            android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:columnCount="3" android:layout_marginBottom="12dp">
+            <CheckBox android:id="@+id/cbChinese" android:text="语文" android:textColor="@color/text_primary" />
+            <CheckBox android:id="@+id/cbMath" android:text="数学" android:textColor="@color/text_primary" />
+            <CheckBox android:id="@+id/cbEnglish" android:text="英语" android:textColor="@color/text_primary" />
+            <!-- 家长趣味改成生活安全 -->
+            <CheckBox android:id="@+id/cbLife" android:text="生活安全" android:textColor="@color/text_primary" />
+        </GridLayout>
+
+        <!-- 难度与学期（简单起见，用下拉框或单选） -->
+        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="难度与学期" android:textColor="@color/text_secondary" />
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginBottom="16dp">
+            <Spinner android:id="@+id/spinnerDifficulty" android:layout_width="0dp" android:layout_weight="1" android:layout_height="40dp" />
+            <Spinner android:id="@+id/spinnerSemester" android:layout_width="0dp" android:layout_weight="1" android:layout_height="40dp" android:layout_marginStart="8dp"/>
+        </LinearLayout>
+
+        <!-- 同步按钮 -->
+        <Button
+            android:id="@+id/btnSyncBank"
+            android:layout_width="match_parent"
+            android:layout_height="50dp"
+            android:layout_marginBottom="24dp"
+            android:text="从云端同步题库到本地"
+            android:textSize="18sp"
+            android:backgroundTint="#4CAF50"
+            android:textColor="#FFFFFF" />
+        
         <TextView
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -188,7 +248,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:columnCount="2"
-            android:layout_marginBottom="16dp">
+            android:layout_marginBottom="8dp">
 
             <Button android:id="@+id/btnInt10"
                 android:layout_width="0dp" android:layout_columnWeight="1"
@@ -233,6 +293,42 @@
                 android:background="@drawable/btn_settings_bg" android:textColor="@color/highlight" />
         </GridLayout>
 
+        <!-- 新增：自定义时间输入 -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:layout_marginBottom="16dp">
+            
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="自定义(分钟)："
+                android:textColor="@color/text_primary"
+                android:textSize="16sp" />
+                
+            <EditText
+                android:id="@+id/etCustomInterval"
+                android:layout_width="80dp"
+                android:layout_height="50dp"
+                android:inputType="number"
+                android:gravity="center"
+                android:textColor="@color/text_primary"
+                android:background="@drawable/btn_settings_bg"
+                android:padding="8dp" />
+                
+            <Button
+                android:id="@+id/btnApplyCustomInterval"
+                android:layout_width="wrap_content"
+                android:layout_height="50dp"
+                android:layout_marginStart="8dp"
+                android:text="应用"
+                android:textSize="16sp"
+                android:background="@drawable/btn_settings_bg"
+                android:textColor="@color/btn_text" />
+        </LinearLayout>
+
         <TextView
             android:id="@+id/tvUnlockCount"
             android:layout_width="wrap_content"
@@ -267,44 +363,6 @@
                 android:layout_width="0dp" android:layout_weight="1"
                 android:layout_height="50dp" android:layout_margin="4dp"
                 android:text="10题" android:textSize="16sp"
-                android:background="@drawable/btn_settings_bg" android:textColor="@color/btn_text" />
-        </LinearLayout>
-
-        <!-- ===== 在线题库（可选） ===== -->
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="在线题库（可选）"
-            android:textColor="@color/highlight"
-            android:textSize="18sp"
-            android:textStyle="bold"
-            android:layout_marginBottom="12dp" />
-
-        <TextView
-            android:id="@+id/tvOnline"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:textColor="@color/text_secondary"
-            android:textSize="16sp"
-            android:gravity="center"
-            android:layout_marginBottom="12dp" />
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:layout_marginBottom="24dp">
-
-            <Button android:id="@+id/btnConfigOnline"
-                android:layout_width="match_parent" android:layout_height="50dp"
-                android:layout_marginBottom="8dp"
-                android:text="配置服务器/孩子ID"
-                android:textSize="16sp"
-                android:background="@drawable/btn_settings_bg" android:textColor="@color/btn_text" />
-            <Button android:id="@+id/btnToggleOnline"
-                android:layout_width="match_parent" android:layout_height="50dp"
-                android:text="开启/关闭联网"
-                android:textSize="16sp"
                 android:background="@drawable/btn_settings_bg" android:textColor="@color/btn_text" />
         </LinearLayout>
 
