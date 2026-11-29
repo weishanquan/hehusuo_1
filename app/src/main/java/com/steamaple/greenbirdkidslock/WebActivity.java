@@ -35,6 +35,10 @@ public class WebActivity extends AppCompatActivity {
         settings.setDomStorageEnabled(true);
         settings.setLoadsImagesAutomatically(true);
 
+        // 🔴 加上这两行！防止因为 https/http 混合内容或者没有证书导致闪退
+        settings.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
+        settings.setAllowFileAccess(true);
+
         webView.setWebViewClient(new WebViewClient() {
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, android.webkit.WebResourceRequest request) {
