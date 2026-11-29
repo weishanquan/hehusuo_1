@@ -19,6 +19,8 @@ public class WebActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        // 🔴 加上这行，如果点了按钮没弹这个提示，说明 Manifest 没配好或者闪退了
+         android.widget.Toast.makeText(this, "WebActivity 已启动", android.widget.Toast.LENGTH_SHORT).show();
         setContentView(R.layout.activity_web);
 
         webView = findViewById(R.id.webView);
