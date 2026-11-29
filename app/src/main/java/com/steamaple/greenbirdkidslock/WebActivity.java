@@ -1,12 +1,13 @@
 package com.steamaple.greenbirdkidslock;
 
+import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
+import android.view.WindowManager;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.webkit.WebChromeClient;
-import android.widget.ImageView;
 import android.widget.ProgressBar;
 import androidx.appcompat.app.AppCompatActivity;
 
@@ -14,14 +15,13 @@ public class WebActivity extends AppCompatActivity {
     public static final String EXTRA_URL = "url";
     private WebView webView;
     private ProgressBar progressBar;
-    private ImageView ivClose;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_web);
 
-         // 🔴 核心大招：告诉系统，这个窗口必须悬浮在最上层！
+        // 🔴 核心大招：告诉系统，这个窗口必须悬浮在最上层！
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             getWindow().setType(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY);
         } else {
@@ -30,19 +30,17 @@ public class WebActivity extends AppCompatActivity {
 
         webView = findViewById(R.id.webView);
         progressBar = findViewById(R.id.progressBar);
-        ivClose = findViewById(R.id.ivClose);
 
-        // 点击X关闭弹窗
-        ivClose.setOnClickListener(v -> finish());
+        View btnClose = findViewById(R.id.ivClose);
+        if (btnClose != null) {
+            btnClose.setOnClickListener(v -> finish());
+        }
 
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
         settings.setLoadsImagesAutomatically(true);
-
-        // 🔴 加上这两行！防止因为 https/http 混合内容或者没有证书导致闪退
         settings.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
-        settings.setAllowFileAccess(true);
 
         webView.setWebViewClient(new WebViewClient() {
             @Override
@@ -55,11 +53,13 @@ public class WebActivity extends AppCompatActivity {
         webView.setWebChromeClient(new WebChromeClient() {
             @Override
             public void onProgressChanged(WebView view, int newProgress) {
-                if (newProgress < 100) {
-                    progressBar.setVisibility(View.VISIBLE);
-                    progressBar.setProgress(newProgress);
-                } else {
-                    progressBar.setVisibility(View.GONE);
+                if (progressBar != null) {
+                    if (newProgress < 100) {
+                        progressBar.setVisibility(View.VISIBLE);
+                        progressBar.setProgress(newProgress);
+                    } else {
+                        progressBar.setVisibility(View.GONE);
+                    }
                 }
             }
         });
@@ -72,7 +72,7 @@ public class WebActivity extends AppCompatActivity {
 
     @Override
     public void onBackPressed() {
-        if (webView.canGoBack()) {
+        if (webView != null && webView.canGoBack()) {
             webView.goBack();
         } else {
             finish();
