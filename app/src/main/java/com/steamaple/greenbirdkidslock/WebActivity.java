@@ -21,13 +21,6 @@ public class WebActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_web);
 
-        // 🔴 核心大招：告诉系统，这个窗口必须悬浮在最上层！
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            getWindow().setType(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY);
-        } else {
-            getWindow().setType(WindowManager.LayoutParams.TYPE_SYSTEM_ALERT);
-        }
-
         webView = findViewById(R.id.webView);
         progressBar = findViewById(R.id.progressBar);
 
