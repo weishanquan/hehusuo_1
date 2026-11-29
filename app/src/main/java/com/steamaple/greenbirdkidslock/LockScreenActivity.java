@@ -138,6 +138,9 @@ public class LockScreenActivity extends AppCompatActivity {
         // VIP 拦截判断逻辑
         // ==========================================
         if (!parentGate && !pref.isVipValid() && pref.isTrialExpired()) {
+            // 🔴 核心：在弹出窗口前，把底下所有乱七八糟的界面彻底隐藏！
+            layoutMain.setVisibility(View.GONE);
+            layoutPin.setVisibility(View.GONE);
             showVipExpiredDialog();
         } else {
             if (parentGate) {
