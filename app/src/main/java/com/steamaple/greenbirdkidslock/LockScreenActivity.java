@@ -227,15 +227,19 @@ public class LockScreenActivity extends AppCompatActivity {
         AlertDialog dialog = builder.create();
 
             btnGetCode.setOnClickListener(v -> {
+            // 1. 关闭当前的 VIP 提示弹窗
             dialog.dismiss();
+            
+            // 2. 隐藏底部的答题框和密码键盘，防止透出白板
+            if (layoutMain != null) layoutMain.setVisibility(View.GONE);
+            if (layoutPin != null) layoutPin.setVisibility(View.GONE);
+            
+            // 3. 启动网页，并赋予最高权限
             Intent intent = new Intent(LockScreenActivity.this, WebActivity.class);
             intent.putExtra(WebActivity.EXTRA_URL, "https://biduncle.com/hehusuo/goumai.html");
             
-            //  核心修改：加上这两个 Flag，强行让网页在最高层级显示，不被锁屏盖住
-            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-            
-            // 如果你希望它像一个弹窗一样，可以加上这个：
-            // intent.addFlags(Intent.FLAG_ACTIVITY_NEW_DOCUMENT | Intent.FLAG_ACTIVITY_MULTIPLE_TASK);
+            // 核心 Flag：强制新开任务栈，突破锁屏限制
+            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_NO_ANIMATION);
             
             startActivity(intent);
         });
