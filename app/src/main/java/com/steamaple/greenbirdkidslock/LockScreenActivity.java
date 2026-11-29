@@ -12,6 +12,7 @@ import android.view.View;
 import android.view.WindowManager;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -20,9 +21,6 @@ import androidx.appcompat.app.AppCompatActivity;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-import java.io.BufferedReader;
-import java.io.InputStream;
-import java.io.InputStreamReader;
 import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
@@ -213,43 +211,30 @@ public class LockScreenActivity extends AppCompatActivity {
     // ==================== VIP 激活弹窗逻辑 ====================
 
     private void showVipExpiredDialog() {
-        View dialogView = LayoutInflater.from(this).inflate(R.layout.dialog_vip_expired, null);
-        TextView tvMessage = dialogView.findViewById(R.id.tvMessage);
-        Button btnGetCode = dialogView.findViewById(R.id.btnGetCode);
-        Button btnInputCode = dialogView.findViewById(R.id.btnInputCode);
-        Button btnParentUnlock = dialogView.findViewById(R.id.btnParentUnlock);
-
-        tvMessage.setText("试用期已结束，请重新获取 VIP 激活码以继续使用。\n\n如果您是家长，可以输入 PIN 码为孩子出题。");
-
         AlertDialog.Builder builder = new AlertDialog.Builder(this);
         builder.setTitle("您的 VIP 功能已到期");
-        builder.setView(dialogView);
+        builder.setMessage("试用期已结束，请重新获取 VIP 激活码以继续使用。\n\n如果您是家长，可以输入 PIN 码为孩子出题。");
         builder.setCancelable(false);
-        AlertDialog dialog = builder.create();
 
-        btnGetCode.setOnClickListener(v -> {
-            Intent intent = new Intent(LockScreenActivity.this, WebActivity.class);
-            intent.putExtra(WebActivity.EXTRA_URL, "https://biduncle.com/hehusuo/goumai.html");
-            startActivity(intent);
-            dialog.dismiss();
+        builder.setPositiveButton("获取激活码", (dialog, which) -> {
+            Intent browserIntent = new Intent(Intent.ACTION_VIEW, Uri.parse("https://biduncle.com/vip")); // 替换为你的购买页
+            startActivity(browserIntent);
         });
 
-        btnInputCode.setOnClickListener(v -> {
+        builder.setNegativeButton("输入激活码", (dialog, which) -> {
             showVipInputDialog();
-            dialog.dismiss();
         });
 
-        btnParentUnlock.setOnClickListener(v -> {
-            showPinPad();
-            dialog.dismiss();
+        builder.setNeutralButton("家长解锁", (dialog, which) -> {
+            showPinPad(); 
         });
 
-        dialog.show();
+        builder.show();
     }
 
     private void showVipInputDialog() {
         EditText input = new EditText(this);
-        input.setHint("请输入激活码 (例如 VIPX-XXXX-XXXX)");
+        input.setHint("请输入激活码 (例如 VIP1-XXXX-XXXX)");
 
         new AlertDialog.Builder(this)
                 .setTitle("激活 VIP")
@@ -281,31 +266,10 @@ public class LockScreenActivity extends AppCompatActivity {
 
                 int responseCode = conn.getResponseCode();
                 if (responseCode == 200) {
-                    // 读取网络返回的 JSON 数据
-                    InputStream is = conn.getInputStream();
-                    BufferedReader reader = new BufferedReader(new InputStreamReader(is));
-                    StringBuilder response = new StringBuilder();
-                    String line;
-                    while ((line = reader.readLine()) != null) {
-                        response.append(line);
-                    }
-                    reader.close();
-
-                    // 解析出 valid_days
-                    int validDays = 30; // 默认兜底 30 天
-                    try {
-                        JSONObject jsonObject = new JSONObject(response.toString());
-                        if (jsonObject.has("valid_days")) {
-                            validDays = jsonObject.getInt("valid_days");
-                        }
-                    } catch (Exception e) {
-                        Log.e("VIP", "解析天数失败", e);
-                    }
-
-                    final int finalValidDays = validDays;
                     runOnUiThread(() -> {
-                        pref.setVipExpireTime(finalValidDays);
-                        Toast.makeText(this, "激活成功！有效期已增加 " + finalValidDays + " 天", Toast.LENGTH_LONG).show();
+                        // 这里简单粗暴直接加 30 天，如果你后台返回了 valid_days，可以动态解析
+                        pref.setVipExpireTime(30); 
+                        Toast.makeText(this, "激活成功！有效期已增加 30 天", Toast.LENGTH_LONG).show();
                         recreate(); 
                     });
                 } else {
@@ -326,7 +290,7 @@ public class LockScreenActivity extends AppCompatActivity {
         handler.removeCallbacks(cooldownRunnable);
         if (btnParentUnlock != null) btnParentUnlock.setEnabled(true);
         
-        // 直接调用本地题库
+        // 直接调用本地题库（因为我们前面为了稳定，去掉了网络题库）
         loadLocalRound();
     }
 
