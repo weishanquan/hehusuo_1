@@ -211,26 +211,47 @@ public class LockScreenActivity extends AppCompatActivity {
     // ==================== VIP 激活弹窗逻辑 ====================
 
     private void showVipExpiredDialog() {
-        AlertDialog.Builder builder = new AlertDialog.Builder(this);
-        builder.setTitle("您的 VIP 功能已到期");
-        builder.setMessage("试用期已结束，请重新获取 VIP 激活码以继续使用。\n\n如果您是家长，可以输入 PIN 码为孩子出题。");
-        builder.setCancelable(false);
+    View dialogView = LayoutInflater.from(this).inflate(R.layout.dialog_vip_expired, null);
+    TextView tvMessage = dialogView.findViewById(R.id.tvMessage);
+    Button btnGetCode = dialogView.findViewById(R.id.btnGetCode);
+    Button btnInputCode = dialogView.findViewById(R.id.btnInputCode);
+    Button btnParentUnlock = dialogView.findViewById(R.id.btnParentUnlock);
 
-        builder.setPositiveButton("获取激活码", (dialog, which) -> {
-            Intent browserIntent = new Intent(Intent.ACTION_VIEW, Uri.parse("https://biduncle.com/vip")); // 替换为你的购买页
-            startActivity(browserIntent);
-        });
+    tvMessage.setText("试用期已结束，请重新获取 VIP 激活码以继续使用。\n\n如果您是家长，可以输入 PIN 码为孩子出题。");
 
-        builder.setNegativeButton("输入激活码", (dialog, which) -> {
-            showVipInputDialog();
-        });
+    AlertDialog.Builder builder = new AlertDialog.Builder(this);
+    builder.setTitle("您的 VIP 功能已到期");
+    builder.setView(dialogView);
+    builder.setCancelable(false);
+    AlertDialog dialog = builder.create();
 
-        builder.setNeutralButton("家长解锁", (dialog, which) -> {
-            showPinPad(); 
-        });
+// 获取激活码：内部 WebActivity 打开
+        
+    btnGetCode.setOnClickListener(v -> {
+        Intent intent = new Intent(LockScreenActivity.this, WebActivity.class);
+        intent.putExtra(WebActivity.EXTRA_URL, "https://biduncle.com/hehusuo/goumai.html");
+        startActivity(intent);
+        dialog.dismiss();
+    });
 
-        builder.show();
-    }
+// 输入激活码
+        
+    btnInputCode.setOnClickListener(v -> {
+        showVipInputDialog();
+        dialog.dismiss();
+    });
+
+// 家长解锁
+        
+    btnParentUnlock.setOnClickListener(v -> {
+        showPinPad();
+        dialog.dismiss();
+    });
+
+    dialog.show();
+}
+
+
 
     private void showVipInputDialog() {
         EditText input = new EditText(this);
