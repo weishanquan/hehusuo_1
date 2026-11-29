@@ -106,9 +106,11 @@
                 android:value="Children's screen time management timer" />
         </service>
 
+        <!-- 修复后的 WebActivity 声明 -->
         <activity
-    android:name=".WebActivity"
-    android:theme="@style/WebDialogTheme"/>
+            android:name=".WebActivity"
+            android:exported="false"
+            android:configChanges="orientation|screenSize|keyboardHidden" />
 
     </application>
 
