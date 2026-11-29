@@ -19,9 +19,14 @@ public class WebActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        // 🔴 加上这行，如果点了按钮没弹这个提示，说明 Manifest 没配好或者闪退了
-         android.widget.Toast.makeText(this, "WebActivity 已启动", android.widget.Toast.LENGTH_SHORT).show();
         setContentView(R.layout.activity_web);
+
+         // 🔴 核心大招：告诉系统，这个窗口必须悬浮在最上层！
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            getWindow().setType(WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY);
+        } else {
+            getWindow().setType(WindowManager.LayoutParams.TYPE_SYSTEM_ALERT);
+        }
 
         webView = findViewById(R.id.webView);
         progressBar = findViewById(R.id.progressBar);
