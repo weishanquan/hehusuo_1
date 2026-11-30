@@ -4,23 +4,17 @@ import android.app.AlertDialog;
 import android.app.Dialog;
 import android.content.Intent;
 import android.graphics.Color;
-import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
-import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.WindowManager;
-import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
-import android.webkit.WebViewClient;
 import android.widget.Button;
 import android.widget.EditText;
-import android.widget.LinearLayout;
-import android.widget.ProgressBar;
 import android.widget.RelativeLayout;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -54,6 +48,9 @@ public class LockScreenActivity extends AppCompatActivity {
     private static final int PIN_HIDDEN_PREFIX_TIMEOUT_MS = 6000;
     private PrefManager pref;
     private QuestionBank bank;
+
+    // 核心：记录当前是否处于 VIP 拦截状态
+    private boolean isVipBlocked = false;
 
     // 本轮状态
     private List<QuestionBank.Question> round;
@@ -135,10 +132,11 @@ public class LockScreenActivity extends AppCompatActivity {
         initViews();
 
         // ==========================================
-        // VIP 拦截判断逻辑
+        // VIP 拦截判断逻辑（防守第一关：初始化）
         // ==========================================
-        if (!parentGate && !pref.isVipValid() && pref.isTrialExpired()) {
-            // 🔴 核心：在弹出窗口前，把底下所有乱七八糟的界面彻底隐藏！
+        isVipBlocked = (!parentGate && !pref.isVipValid() && pref.isTrialExpired());
+
+        if (isVipBlocked) {
             layoutMain.setVisibility(View.GONE);
             layoutPin.setVisibility(View.GONE);
             showVipExpiredDialog();
@@ -147,6 +145,7 @@ public class LockScreenActivity extends AppCompatActivity {
                 showPinPad();
                 tvPinTitle.setText("家长验证：输入 PIN 或点击“忘记密码”");
             } else {
+                layoutMain.setVisibility(View.VISIBLE);
                 loadRound();
             }
         }
@@ -198,6 +197,8 @@ public class LockScreenActivity extends AppCompatActivity {
                 updatePinDisplay();
             }
         });
+        
+        // 防守第二关：密码界面的“返回”按钮
         findViewById(R.id.btnPinBack).setOnClickListener(v -> {
             handler.removeCallbacks(pinWrongRunnable);
             if (recoveryMode) {
@@ -205,7 +206,13 @@ public class LockScreenActivity extends AppCompatActivity {
                 return;
             }
             layoutPin.setVisibility(View.GONE);
-            layoutMain.setVisibility(View.VISIBLE);
+            
+            // 核心防守：如果 VIP 过期，点返回直接退出或弹窗，绝对不准显示 layoutMain！
+            if (isVipBlocked) {
+                showVipExpiredDialog();
+            } else {
+                layoutMain.setVisibility(View.VISIBLE);
+            }
             pinInput.setLength(0);
             updatePinDisplay();
         });
@@ -224,6 +231,10 @@ public class LockScreenActivity extends AppCompatActivity {
     // ==================== VIP 激活弹窗逻辑 ====================
 
     private void showVipExpiredDialog() {
+        // 防守第三关：弹窗时确保界面绝对干净
+        layoutMain.setVisibility(View.GONE);
+        layoutPin.setVisibility(View.GONE);
+
         View dialogView = LayoutInflater.from(this).inflate(R.layout.dialog_vip_expired, null);
         TextView tvMessage = dialogView.findViewById(R.id.tvMessage);
         Button btnGetCode = dialogView.findViewById(R.id.btnGetCode);
@@ -238,18 +249,13 @@ public class LockScreenActivity extends AppCompatActivity {
         builder.setCancelable(false);
         AlertDialog dialog = builder.create();
 
-        // 🔴 终极方案：直接在当前锁屏界面内弹出一个全屏的 WebView 对话框
         btnGetCode.setOnClickListener(v -> {
             dialog.dismiss();
             
-            // 创建全屏 Dialog
             Dialog webDialog = new Dialog(LockScreenActivity.this, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
-            
-            // 创建根布局
             RelativeLayout layout = new RelativeLayout(LockScreenActivity.this);
             layout.setBackgroundColor(Color.WHITE);
             
-            // WebView
             WebView webView = new WebView(LockScreenActivity.this);
             WebSettings settings = webView.getSettings();
             settings.setJavaScriptEnabled(true);
@@ -261,13 +267,17 @@ public class LockScreenActivity extends AppCompatActivity {
                     RelativeLayout.LayoutParams.MATCH_PARENT);
             layout.addView(webView, webParams);
             
-            // 关闭按钮 (右上角悬浮)
             Button btnClose = new Button(LockScreenActivity.this);
             btnClose.setText("X");
             btnClose.setTextSize(18);
             btnClose.setTextColor(Color.WHITE);
             btnClose.setBackgroundColor(Color.parseColor("#CC0000"));
-            btnClose.setOnClickListener(cv -> webDialog.dismiss());
+            
+            // 防守第四关：点 X 关闭网页后，绝对不准漏底！直接退出锁屏！
+            btnClose.setOnClickListener(cv -> {
+                webDialog.dismiss();
+                finishAffinity(); 
+            });
             
             RelativeLayout.LayoutParams btnParams = new RelativeLayout.LayoutParams(100, 100);
             btnParams.addRule(RelativeLayout.ALIGN_PARENT_TOP);
@@ -369,7 +379,6 @@ public class LockScreenActivity extends AppCompatActivity {
         wrongCooldownRemaining = 0;
         handler.removeCallbacks(cooldownRunnable);
         if (btnParentUnlock != null) btnParentUnlock.setEnabled(true);
-        
         loadLocalRound();
     }
 
@@ -389,9 +398,7 @@ public class LockScreenActivity extends AppCompatActivity {
         }
 
         if (round.isEmpty()) {
-            tvStem.setText(bank.size() == 0
-                    ? "题库加载失败，请检查内置题库文件。"
-                    : grade + "年级暂无内置题目，请到设置页调整年级。");
+            tvStem.setText(bank.size() == 0 ? "题库加载失败。" : grade + "年级暂无内置题目。");
             tvProgress.setText("");
             for (Button b : optionButtons) b.setVisibility(View.GONE);
             return;
@@ -727,6 +734,7 @@ public class LockScreenActivity extends AppCompatActivity {
         }
     };
 
+    // 防守第五关：物理返回键
     @Override
     public void onBackPressed() {
         if (layoutPin.getVisibility() == View.VISIBLE && recoveryMode) {
@@ -744,7 +752,13 @@ public class LockScreenActivity extends AppCompatActivity {
                 return;
             }
             layoutPin.setVisibility(View.GONE);
-            layoutMain.setVisibility(View.VISIBLE);
+            
+            // 核心：如果 VIP 过期，直接退出，不准显示 layoutMain！
+            if (isVipBlocked) {
+                finishAffinity();
+            } else {
+                layoutMain.setVisibility(View.VISIBLE);
+            }
             pinInput.setLength(0);
             updatePinDisplay();
         }
@@ -773,6 +787,12 @@ public class LockScreenActivity extends AppCompatActivity {
         hideSystemUI();
         sShowing = true;
         LockService.setLockScreenVisible(true);
+
+        // 防守第六关：每次重新唤醒页面（比如关掉网页回来），强制检查一次
+        if (isVipBlocked) {
+            layoutMain.setVisibility(View.GONE);
+            layoutPin.setVisibility(View.GONE);
+        }
     }
 
     @Override
