@@ -313,7 +313,7 @@ public class LockScreenActivity extends AppCompatActivity {
         dialog.show();
     }
 
-        private void showVipInputDialog() {
+            private void showVipInputDialog() {
         EditText input = new EditText(this);
         input.setHint("请输入激活码 (例如 VIP1-XXXX-XXXX)");
 
@@ -322,20 +322,24 @@ public class LockScreenActivity extends AppCompatActivity {
                 .setView(input)
                 .setPositiveButton("激活", (dialog, which) -> {
                     String code = input.getText().toString().trim();
+                    
+                    // 🔴 核心修改：如果是空的或错误的，弹完提示后，重新拉起输入框！
                     if (code.isEmpty()) {
                         Toast.makeText(this, "激活码不能为空", Toast.LENGTH_SHORT).show();
+                        showVipInputDialog(); // 重新弹输入框
                         return;
                     }
+                    
                     verifyVipCode(code);
                 })
                 .setNegativeButton("取消", (dialog, which) -> {
-                    // 🔴 核心修改：点击取消后，重新把最开始的那个 VIP 提醒弹出来！
-                    showVipExpiredDialog();
+                    // 点击取消，退回到主提醒弹窗
+                    showVipExpiredDialog(); 
                 })
                 .show();
     }
 
-    private void verifyVipCode(String code) {
+        private void verifyVipCode(String code) {
         new Thread(() -> {
             try {
                 String url = "https://biduncle.com/wp-json/quizlock/v1/vip/verify";
@@ -373,18 +377,26 @@ public class LockScreenActivity extends AppCompatActivity {
                     runOnUiThread(() -> {
                         pref.setVipExpireTime(finalValidDays);
                         Toast.makeText(this, "激活成功！有效期已增加 " + finalValidDays + " 天", Toast.LENGTH_LONG).show();
-                        recreate(); 
+                        recreate(); // 激活成功后，重新加载当前 Activity，变成正常状态
                     });
                 } else {
-                    runOnUiThread(() -> Toast.makeText(this, "激活失败，激活码无效或已被使用", Toast.LENGTH_SHORT).show());
+                    // 🔴 核心修改区：如果激活失败，弹出提示后重新拉起输入框
+                    runOnUiThread(() -> {
+                        Toast.makeText(this, "激活失败，激活码无效或已被使用", Toast.LENGTH_SHORT).show();
+                        showVipInputDialog(); 
+                    });
                 }
                 conn.disconnect();
             } catch (Exception e) {
-                runOnUiThread(() -> Toast.makeText(this, "网络错误，请稍后再试", Toast.LENGTH_SHORT).show());
+                // 🔴 核心修改区：如果网络错误，同样拉起输入框
+                runOnUiThread(() -> {
+                    Toast.makeText(this, "网络错误，请稍后再试", Toast.LENGTH_SHORT).show();
+                    showVipInputDialog();
+                });
             }
         }).start();
     }
-
+    
     // ==================== 出题 ====================
 
     private void loadRound() {
