@@ -199,20 +199,24 @@ public class LockScreenActivity extends AppCompatActivity {
         });
         
         // 防守第二关：密码界面的“返回”按钮
-        findViewById(R.id.btnPinBack).setOnClickListener(v -> {
+            findViewById(R.id.btnPinBack).setOnClickListener(v -> {
             handler.removeCallbacks(pinWrongRunnable);
+            
             if (recoveryMode) {
                 exitRecoveryMode();
                 return;
             }
+            
+            // 1. 关闭键盘
             layoutPin.setVisibility(View.GONE);
             
-            // 核心防守：如果 VIP 过期，点返回直接退出或弹窗，绝对不准显示 layoutMain！
+            // 2. 核心防御：如果处于 VIP 过期状态，点返回直接弹窗，绝对不显示四条杠！
             if (isVipBlocked) {
                 showVipExpiredDialog();
             } else {
                 layoutMain.setVisibility(View.VISIBLE);
             }
+            
             pinInput.setLength(0);
             updatePinDisplay();
         });
