@@ -301,8 +301,8 @@ public class LockScreenActivity extends AppCompatActivity {
         });
 
         btnInputCode.setOnClickListener(v -> {
-            showVipInputDialog();
-            dialog.dismiss();
+            dialog.dismiss();     //  1. 先彻底关掉当前的提醒弹窗！
+            showVipInputDialog(); //  2. 然后再弹出输入激活码的框！
         });
 
         btnParentUnlock.setOnClickListener(v -> {
@@ -313,7 +313,7 @@ public class LockScreenActivity extends AppCompatActivity {
         dialog.show();
     }
 
-    private void showVipInputDialog() {
+        private void showVipInputDialog() {
         EditText input = new EditText(this);
         input.setHint("请输入激活码 (例如 VIP1-XXXX-XXXX)");
 
@@ -328,7 +328,10 @@ public class LockScreenActivity extends AppCompatActivity {
                     }
                     verifyVipCode(code);
                 })
-                .setNegativeButton("取消", null)
+                .setNegativeButton("取消", (dialog, which) -> {
+                    // 🔴 核心修改：点击取消后，重新把最开始的那个 VIP 提醒弹出来！
+                    showVipExpiredDialog();
+                })
                 .show();
     }
 
