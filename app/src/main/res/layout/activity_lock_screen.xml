@@ -17,6 +17,7 @@
             android:layout_height="wrap_content"
             android:orientation="vertical"
             android:gravity="center"
+            android:visibility="gone" <!-- 确保加上这一行！ -->
             android:padding="24dp">
 
             <!-- 标题 -->
