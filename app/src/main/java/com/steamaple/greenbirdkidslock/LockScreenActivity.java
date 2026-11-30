@@ -199,24 +199,30 @@ public class LockScreenActivity extends AppCompatActivity {
         });
         
         // 防守第二关：密码界面的“返回”按钮
-            findViewById(R.id.btnPinBack).setOnClickListener(v -> {
+                   findViewById(R.id.btnPinBack).setOnClickListener(v -> {
             handler.removeCallbacks(pinWrongRunnable);
-            
+
+            // 核心新增：如果是从桌面点图标进来的家长验证模式，点返回直接退出！
+            if (parentGate) {
+                finish();
+                return;
+            }
+
             if (recoveryMode) {
                 exitRecoveryMode();
                 return;
             }
-            
+
             // 1. 关闭键盘
             layoutPin.setVisibility(View.GONE);
-            
-            // 2. 核心防御：如果处于 VIP 过期状态，点返回直接弹窗，绝对不显示四条杠！
+
+            // 2. 如果处于 VIP 过期状态，点返回直接弹窗，绝对不显示四条杠！
             if (isVipBlocked) {
                 showVipExpiredDialog();
             } else {
                 layoutMain.setVisibility(View.VISIBLE);
             }
-            
+
             pinInput.setLength(0);
             updatePinDisplay();
         });
@@ -739,16 +745,21 @@ public class LockScreenActivity extends AppCompatActivity {
     };
 
     // 防守第五关：物理返回键
-    @Override
+        @Override
     public void onBackPressed() {
+        // 1. 如果当前在“忘记密码”问答模式，点返回退回到 PIN 键盘
         if (layoutPin.getVisibility() == View.VISIBLE && recoveryMode) {
             exitRecoveryMode();
             return;
         }
+
+        // 2. 核心修复：如果是从桌面点进来的（家长验证模式），点返回直接退出，绝对不准露出答题界面！
         if (parentGate) {
             finish();
             return;
         }
+
+        // 3. 如果当前是 PIN 密码键盘，点返回退回答题界面
         if (layoutPin.getVisibility() == View.VISIBLE) {
             handler.removeCallbacks(pinWrongRunnable);
             if (recoveryMode) {
@@ -757,7 +768,7 @@ public class LockScreenActivity extends AppCompatActivity {
             }
             layoutPin.setVisibility(View.GONE);
             
-            // 核心：如果 VIP 过期，直接退出，不准显示 layoutMain！
+            // 防守：如果 VIP 过期，直接退出，不准显示 layoutMain！
             if (isVipBlocked) {
                 finishAffinity();
             } else {
