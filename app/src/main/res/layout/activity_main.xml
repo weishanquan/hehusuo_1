@@ -175,25 +175,6 @@
             android:textSize="18sp"
             android:backgroundTint="#4CAF50"
             android:textColor="#FFFFFF" />
-         <!--
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="孩子信息（按此出题）"
-            android:textColor="@color/highlight"
-            android:textSize="18sp"
-            android:textStyle="bold"
-            android:layout_marginBottom="12dp" />
-
-        <TextView
-            android:id="@+id/tvSubjects"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:textColor="@color/text_secondary"
-            android:textSize="16sp"
-            android:layout_marginBottom="24dp" />
-
-                                         -->
         
         <!-- ===== 出题设置 ===== -->
         <TextView
