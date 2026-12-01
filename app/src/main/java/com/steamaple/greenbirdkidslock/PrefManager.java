@@ -322,7 +322,7 @@ public class PrefManager {
         long first = getFirstLaunchTime();
         long now = System.currentTimeMillis();
         long diffDays = (now - first) / (1000 * 60 * 60 * 24);
-        return diffDays >= 0; // 注意：如果是正式版应该是 >= 7，测试时你可以临时改成 >= 0
+        return diffDays >= 7; // 注意：如果是正式版应该是 >= 7，测试时你可以临时改成 >= 0
     }
 
     public long getVipExpireTime() {
