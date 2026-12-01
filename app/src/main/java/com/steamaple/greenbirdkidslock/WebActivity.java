@@ -1,9 +1,7 @@
 package com.steamaple.greenbirdkidslock;
 
-import android.os.Build;
 import android.os.Bundle;
 import android.view.View;
-import android.view.WindowManager;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
@@ -32,7 +30,7 @@ public class WebActivity extends AppCompatActivity {
         WebSettings settings = webView.getSettings();
         settings.setJavaScriptEnabled(true);
         settings.setDomStorageEnabled(true);
-        // 🔴 加上这两行，让网页自动缩放适应屏幕宽度
+        // 让网页自动缩放适应屏幕宽度
         settings.setUseWideViewPort(true);
         settings.setLoadWithOverviewMode(true);
         settings.setLoadsImagesAutomatically(true);
@@ -73,5 +71,13 @@ public class WebActivity extends AppCompatActivity {
         } else {
             finish();
         }
+    }
+
+    // 🔴 核心新增：当网页关闭时，解除锁屏的封锁状态
+    @Override
+    protected void onDestroy() {
+        super.onDestroy();
+        // 告诉 LockScreenActivity：网页关了，你可以恢复防绕过机制了！
+        LockScreenActivity.isShowingWeb = false;
     }
 }
