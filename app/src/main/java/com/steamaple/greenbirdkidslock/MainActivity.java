@@ -309,8 +309,9 @@ public class MainActivity extends AppCompatActivity {
                     }
 
                     runOnUiThread(() -> {
-                        toast("题库同步成功，请重新进入孩子模式生效！");
-                        bank = QuestionBank.loadFromAssets(this); // 重新加载
+                        // 重新加载本地题库
+                        bank = QuestionBank.loadFromAssets(this); 
+                        toast("题库同步成功！锁屏将使用最新题库。");
                     });
                 } else {
                     runOnUiThread(() -> toast("同步失败，错误码：" + responseCode));
