@@ -47,9 +47,8 @@ public class MainActivity extends AppCompatActivity {
     private QuestionBank bank;
     private final Handler handler = new Handler(Looper.getMainLooper());
 
-    private TextView tvStatus, tvRemaining, tvMode, tvGrade, tvSubjects, tvInterval, tvUnlockCount, tvOverlayHint;
-     private TextView tvVipTitle, tvVipSubtitle, tvAdminHint;
-    private Button btnGradeDown, btnGradeUp;
+    private TextView tvStatus, tvRemaining, tvMode, tvInterval, tvUnlockCount, tvOverlayHint;
+    private TextView tvVipTitle, tvVipSubtitle, tvAdminHint;
     private Button btnEnableChild, btnEnableParent, btnAdminProtect;
     private Button btnBuyVip, btnInputVip;
 
@@ -124,12 +123,8 @@ public class MainActivity extends AppCompatActivity {
             showPermissionGuideDialog(true, true);
         });
         
-        tvGrade = findViewById(R.id.tvGrade);
-        tvSubjects = findViewById(R.id.tvSubjects);
         tvInterval = findViewById(R.id.tvInterval);
         tvUnlockCount = findViewById(R.id.tvUnlockCount);
-        btnGradeDown = findViewById(R.id.btnGradeDown);
-        btnGradeUp = findViewById(R.id.btnGradeUp);
         btnEnableChild = findViewById(R.id.btnEnableChild);
         btnEnableParent = findViewById(R.id.btnEnableParent);
         btnAdminProtect = findViewById(R.id.btnAdminProtect);
@@ -183,9 +178,6 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void setupListeners() {
-        btnGradeDown.setOnClickListener(v -> { pref.setGrade(Math.max(1, pref.getGrade() - 1)); updateStatus(); });
-        btnGradeUp.setOnClickListener(v -> { pref.setGrade(Math.min(9, pref.getGrade() + 1)); updateStatus(); });
-
         int[] intButtons = {R.id.btnInt10s, R.id.btnInt10, R.id.btnInt15, R.id.btnInt30,
                 R.id.btnInt45, R.id.btnInt60, R.id.btnInt90, R.id.btnInt120};
         int[] intValues = {PrefManager.TEST_INTERVAL_SECONDS,
@@ -930,18 +922,6 @@ public class MainActivity extends AppCompatActivity {
             }
         }
 
-        int grade = pref.getGrade();
-        String gradeLine = "当前年级：" + gradeLabel(grade);
-        if (!bank.hasQuestionsForGrade(grade)) {
-            int fallbackGrade = bank.nearestGradeWithQuestions(grade);
-            if (fallbackGrade > 0) {
-                gradeLine += "\n⚠ 该年级暂无内置题目，锁屏将改用" + fallbackGrade + "年级题目";
-            }
-        }
-        tvGrade.setText(gradeLine);
-        List<String> subs = bank.gradeSubjects(grade);
-        tvSubjects.setText("科目范围：" + join(subs, "、"));
-
         tvInterval.setText("出题间隔（自由观看）：" + formatInterval(pref.getIntervalSeconds()));
         tvUnlockCount.setText("解锁题数：" + pref.getUnlockCount() + " 道连续答对");
 
@@ -994,25 +974,6 @@ public class MainActivity extends AppCompatActivity {
     private static String formatInterval(int seconds) {
         if (seconds < 60) return seconds + " 秒";
         return (seconds / 60) + " 分钟";
-    }
-
-    private static String gradeLabel(int grade) {
-        if (grade <= 6) return "小学" + grade + "年级";
-        switch (grade) {
-            case 7: return "初一";
-            case 8: return "初二";
-            case 9: return "初三";
-            default: return grade + "年级";
-        }
-    }
-
-    private static String join(List<String> list, String sep) {
-        StringBuilder sb = new StringBuilder();
-        for (int i = 0; i < list.size(); i++) {
-            if (i > 0) sb.append(sep);
-            sb.append(list.get(i));
-        }
-        return sb.toString();
     }
 
     private void toast(String msg) {
