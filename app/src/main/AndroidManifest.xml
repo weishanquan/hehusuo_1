@@ -14,8 +14,6 @@
 
     <uses-feature android:name="android.software.leanback" android:required="false" />
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
-    <!-- 网络权限，加在这里 -->
-    <uses-permission android:name="android.permission.INTERNET"/>
 
     <application
         android:allowBackup="false"
@@ -109,9 +107,7 @@
         <activity
             android:name=".WebActivity"
             android:exported="false"
-            android:theme="@style/Theme.AppCompat.Dialog"
             android:launchMode="singleInstance"
-            android:taskAffinity="com.steamaple.greenbirdkidslock.web" /> 
 
     </application>
 
