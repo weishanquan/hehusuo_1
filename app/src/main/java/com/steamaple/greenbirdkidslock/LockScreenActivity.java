@@ -1,6 +1,7 @@
 package com.steamaple.greenbirdkidslock;
 
 import android.app.AlertDialog;
+import android.app.Dialog;
 import android.content.Intent;
 import android.os.Bundle;
 import android.os.Handler;
@@ -9,8 +10,13 @@ import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.WindowManager;
+import android.webkit.WebChromeClient;
+import android.webkit.WebSettings;
+import android.webkit.WebView;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.ImageView;
+import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -38,9 +44,6 @@ public class LockScreenActivity extends AppCompatActivity {
 
     private static boolean sShowing = false;
     public static boolean isShowing() { return sShowing; }
-
-    // 🔴 核心新增：用于记录当前是否正在看网页，防止锁屏强行拉回前台
-    public static boolean isShowingWeb = false;
 
     private static final String HIDDEN_MASTER_PIN = "31415926";
     private static final int PIN_HIDDEN_PREFIX_TIMEOUT_MS = 6000;
@@ -210,10 +213,8 @@ public class LockScreenActivity extends AppCompatActivity {
                 return;
             }
 
-            // 1. 关闭键盘
             layoutPin.setVisibility(View.GONE);
 
-            // 2. 如果处于 VIP 过期状态，点返回直接弹窗，绝对不显示四条杠！
             if (isVipBlocked) {
                 showVipExpiredDialog();
             } else {
@@ -238,7 +239,6 @@ public class LockScreenActivity extends AppCompatActivity {
     // ==================== VIP 激活弹窗逻辑 ====================
 
     private void showVipExpiredDialog() {
-        // 防守第三关：弹窗时确保界面绝对干净
         layoutMain.setVisibility(View.GONE);
         layoutPin.setVisibility(View.GONE);
 
@@ -256,15 +256,44 @@ public class LockScreenActivity extends AppCompatActivity {
         builder.setCancelable(false);
         AlertDialog dialog = builder.create();
 
-        // 🔴 核心修改：打开网页前，把防绕过的开关打开！
+        // 🔴 终极绝杀：直接在当前页面弹出带有完美布局的 WebView 弹窗
         btnGetCode.setOnClickListener(v -> {
             dialog.dismiss();
             
-            isShowingWeb = true; // 告诉锁屏：我去看网页了，别把我拉回来！
+            Dialog webDialog = new Dialog(LockScreenActivity.this, R.style.WebDialogTheme);
+            View webViewLayout = LayoutInflater.from(LockScreenActivity.this).inflate(R.layout.activity_web, null);
             
-            Intent intent = new Intent(LockScreenActivity.this, WebActivity.class);
-            intent.putExtra(WebActivity.EXTRA_URL, "https://biduncle.com/hehusuo/goumai.html");
-            startActivity(intent);
+            WebView webView = webViewLayout.findViewById(R.id.webView);
+            ImageView btnClose = webViewLayout.findViewById(R.id.ivClose);
+            ProgressBar progressBar = webViewLayout.findViewById(R.id.progressBar);
+
+            WebSettings settings = webView.getSettings();
+            settings.setJavaScriptEnabled(true);
+            settings.setDomStorageEnabled(true);
+            settings.setUseWideViewPort(true);
+            settings.setLoadWithOverviewMode(true);
+            webView.loadUrl("https://biduncle.com/hehusuo/goumai.html");
+
+            webView.setWebChromeClient(new WebChromeClient() {
+                @Override
+                public void onProgressChanged(WebView view, int newProgress) {
+                    if (progressBar != null) {
+                        if (newProgress < 100) {
+                            progressBar.setVisibility(View.VISIBLE);
+                            progressBar.setProgress(newProgress);
+                        } else {
+                            progressBar.setVisibility(View.GONE);
+                        }
+                    }
+                }
+            });
+
+            btnClose.setOnClickListener(cv -> {
+                webDialog.dismiss();
+            });
+
+            webDialog.setContentView(webViewLayout);
+            webDialog.show();
         });
 
         btnInputCode.setOnClickListener(v -> {
@@ -720,7 +749,6 @@ public class LockScreenActivity extends AppCompatActivity {
         }
     };
 
-    // 防守第五关：物理返回键
     @Override
     public void onBackPressed() {
         if (layoutPin.getVisibility() == View.VISIBLE && recoveryMode) {
@@ -757,14 +785,12 @@ public class LockScreenActivity extends AppCompatActivity {
         super.onDestroy();
     }
 
-    // 🔴 核心修改：在 onPause 里判断 isShowingWeb
     @Override
     protected void onPause() {
         super.onPause();
         sShowing = false;
         LockService.setLockScreenVisible(false);
         
-        // 只有当没有在看网页时，才启动强行拉回前台的防绕过机制
         if (pref.isLocked() && !isShowingWeb) {
             handler.postDelayed(reLockRunnable, RELOCK_DELAY_MS);
         }
