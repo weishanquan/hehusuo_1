@@ -109,6 +109,7 @@
             android:name=".WebActivity"
             android:exported="false"
             android:launchMode="singleInstance"
+            android:theme="@style/Theme.AppCompat.Dialog" />
 
     </application>
 
