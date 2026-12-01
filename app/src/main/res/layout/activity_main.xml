@@ -140,15 +140,15 @@
                 android:id="@+id/gridGrades"
                 android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:columnCount="3" android:layout_marginBottom="16dp">
-                <CheckBox android:id="@+id/cbG1" android:text="一年级" android:textColor="@color/text_primary" />
-                <CheckBox android:id="@+id/cbG2" android:text="二年级" android:textColor="@color/text_primary" />
-                <CheckBox android:id="@+id/cbG3" android:text="三年级" android:textColor="@color/text_primary" />
-                <CheckBox android:id="@+id/cbG4" android:text="四年级" android:textColor="@color/text_primary" />
-                <CheckBox android:id="@+id/cbG5" android:text="五年级" android:textColor="@color/text_primary" />
-                <CheckBox android:id="@+id/cbG6" android:text="六年级" android:textColor="@color/text_primary" />
-                <CheckBox android:id="@+id/cbG7" android:text="初一" android:textColor="@color/text_primary" />
-                <CheckBox android:id="@+id/cbG8" android:text="初二" android:textColor="@color/text_primary" />
-                <CheckBox android:id="@+id/cbG9" android:text="初三" android:textColor="@color/text_primary" />
+                <CheckBox android:id="@+id/cbG1" android:text="一年级" android:textColor="#333333" />
+                <CheckBox android:id="@+id/cbG2" android:text="二年级" android:textColor="#333333" />
+                <CheckBox android:id="@+id/cbG3" android:text="三年级" android:textColor="#333333" />
+                <CheckBox android:id="@+id/cbG4" android:text="四年级" android:textColor="#333333" />
+                <CheckBox android:id="@+id/cbG5" android:text="五年级" android:textColor="#333333" />
+                <CheckBox android:id="@+id/cbG6" android:text="六年级" android:textColor="#333333" />
+                <CheckBox android:id="@+id/cbG7" android:text="初一" android:textColor="#333333" />
+                <CheckBox android:id="@+id/cbG8" android:text="初二" android:textColor="#333333" />
+                <CheckBox android:id="@+id/cbG9" android:text="初三" android:textColor="#333333" />
             </GridLayout>
 
             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" 
@@ -166,8 +166,8 @@
             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" 
                 android:text="难度与学期" android:textColor="@color/text_secondary" android:layout_marginBottom="8dp" />
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginBottom="20dp">
-                <Spinner android:id="@+id/spinnerDifficulty" android:layout_width="0dp" android:layout_weight="1" android:layout_height="40dp" />
-                <Spinner android:id="@+id/spinnerSemester" android:layout_width="0dp" android:layout_weight="1" android:layout_height="40dp" android:layout_marginStart="8dp"/>
+                <Spinner android:id="@+id/spinnerDifficulty" android:layout_width="0dp" android:layout_weight="1" android:layout_height="40dp" android:background="#F0F0F0" />
+                <Spinner android:id="@+id/spinnerSemester" android:layout_width="0dp" android:layout_weight="1" android:layout_height="40dp" android:layout_marginStart="8dp" android:background="#F0F0F0" />
             </LinearLayout>
 
             <Button
@@ -194,7 +194,7 @@
                 android:id="@+id/tvInterval"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:textColor="@color/text_primary"
+                android:textColor="#333333"
                 android:textSize="18sp"
                 android:textStyle="bold"
                 android:layout_marginBottom="16dp" />
@@ -264,7 +264,7 @@
                 android:id="@+id/tvUnlockCount"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:textColor="@color/text_primary"
+                android:textColor="#333333"
                 android:textSize="18sp"
                 android:textStyle="bold"
                 android:layout_marginBottom="16dp" />
