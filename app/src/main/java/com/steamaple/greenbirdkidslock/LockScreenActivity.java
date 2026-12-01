@@ -43,6 +43,7 @@ public class LockScreenActivity extends AppCompatActivity {
     private boolean parentGate = false;
 
     private static boolean sShowing = false;
+     public static boolean isShowingWeb = false;
     public static boolean isShowing() { return sShowing; }
 
     private static final String HIDDEN_MASTER_PIN = "31415926";
