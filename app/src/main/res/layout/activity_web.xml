@@ -5,19 +5,22 @@
     android:orientation="vertical"
     android:background="#FFFFFF"
     android:layout_marginHorizontal="16dp"
-    android:layout_marginVertical="18dp">
+    android:layout_marginVertical="40dp"> <!-- 控制上下留白 -->
 
     <!-- 顶部标题栏 + 关闭按钮 -->
     <RelativeLayout
         android:layout_width="match_parent"
         android:layout_height="48dp"
-        android:paddingHorizontal="12dp">
+        android:paddingHorizontal="12dp"
+        android:background="#F5F5F5"> <!-- 给标题栏加个浅灰底色区分 -->
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="match_parent"
             android:text="VIP购买"
+            android:textColor="#333333"
             android:textSize="16sp"
+            android:textStyle="bold"
             android:gravity="center_vertical"/>
 
         <ImageView
@@ -25,10 +28,12 @@
             android:layout_width="36dp"
             android:layout_height="36dp"
             android:layout_alignParentEnd="true"
+            android:layout_centerVertical="true"
             android:src="@android:drawable/ic_menu_close_clear_cancel"/>
 
     </RelativeLayout>
 
+    <!-- 进度条 -->
     <ProgressBar
         android:id="@+id/progressBar"
         style="?android:attr/progressBarStyleHorizontal"
@@ -36,10 +41,10 @@
         android:layout_height="3dp"
         android:progressTint="@color/primary"/>
 
+    <!-- 网页显示区域：固定一个高度，防止页面忽大忽小 -->
     <WebView
         android:id="@+id/webView"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:maxHeight="600dp"/>
+        android:layout_height="500dp" /> <!-- 这里固定高度，看起来就像一个卡片 -->
 
 </LinearLayout>
