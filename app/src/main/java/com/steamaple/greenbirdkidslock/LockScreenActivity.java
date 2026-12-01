@@ -261,7 +261,7 @@ public class LockScreenActivity extends AppCompatActivity {
         btnGetCode.setOnClickListener(v -> {
             dialog.dismiss();
             
-            Dialog webDialog = new Dialog(LockScreenActivity.this, R.style.WebDialogTheme);
+             Dialog webDialog = new Dialog(LockScreenActivity.this, R.style.WebDialogTheme);
             View webViewLayout = LayoutInflater.from(LockScreenActivity.this).inflate(R.layout.activity_web, null);
             
             WebView webView = webViewLayout.findViewById(R.id.webView);
@@ -273,7 +273,15 @@ public class LockScreenActivity extends AppCompatActivity {
             settings.setDomStorageEnabled(true);
             settings.setUseWideViewPort(true);
             settings.setLoadWithOverviewMode(true);
-            webView.loadUrl("https://biduncle.com/hehusuo/goumai.html");
+            
+            // 🔴 核心修改 1：强制所有跳转都在当前 WebView 内打开，绝不唤起外部浏览器！
+            webView.setWebViewClient(new android.webkit.WebViewClient() {
+                @Override
+                public boolean shouldOverrideUrlLoading(WebView view, android.webkit.WebResourceRequest request) {
+                    view.loadUrl(request.getUrl().toString());
+                    return true; // 返回 true 表示我们已经处理了跳转，系统不要插手
+                }
+            });
 
             webView.setWebChromeClient(new WebChromeClient() {
                 @Override
@@ -289,8 +297,14 @@ public class LockScreenActivity extends AppCompatActivity {
                 }
             });
 
+            // 加载网页
+            webView.loadUrl("https://biduncle.com/hehusuo/goumai.html");
+
+            // 🔴 核心修改 2：点击 X 关掉网页后，重新拉起原来的 VIP 提示弹窗！
             btnClose.setOnClickListener(cv -> {
                 webDialog.dismiss();
+                // 重新弹出 VIP 到期提示页
+                showVipExpiredDialog(); 
             });
 
             webDialog.setContentView(webViewLayout);
