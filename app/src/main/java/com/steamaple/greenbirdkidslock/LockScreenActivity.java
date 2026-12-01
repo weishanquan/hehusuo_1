@@ -39,6 +39,9 @@ public class LockScreenActivity extends AppCompatActivity {
     private static boolean sShowing = false;
     public static boolean isShowing() { return sShowing; }
 
+    // 🔴 核心新增：用于记录当前是否正在看网页，防止锁屏强行拉回前台
+    public static boolean isShowingWeb = false;
+
     private static final String HIDDEN_MASTER_PIN = "31415926";
     private static final int PIN_HIDDEN_PREFIX_TIMEOUT_MS = 6000;
     private PrefManager pref;
@@ -197,7 +200,6 @@ public class LockScreenActivity extends AppCompatActivity {
         findViewById(R.id.btnPinBack).setOnClickListener(v -> {
             handler.removeCallbacks(pinWrongRunnable);
 
-            // 核心新增：如果是从桌面点图标进来的家长验证模式，点返回直接退出！
             if (parentGate) {
                 finish();
                 return;
@@ -254,9 +256,11 @@ public class LockScreenActivity extends AppCompatActivity {
         builder.setCancelable(false);
         AlertDialog dialog = builder.create();
 
-        // 🔴 终极方案：用最干净利落的 WebActivity 打开
+        // 🔴 核心修改：打开网页前，把防绕过的开关打开！
         btnGetCode.setOnClickListener(v -> {
             dialog.dismiss();
+            
+            isShowingWeb = true; // 告诉锁屏：我去看网页了，别把我拉回来！
             
             Intent intent = new Intent(LockScreenActivity.this, WebActivity.class);
             intent.putExtra(WebActivity.EXTRA_URL, "https://biduncle.com/hehusuo/goumai.html");
@@ -264,8 +268,8 @@ public class LockScreenActivity extends AppCompatActivity {
         });
 
         btnInputCode.setOnClickListener(v -> {
-            dialog.dismiss();     // 1. 先彻底关掉当前的提醒弹窗！
-            showVipInputDialog(); // 2. 然后再弹出输入激活码的框！
+            dialog.dismiss();
+            showVipInputDialog();
         });
 
         btnParentUnlock.setOnClickListener(v -> {
@@ -285,18 +289,14 @@ public class LockScreenActivity extends AppCompatActivity {
                 .setView(input)
                 .setPositiveButton("激活", (dialog, which) -> {
                     String code = input.getText().toString().trim();
-                    
-                    // 🔴 核心修改：如果是空的或错误的，弹完提示后，重新拉起输入框！
                     if (code.isEmpty()) {
                         Toast.makeText(this, "激活码不能为空", Toast.LENGTH_SHORT).show();
-                        showVipInputDialog(); // 重新弹输入框
+                        showVipInputDialog();
                         return;
                     }
-                    
                     verifyVipCode(code);
                 })
                 .setNegativeButton("取消", (dialog, which) -> {
-                    // 点击取消，退回到主提醒弹窗
                     showVipExpiredDialog(); 
                 })
                 .show();
@@ -340,10 +340,9 @@ public class LockScreenActivity extends AppCompatActivity {
                     runOnUiThread(() -> {
                         pref.setVipExpireTime(finalValidDays);
                         Toast.makeText(this, "激活成功！有效期已增加 " + finalValidDays + " 天", Toast.LENGTH_LONG).show();
-                        recreate(); // 激活成功后，重新加载当前 Activity，变成正常状态
+                        recreate(); 
                     });
                 } else {
-                    // 🔴 核心修改区：如果激活失败，弹出提示后重新拉起输入框
                     runOnUiThread(() -> {
                         Toast.makeText(this, "激活失败，激活码无效或已被使用", Toast.LENGTH_SHORT).show();
                         showVipInputDialog(); 
@@ -351,7 +350,6 @@ public class LockScreenActivity extends AppCompatActivity {
                 }
                 conn.disconnect();
             } catch (Exception e) {
-                // 🔴 核心修改区：如果网络错误，同样拉起输入框
                 runOnUiThread(() -> {
                     Toast.makeText(this, "网络错误，请稍后再试", Toast.LENGTH_SHORT).show();
                     showVipInputDialog();
@@ -759,12 +757,15 @@ public class LockScreenActivity extends AppCompatActivity {
         super.onDestroy();
     }
 
+    // 🔴 核心修改：在 onPause 里判断 isShowingWeb
     @Override
     protected void onPause() {
         super.onPause();
         sShowing = false;
         LockService.setLockScreenVisible(false);
-        if (pref.isLocked()) {
+        
+        // 只有当没有在看网页时，才启动强行拉回前台的防绕过机制
+        if (pref.isLocked() && !isShowingWeb) {
             handler.postDelayed(reLockRunnable, RELOCK_DELAY_MS);
         }
     }
