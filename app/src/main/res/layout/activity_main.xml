@@ -98,7 +98,24 @@
             android:layout_marginBottom="16dp"
             android:elevation="4dp" />
 
-        <!-- 4. 题库筛选卡片 -->
+        <!-- 4. 状态显示 -->
+        <TextView
+            android:id="@+id/tvStatus"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textColor="@color/text_primary"
+            android:textSize="20sp"
+            android:layout_marginBottom="8dp" />
+
+        <TextView
+            android:id="@+id/tvRemaining"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:textColor="@color/highlight"
+            android:textSize="16sp"
+            android:layout_marginBottom="24dp" />
+
+        <!-- 5. 题库筛选卡片 -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -163,7 +180,7 @@
                 android:textColor="#FFFFFF" />
         </LinearLayout>
 
-        <!-- 5. 出题间隔时间卡片 -->
+        <!-- 6. 出题间隔时间卡片 -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
@@ -233,7 +250,7 @@
             </LinearLayout>
         </LinearLayout>
 
-        <!-- 6. 解锁题数卡片 -->
+        <!-- 7. 解锁题数卡片 -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
