@@ -1,9 +1,7 @@
 package com.steamaple.greenbirdkidslock;
 
 import android.app.AlertDialog;
-import android.app.Dialog;
 import android.content.Intent;
-import android.graphics.Color;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
@@ -11,11 +9,8 @@ import android.util.Log;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.WindowManager;
-import android.webkit.WebSettings;
-import android.webkit.WebView;
 import android.widget.Button;
 import android.widget.EditText;
-import android.widget.RelativeLayout;
 import android.widget.TextView;
 import android.widget.Toast;
 
@@ -199,7 +194,7 @@ public class LockScreenActivity extends AppCompatActivity {
         });
         
         // 防守第二关：密码界面的“返回”按钮
-                   findViewById(R.id.btnPinBack).setOnClickListener(v -> {
+        findViewById(R.id.btnPinBack).setOnClickListener(v -> {
             handler.removeCallbacks(pinWrongRunnable);
 
             // 核心新增：如果是从桌面点图标进来的家长验证模式，点返回直接退出！
@@ -259,61 +254,29 @@ public class LockScreenActivity extends AppCompatActivity {
         builder.setCancelable(false);
         AlertDialog dialog = builder.create();
 
+        // 🔴 终极方案：用最干净利落的 WebActivity 打开
         btnGetCode.setOnClickListener(v -> {
             dialog.dismiss();
             
-            Dialog webDialog = new Dialog(LockScreenActivity.this, android.R.style.Theme_Black_NoTitleBar_Fullscreen);
-            RelativeLayout layout = new RelativeLayout(LockScreenActivity.this);
-            layout.setBackgroundColor(Color.WHITE);
-            
-            WebView webView = new WebView(LockScreenActivity.this);
-            WebSettings settings = webView.getSettings();
-            settings.setJavaScriptEnabled(true);
-            settings.setDomStorageEnabled(true);
-            webView.loadUrl("https://biduncle.com/hehusuo/goumai.html");
-            
-            RelativeLayout.LayoutParams webParams = new RelativeLayout.LayoutParams(
-                    RelativeLayout.LayoutParams.MATCH_PARENT,
-                    RelativeLayout.LayoutParams.MATCH_PARENT);
-            layout.addView(webView, webParams);
-            
-            Button btnClose = new Button(LockScreenActivity.this);
-            btnClose.setText("X");
-            btnClose.setTextSize(18);
-            btnClose.setTextColor(Color.WHITE);
-            btnClose.setBackgroundColor(Color.parseColor("#CC0000"));
-            
-            // 防守第四关：点 X 关闭网页后，绝对不准漏底！直接退出锁屏！
-            btnClose.setOnClickListener(cv -> {
-                webDialog.dismiss();
-                finishAffinity(); 
-            });
-            
-            RelativeLayout.LayoutParams btnParams = new RelativeLayout.LayoutParams(100, 100);
-            btnParams.addRule(RelativeLayout.ALIGN_PARENT_TOP);
-            btnParams.addRule(RelativeLayout.ALIGN_PARENT_RIGHT);
-            btnParams.topMargin = 60;
-            btnParams.rightMargin = 40;
-            layout.addView(btnClose, btnParams);
-            
-            webDialog.setContentView(layout);
-            webDialog.show();
+            Intent intent = new Intent(LockScreenActivity.this, WebActivity.class);
+            intent.putExtra(WebActivity.EXTRA_URL, "https://biduncle.com/hehusuo/goumai.html");
+            startActivity(intent);
         });
 
         btnInputCode.setOnClickListener(v -> {
-            dialog.dismiss();     //  1. 先彻底关掉当前的提醒弹窗！
-            showVipInputDialog(); //  2. 然后再弹出输入激活码的框！
+            dialog.dismiss();     // 1. 先彻底关掉当前的提醒弹窗！
+            showVipInputDialog(); // 2. 然后再弹出输入激活码的框！
         });
 
         btnParentUnlock.setOnClickListener(v -> {
-            showPinPad();
             dialog.dismiss();
+            showPinPad();
         });
 
         dialog.show();
     }
 
-            private void showVipInputDialog() {
+    private void showVipInputDialog() {
         EditText input = new EditText(this);
         input.setHint("请输入激活码 (例如 VIP1-XXXX-XXXX)");
 
@@ -339,7 +302,7 @@ public class LockScreenActivity extends AppCompatActivity {
                 .show();
     }
 
-        private void verifyVipCode(String code) {
+    private void verifyVipCode(String code) {
         new Thread(() -> {
             try {
                 String url = "https://biduncle.com/wp-json/quizlock/v1/vip/verify";
@@ -760,21 +723,18 @@ public class LockScreenActivity extends AppCompatActivity {
     };
 
     // 防守第五关：物理返回键
-        @Override
+    @Override
     public void onBackPressed() {
-        // 1. 如果当前在“忘记密码”问答模式，点返回退回到 PIN 键盘
         if (layoutPin.getVisibility() == View.VISIBLE && recoveryMode) {
             exitRecoveryMode();
             return;
         }
 
-        // 2. 核心修复：如果是从桌面点进来的（家长验证模式），点返回直接退出，绝对不准露出答题界面！
         if (parentGate) {
             finish();
             return;
         }
 
-        // 3. 如果当前是 PIN 密码键盘，点返回退回答题界面
         if (layoutPin.getVisibility() == View.VISIBLE) {
             handler.removeCallbacks(pinWrongRunnable);
             if (recoveryMode) {
@@ -783,7 +743,6 @@ public class LockScreenActivity extends AppCompatActivity {
             }
             layoutPin.setVisibility(View.GONE);
             
-            // 防守：如果 VIP 过期，直接退出，不准显示 layoutMain！
             if (isVipBlocked) {
                 finishAffinity();
             } else {
@@ -818,7 +777,6 @@ public class LockScreenActivity extends AppCompatActivity {
         sShowing = true;
         LockService.setLockScreenVisible(true);
 
-        // 防守第六关：每次重新唤醒页面（比如关掉网页回来），强制检查一次
         if (isVipBlocked) {
             layoutMain.setVisibility(View.GONE);
             layoutPin.setVisibility(View.GONE);
