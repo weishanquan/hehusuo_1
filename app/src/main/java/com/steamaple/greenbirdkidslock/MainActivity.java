@@ -19,7 +19,9 @@ import android.view.Gravity;
 import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.EditText;
+import android.widget.GridLayout;
 import android.widget.LinearLayout;
+import android.widget.RadioGroup;
 import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -37,7 +39,9 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.net.URLEncoder;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 public class MainActivity extends AppCompatActivity {
 
@@ -48,9 +52,19 @@ public class MainActivity extends AppCompatActivity {
     private final Handler handler = new Handler(Looper.getMainLooper());
 
     private TextView tvStatus, tvRemaining, tvMode, tvInterval, tvUnlockCount, tvOverlayHint;
-    private TextView tvVipTitle, tvVipSubtitle, tvAdminHint;
+    private TextView tvVipTitle, tvVipSubtitle, tvAdminHint, tvFilterPreview;
     private Button btnEnableChild, btnEnableParent, btnAdminProtect;
     private Button btnBuyVip, btnInputVip;
+
+    private RadioGroup rgGrades;
+    private GridLayout gridSubjects;
+    private CheckBox cbLifeSafety;
+    private Spinner spinnerDifficulty, spinnerSemester;
+
+    private int currentGrade = 1;
+    private final String[] gradeStrings = {"", "一年级", "二年级", "三年级", "四年级", "五年级", "六年级", "初一", "初二", "初三"};
+    private final String[] diffs = {"简单", "中等", "困难", "不限"};
+    private final String[] sems = {"上学期", "下学期", "不限"};
 
     private boolean permissionPromptShown = false;
     private boolean batterySettingsAttempted = false;
@@ -130,13 +144,18 @@ public class MainActivity extends AppCompatActivity {
         btnAdminProtect = findViewById(R.id.btnAdminProtect);
         tvAdminHint = findViewById(R.id.tvAdminHint);
 
-        // 绑定 VIP 卡片 UI
         tvVipTitle = findViewById(R.id.tvVipTitle);
         tvVipSubtitle = findViewById(R.id.tvVipSubtitle);
         btnBuyVip = findViewById(R.id.btnBuyVip);
         btnInputVip = findViewById(R.id.btnInputVip);
 
-        // 按钮圆角
+        rgGrades = findViewById(R.id.rgGrades);
+        gridSubjects = findViewById(R.id.gridSubjects);
+        cbLifeSafety = findViewById(R.id.cbLifeSafety);
+        tvFilterPreview = findViewById(R.id.tvFilterPreview);
+        spinnerDifficulty = findViewById(R.id.spinnerDifficulty);
+        spinnerSemester = findViewById(R.id.spinnerSemester);
+
         GradientDrawable buyBg = new GradientDrawable();
         buyBg.setColor(getResources().getColor(R.color.btn_normal));
         buyBg.setCornerRadius(dp(16));
@@ -149,7 +168,6 @@ public class MainActivity extends AppCompatActivity {
         btnInputVip.setBackground(inputBg);
         btnInputVip.setTextColor(getResources().getColor(R.color.btn_focused_border));
 
-        // 判断 VIP 状态并更新卡片
         if (pref.isVipValid()) {
             long remainDays = (pref.getVipExpireTime() - System.currentTimeMillis()) / (1000 * 60 * 60 * 24);
             tvVipTitle.setText("VIP 会员生效中");
@@ -178,6 +196,115 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void setupListeners() {
+        spinnerDifficulty.setAdapter(new android.widget.ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, diffs));
+        spinnerSemester.setAdapter(new android.widget.ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, sems));
+
+        final Map<Integer, String[]> gradeSubjectsMap = new HashMap<>();
+        gradeSubjectsMap.put(1, new String[]{"语文", "数学", "英语"});
+        gradeSubjectsMap.put(2, new String[]{"语文", "数学", "英语"});
+        gradeSubjectsMap.put(3, new String[]{"语文", "数学", "英语", "科学"});
+        gradeSubjectsMap.put(4, new String[]{"语文", "数学", "英语", "科学"});
+        gradeSubjectsMap.put(5, new String[]{"语文", "数学", "英语", "科学"});
+        gradeSubjectsMap.put(6, new String[]{"语文", "数学", "英语", "科学"});
+        gradeSubjectsMap.put(7, new String[]{"语文", "数学", "英语", "历史", "地理", "生物", "道德与法治"});
+        gradeSubjectsMap.put(8, new String[]{"语文", "数学", "英语", "历史", "地理", "生物", "物理", "道德与法治"});
+        gradeSubjectsMap.put(9, new String[]{"语文", "数学", "英语", "历史", "物理", "化学", "道德与法治"});
+
+        Runnable updatePreview = () -> {
+            StringBuilder sb = new StringBuilder("当前选择：");
+            sb.append(gradeStrings[currentGrade]);
+
+            boolean hasSubject = false;
+            for (int i = 0; i < gridSubjects.getChildCount(); i++) {
+                CheckBox cb = (CheckBox) gridSubjects.getChildAt(i);
+                if (cb.isChecked()) {
+                    sb.append(" / ").append(cb.getText().toString());
+                    hasSubject = true;
+                }
+            }
+            if (!hasSubject) sb.append(" / 未选学科");
+
+            sb.append(" / ").append(sems[spinnerSemester.getSelectedItemPosition()]);
+            sb.append(" / ").append(diffs[spinnerDifficulty.getSelectedItemPosition()]);
+
+            if (cbLifeSafety.isChecked()) {
+                sb.append(" / 含生活安全");
+            }
+            tvFilterPreview.setText(sb.toString());
+        };
+
+        rgGrades.setOnCheckedChangeListener((group, checkedId) -> {
+            if (checkedId == R.id.rbG1) currentGrade = 1;
+            else if (checkedId == R.id.rbG2) currentGrade = 2;
+            else if (checkedId == R.id.rbG3) currentGrade = 3;
+            else if (checkedId == R.id.rbG4) currentGrade = 4;
+            else if (checkedId == R.id.rbG5) currentGrade = 5;
+            else if (checkedId == R.id.rbG6) currentGrade = 6;
+            else if (checkedId == R.id.rbG7) currentGrade = 7;
+            else if (checkedId == R.id.rbG8) currentGrade = 8;
+            else if (checkedId == R.id.rbG9) currentGrade = 9;
+
+            gridSubjects.removeAllViews();
+            String[] subjects = gradeSubjectsMap.get(currentGrade);
+            if (subjects != null) {
+                for (String subject : subjects) {
+                    CheckBox cb = new CheckBox(this);
+                    cb.setText(subject);
+                    cb.setTextColor(android.graphics.Color.parseColor("#333333"));
+                    GridLayout.LayoutParams params = new GridLayout.LayoutParams();
+                    params.columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f);
+                    params.setMargins(0, 0, 0, 16);
+                    cb.setLayoutParams(params);
+                    cb.setOnCheckedChangeListener((buttonView, isChecked) -> updatePreview.run());
+                    gridSubjects.addView(cb);
+                }
+            }
+            if (gridSubjects.getChildCount() > 0) {
+                ((CheckBox) gridSubjects.getChildAt(0)).setChecked(true);
+            }
+            updatePreview.run();
+        });
+
+        cbLifeSafety.setOnCheckedChangeListener((buttonView, isChecked) -> updatePreview.run());
+        spinnerSemester.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
+            @Override public void onItemSelected(android.widget.AdapterView<?> parent, android.view.View view, int position, long id) { updatePreview.run(); }
+            @Override public void onNothingSelected(android.widget.AdapterView<?> parent) {}
+        });
+        spinnerDifficulty.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
+            @Override public void onItemSelected(android.widget.AdapterView<?> parent, android.view.View view, int position, long id) { updatePreview.run(); }
+            @Override public void onNothingSelected(android.widget.AdapterView<?> parent) {}
+        });
+
+        rgGrades.check(R.id.rbG1);
+
+        findViewById(R.id.btnSyncBank).setOnClickListener(v -> {
+            List<String> selectedGrades = new ArrayList<>();
+            selectedGrades.add(gradeStrings[currentGrade]);
+
+            List<String> selectedSubjects = new ArrayList<>();
+            for (int i = 0; i < gridSubjects.getChildCount(); i++) {
+                CheckBox cb = (CheckBox) gridSubjects.getChildAt(i);
+                if (cb.isChecked()) {
+                    selectedSubjects.add(cb.getText().toString());
+                }
+            }
+            if (cbLifeSafety.isChecked()) {
+                selectedSubjects.add("生活安全");
+            }
+
+            String selectedDiff = "easy";
+            if (spinnerDifficulty.getSelectedItemPosition() == 0) selectedDiff = "easy";
+            else if (spinnerDifficulty.getSelectedItemPosition() == 1) selectedDiff = "medium";
+            else if (spinnerDifficulty.getSelectedItemPosition() == 2) selectedDiff = "hard";
+
+            if (selectedSubjects.isEmpty()) {
+                toast("请至少选择一个学科或生活安全");
+                return;
+            }
+
+            syncBankFromCloud(selectedGrades, selectedDiff, selectedSubjects);
+        });
+
         int[] intButtons = {R.id.btnInt10s, R.id.btnInt10, R.id.btnInt15, R.id.btnInt30,
                 R.id.btnInt45, R.id.btnInt60, R.id.btnInt90, R.id.btnInt120};
         int[] intValues = {PrefManager.TEST_INTERVAL_SECONDS,
@@ -187,8 +314,7 @@ public class MainActivity extends AppCompatActivity {
             findViewById(intButtons[i]).setOnClickListener(v -> {
                 pref.setIntervalSeconds(seconds);
                 updateStatus();
-                toast("出题间隔设为 " + formatInterval(seconds)
-                        + (seconds < 60 ? "（测试用）" : ""));
+                toast("出题间隔设为 " + formatInterval(seconds) + (seconds < 60 ? "（测试用）" : ""));
             });
         }
 
@@ -203,16 +329,6 @@ public class MainActivity extends AppCompatActivity {
             });
         }
 
-        // 初始化下拉框
-        Spinner spinnerDifficulty = findViewById(R.id.spinnerDifficulty);
-        String[] diffs = {"简单", "中等", "困难", "不限"};
-        spinnerDifficulty.setAdapter(new android.widget.ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, diffs));
-        
-        Spinner spinnerSemester = findViewById(R.id.spinnerSemester);
-        String[] sems = {"上册", "下册", "不限"};
-        spinnerSemester.setAdapter(new android.widget.ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, sems));
-
-        // 自定义时间
         EditText etCustomInterval = findViewById(R.id.etCustomInterval);
         Button btnApplyCustomInterval = findViewById(R.id.btnApplyCustomInterval);
         btnApplyCustomInterval.setOnClickListener(v -> {
@@ -233,39 +349,6 @@ public class MainActivity extends AppCompatActivity {
             }
         });
 
-        // 同步题库
-        findViewById(R.id.btnSyncBank).setOnClickListener(v -> {
-            List<String> selectedGrades = new ArrayList<>();
-            if (((CheckBox)findViewById(R.id.cbG1)).isChecked()) selectedGrades.add("小学一年级");
-            if (((CheckBox)findViewById(R.id.cbG2)).isChecked()) selectedGrades.add("小学二年级");
-            if (((CheckBox)findViewById(R.id.cbG3)).isChecked()) selectedGrades.add("小学三年级");
-            if (((CheckBox)findViewById(R.id.cbG4)).isChecked()) selectedGrades.add("小学四年级");
-            if (((CheckBox)findViewById(R.id.cbG5)).isChecked()) selectedGrades.add("小学五年级");
-            if (((CheckBox)findViewById(R.id.cbG6)).isChecked()) selectedGrades.add("小学六年级");
-            if (((CheckBox)findViewById(R.id.cbG7)).isChecked()) selectedGrades.add("初一");
-            if (((CheckBox)findViewById(R.id.cbG8)).isChecked()) selectedGrades.add("初二");
-            if (((CheckBox)findViewById(R.id.cbG9)).isChecked()) selectedGrades.add("初三");
-
-            List<String> selectedSubjects = new ArrayList<>();
-            if (((CheckBox)findViewById(R.id.cbChinese)).isChecked()) selectedSubjects.add("语文");
-            if (((CheckBox)findViewById(R.id.cbMath)).isChecked()) selectedSubjects.add("数学");
-            if (((CheckBox)findViewById(R.id.cbEnglish)).isChecked()) selectedSubjects.add("英语");
-            if (((CheckBox)findViewById(R.id.cbLife)).isChecked()) selectedSubjects.add("家长趣味");
-
-            String selectedDiff = diffs[spinnerDifficulty.getSelectedItemPosition()];
-            if (selectedDiff.equals("简单")) selectedDiff = "easy";
-            else if (selectedDiff.equals("中等")) selectedDiff = "medium";
-            else if (selectedDiff.equals("困难")) selectedDiff = "hard";
-            else selectedDiff = "easy,medium,hard";
-
-            if (selectedGrades.isEmpty() || selectedSubjects.isEmpty()) {
-                toast("请至少选择一个年级和一个学科");
-                return;
-            }
-
-            syncBankFromCloud(selectedGrades, selectedDiff, selectedSubjects);
-        });
-
         findViewById(R.id.btnSetPin).setOnClickListener(v -> showPinDialog());
         findViewById(R.id.btnSetSecurity).setOnClickListener(v -> showSecurityQuestionsDialog());
         btnEnableChild.setOnClickListener(v -> enterChildModeAndLock());
@@ -282,7 +365,7 @@ public class MainActivity extends AppCompatActivity {
                 conn.setRequestMethod("POST");
                 conn.setDoOutput(true);
                 conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
-                
+
                 JSONObject postData = new JSONObject();
                 postData.put("grades", new JSONArray(grades));
                 postData.put("difficulties", new JSONArray(diffs.split(",")));
@@ -303,14 +386,12 @@ public class MainActivity extends AppCompatActivity {
                     }
                     reader.close();
 
-                    // 保存到本地文件
                     try (java.io.FileOutputStream fos = openFileOutput("questions_cache.json", MODE_PRIVATE)) {
                         fos.write(response.toString().getBytes());
                     }
 
                     runOnUiThread(() -> {
-                        // 重新加载本地题库
-                        bank = QuestionBank.loadFromAssets(this); 
+                        bank = QuestionBank.loadFromAssets(this);
                         toast("题库同步成功！锁屏将使用最新题库。");
                     });
                 } else {
@@ -380,7 +461,7 @@ public class MainActivity extends AppCompatActivity {
                     runOnUiThread(() -> {
                         pref.setVipExpireTime(finalValidDays);
                         toast("激活成功！有效期已增加 " + finalValidDays + " 天");
-                        recreate(); 
+                        recreate();
                     });
                 } else {
                     runOnUiThread(() -> toast("激活失败，激活码无效或已被使用"));
@@ -900,7 +981,6 @@ public class MainActivity extends AppCompatActivity {
                     || Settings.canDrawOverlays(this);
             boolean canBattery = isIgnoringBatteryOptimizations();
 
-            // 统一左对齐展示
             tvOverlayHint.setGravity(Gravity.START);
 
             if (canOverlay && canBattery) {
