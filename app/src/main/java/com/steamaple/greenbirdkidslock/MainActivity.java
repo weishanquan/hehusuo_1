@@ -21,6 +21,7 @@ import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.GridLayout;
 import android.widget.LinearLayout;
+import android.widget.RadioButton;
 import android.widget.RadioGroup;
 import android.widget.Spinner;
 import android.widget.TextView;
@@ -56,7 +57,6 @@ public class MainActivity extends AppCompatActivity {
     private Button btnEnableChild, btnEnableParent, btnAdminProtect;
     private Button btnBuyVip, btnInputVip;
 
-    private RadioGroup rgGrades;
     private GridLayout gridSubjects;
     private CheckBox cbLifeSafety;
     private Spinner spinnerDifficulty, spinnerSemester;
@@ -136,7 +136,7 @@ public class MainActivity extends AppCompatActivity {
             if (isFinishing()) return;
             showPermissionGuideDialog(true, true);
         });
-        
+
         tvInterval = findViewById(R.id.tvInterval);
         tvUnlockCount = findViewById(R.id.tvUnlockCount);
         btnEnableChild = findViewById(R.id.btnEnableChild);
@@ -149,7 +149,6 @@ public class MainActivity extends AppCompatActivity {
         btnBuyVip = findViewById(R.id.btnBuyVip);
         btnInputVip = findViewById(R.id.btnInputVip);
 
-        rgGrades = findViewById(R.id.rgGrades);
         gridSubjects = findViewById(R.id.gridSubjects);
         cbLifeSafety = findViewById(R.id.cbLifeSafety);
         tvFilterPreview = findViewById(R.id.tvFilterPreview);
@@ -233,7 +232,15 @@ public class MainActivity extends AppCompatActivity {
             tvFilterPreview.setText(sb.toString());
         };
 
-        rgGrades.setOnCheckedChangeListener((group, checkedId) -> {
+        RadioGroup.OnCheckedChangeListener gradeListener = (group, checkedId) -> {
+            RadioGroup row1 = findViewById(R.id.rgRow1);
+            RadioGroup row2 = findViewById(R.id.rgRow2);
+            RadioGroup row3 = findViewById(R.id.rgRow3);
+
+            if (group == row1) { row2.clearCheck(); row3.clearCheck(); }
+            else if (group == row2) { row1.clearCheck(); row3.clearCheck(); }
+            else if (group == row3) { row1.clearCheck(); row2.clearCheck(); }
+
             if (checkedId == R.id.rbG1) currentGrade = 1;
             else if (checkedId == R.id.rbG2) currentGrade = 2;
             else if (checkedId == R.id.rbG3) currentGrade = 3;
@@ -263,7 +270,11 @@ public class MainActivity extends AppCompatActivity {
                 ((CheckBox) gridSubjects.getChildAt(0)).setChecked(true);
             }
             updatePreview.run();
-        });
+        };
+
+        ((RadioGroup) findViewById(R.id.rgRow1)).setOnCheckedChangeListener(gradeListener);
+        ((RadioGroup) findViewById(R.id.rgRow2)).setOnCheckedChangeListener(gradeListener);
+        ((RadioGroup) findViewById(R.id.rgRow3)).setOnCheckedChangeListener(gradeListener);
 
         cbLifeSafety.setOnCheckedChangeListener((buttonView, isChecked) -> updatePreview.run());
         spinnerSemester.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
@@ -275,7 +286,7 @@ public class MainActivity extends AppCompatActivity {
             @Override public void onNothingSelected(android.widget.AdapterView<?> parent) {}
         });
 
-        rgGrades.check(R.id.rbG1);
+        ((RadioButton) findViewById(R.id.rbG1)).setChecked(true);
 
         findViewById(R.id.btnSyncBank).setOnClickListener(v -> {
             List<String> selectedGrades = new ArrayList<>();
