@@ -26,12 +26,9 @@ import android.widget.RadioGroup;
 import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
-
 import androidx.appcompat.app.AppCompatActivity;
-
 import org.json.JSONArray;
 import org.json.JSONObject;
-
 import java.io.BufferedReader;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -45,27 +42,21 @@ import java.util.List;
 import java.util.Map;
 
 public class MainActivity extends AppCompatActivity {
-
     private static final String TAG = "MainActivity";
-
     private PrefManager pref;
     private QuestionBank bank;
     private final Handler handler = new Handler(Looper.getMainLooper());
-
     private TextView tvStatus, tvRemaining, tvMode, tvInterval, tvUnlockCount, tvOverlayHint;
     private TextView tvVipTitle, tvVipSubtitle, tvAdminHint, tvFilterPreview;
     private Button btnEnableChild, btnEnableParent, btnAdminProtect;
     private Button btnBuyVip, btnInputVip;
-
     private GridLayout gridSubjects;
     private CheckBox cbLifeSafety;
     private Spinner spinnerDifficulty, spinnerSemester;
-
     private int currentGrade = 1;
     private final String[] gradeStrings = {"", "一年级", "二年级", "三年级", "四年级", "五年级", "六年级", "初一", "初二", "初三"};
     private final String[] diffs = {"简单", "中等", "困难", "不限"};
     private final String[] sems = {"上学期", "下学期", "不限"};
-
     private boolean permissionPromptShown = false;
     private boolean batterySettingsAttempted = false;
     private boolean ownerUninstallBlocked = false;
@@ -82,7 +73,14 @@ public class MainActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         pref = new PrefManager(this);
-        bank = QuestionBank.loadFromAssets(this);
+
+        // 捕获题库加载异常，防止assets缺失闪退
+        try {
+            bank = QuestionBank.loadFromAssets(this);
+        } catch (Exception e) {
+            Log.e(TAG, "加载题库异常", e);
+            bank = null;
+        }
 
         if (pref.isLocked()) {
             Intent lockIntent = new Intent(this, LockScreenActivity.class);
@@ -91,7 +89,6 @@ public class MainActivity extends AppCompatActivity {
             finish();
             return;
         }
-
         if (pref.isChildMode()) {
             Intent gate = new Intent(this, LockScreenActivity.class);
             gate.putExtra(LockScreenActivity.EXTRA_PARENT_GATE, true);
@@ -131,41 +128,27 @@ public class MainActivity extends AppCompatActivity {
         tvRemaining = findViewById(R.id.tvRemaining);
         tvMode = findViewById(R.id.tvMode);
         tvOverlayHint = findViewById(R.id.tvOverlayHint);
-
         tvOverlayHint.setOnClickListener(v -> {
             if (isFinishing()) return;
             showPermissionGuideDialog(true, true);
         });
-
         tvInterval = findViewById(R.id.tvInterval);
         tvUnlockCount = findViewById(R.id.tvUnlockCount);
         btnEnableChild = findViewById(R.id.btnEnableChild);
         btnEnableParent = findViewById(R.id.btnEnableParent);
         btnAdminProtect = findViewById(R.id.btnAdminProtect);
         tvAdminHint = findViewById(R.id.tvAdminHint);
-
         tvVipTitle = findViewById(R.id.tvVipTitle);
         tvVipSubtitle = findViewById(R.id.tvVipSubtitle);
         btnBuyVip = findViewById(R.id.btnBuyVip);
         btnInputVip = findViewById(R.id.btnInputVip);
-
         gridSubjects = findViewById(R.id.gridSubjects);
         cbLifeSafety = findViewById(R.id.cbLifeSafety);
         tvFilterPreview = findViewById(R.id.tvFilterPreview);
         spinnerDifficulty = findViewById(R.id.spinnerDifficulty);
         spinnerSemester = findViewById(R.id.spinnerSemester);
 
-        GradientDrawable buyBg = new GradientDrawable();
-        buyBg.setColor(getResources().getColor(R.color.btn_normal));
-        buyBg.setCornerRadius(dp(16));
-        btnBuyVip.setBackground(buyBg);
-        btnBuyVip.setTextColor(getResources().getColor(R.color.btn_text));
-
-        GradientDrawable inputBg = new GradientDrawable();
-        inputBg.setColor(getResources().getColor(R.color.btn_focused));
-        inputBg.setCornerRadius(dp(20));
-        btnInputVip.setBackground(inputBg);
-        btnInputVip.setTextColor(getResources().getColor(R.color.btn_focused_border));
+        // ========= 已删除：原先动态GradientDrawable覆盖按钮背景的崩溃代码 =========
 
         if (pref.isVipValid()) {
             long remainDays = (pref.getVipExpireTime() - System.currentTimeMillis()) / (1000 * 60 * 60 * 24);
@@ -190,7 +173,6 @@ public class MainActivity extends AppCompatActivity {
             intent.putExtra(WebActivity.EXTRA_URL, "https://biduncle.com/hehusuo/goumai.html");
             startActivity(intent);
         });
-
         btnInputVip.setOnClickListener(v -> showVipInputDialog());
     }
 
@@ -212,7 +194,6 @@ public class MainActivity extends AppCompatActivity {
         Runnable updatePreview = () -> {
             StringBuilder sb = new StringBuilder("当前选择：");
             sb.append(gradeStrings[currentGrade]);
-
             boolean hasSubject = false;
             for (int i = 0; i < gridSubjects.getChildCount(); i++) {
                 CheckBox cb = (CheckBox) gridSubjects.getChildAt(i);
@@ -222,10 +203,8 @@ public class MainActivity extends AppCompatActivity {
                 }
             }
             if (!hasSubject) sb.append(" / 未选学科");
-
             sb.append(" / ").append(sems[spinnerSemester.getSelectedItemPosition()]);
             sb.append(" / ").append(diffs[spinnerDifficulty.getSelectedItemPosition()]);
-
             if (cbLifeSafety.isChecked()) {
                 sb.append(" / 含生活安全");
             }
@@ -236,7 +215,6 @@ public class MainActivity extends AppCompatActivity {
             RadioGroup row1 = findViewById(R.id.rgRow1);
             RadioGroup row2 = findViewById(R.id.rgRow2);
             RadioGroup row3 = findViewById(R.id.rgRow3);
-
             if (group == row1) { row2.clearCheck(); row3.clearCheck(); }
             else if (group == row2) { row1.clearCheck(); row3.clearCheck(); }
             else if (group == row3) { row1.clearCheck(); row2.clearCheck(); }
@@ -291,7 +269,6 @@ public class MainActivity extends AppCompatActivity {
         findViewById(R.id.btnSyncBank).setOnClickListener(v -> {
             List<String> selectedGrades = new ArrayList<>();
             selectedGrades.add(gradeStrings[currentGrade]);
-
             List<String> selectedSubjects = new ArrayList<>();
             for (int i = 0; i < gridSubjects.getChildCount(); i++) {
                 CheckBox cb = (CheckBox) gridSubjects.getChildAt(i);
@@ -302,17 +279,14 @@ public class MainActivity extends AppCompatActivity {
             if (cbLifeSafety.isChecked()) {
                 selectedSubjects.add("生活安全");
             }
-
             String selectedDiff = "easy";
             if (spinnerDifficulty.getSelectedItemPosition() == 0) selectedDiff = "easy";
             else if (spinnerDifficulty.getSelectedItemPosition() == 1) selectedDiff = "medium";
             else if (spinnerDifficulty.getSelectedItemPosition() == 2) selectedDiff = "hard";
-
             if (selectedSubjects.isEmpty()) {
                 toast("请至少选择一个学科或生活安全");
                 return;
             }
-
             syncBankFromCloud(selectedGrades, selectedDiff, selectedSubjects);
         });
 
@@ -376,16 +350,13 @@ public class MainActivity extends AppCompatActivity {
                 conn.setRequestMethod("POST");
                 conn.setDoOutput(true);
                 conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
-
                 JSONObject postData = new JSONObject();
                 postData.put("grades", new JSONArray(grades));
                 postData.put("difficulties", new JSONArray(diffs.split(",")));
                 postData.put("subjects", new JSONArray(subjects));
-
                 try (OutputStream os = conn.getOutputStream()) {
                     os.write(postData.toString().getBytes("UTF-8"));
                 }
-
                 int responseCode = conn.getResponseCode();
                 if (responseCode == 200) {
                     InputStream is = conn.getInputStream();
@@ -396,13 +367,15 @@ public class MainActivity extends AppCompatActivity {
                         response.append(line);
                     }
                     reader.close();
-
                     try (java.io.FileOutputStream fos = openFileOutput("questions_cache.json", MODE_PRIVATE)) {
                         fos.write(response.toString().getBytes());
                     }
-
                     runOnUiThread(() -> {
-                        bank = QuestionBank.loadFromAssets(this);
+                        try {
+                            bank = QuestionBank.loadFromAssets(this);
+                        }catch (Exception e){
+                            Log.e(TAG,"刷新题库失败",e);
+                        }
                         toast("题库同步成功！锁屏将使用最新题库。");
                     });
                 } else {
@@ -418,7 +391,6 @@ public class MainActivity extends AppCompatActivity {
     private void showVipInputDialog() {
         EditText input = new EditText(this);
         input.setHint("请输入激活码 (例如 VIPX-XXXX-XXXX)");
-
         new AlertDialog.Builder(this)
                 .setTitle("激活 VIP")
                 .setView(input)
@@ -446,7 +418,6 @@ public class MainActivity extends AppCompatActivity {
                 try (OutputStream os = conn.getOutputStream()) {
                     os.write(postData.getBytes("UTF-8"));
                 }
-
                 int responseCode = conn.getResponseCode();
                 if (responseCode == 200) {
                     InputStream is = conn.getInputStream();
@@ -457,7 +428,6 @@ public class MainActivity extends AppCompatActivity {
                         response.append(line);
                     }
                     reader.close();
-
                     int validDays = 30;
                     try {
                         JSONObject jsonObject = new JSONObject(response.toString());
@@ -467,7 +437,6 @@ public class MainActivity extends AppCompatActivity {
                     } catch (Exception e) {
                         Log.e("VIP", "解析天数失败", e);
                     }
-
                     final int finalValidDays = validDays;
                     runOnUiThread(() -> {
                         pref.setVipExpireTime(finalValidDays);
@@ -535,7 +504,6 @@ public class MainActivity extends AppCompatActivity {
         boolean autoStartGuideSeen = getSharedPreferences("kids_lock_ui", MODE_PRIVATE)
                 .getBoolean("autostart_guide_seen", false);
         if (!needOverlay && !needBattery && autoStartGuideSeen) return;
-
         permissionPromptShown = true;
         getSharedPreferences("kids_lock_ui", MODE_PRIVATE)
                 .edit().putBoolean("autostart_guide_seen", true).apply();
@@ -544,20 +512,17 @@ public class MainActivity extends AppCompatActivity {
 
     private void showPermissionGuideDialog(boolean needOverlay, boolean needBattery) {
         final AlertDialog[] holder = new AlertDialog[1];
-
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setGravity(Gravity.CENTER_HORIZONTAL);
         box.setPadding(dp(28), dp(20), dp(28), dp(20));
         box.setMinimumWidth(dp(520));
-
         TextView title = new TextView(this);
         title.setText("开机自动锁屏还需要以下设置");
         title.setTextColor(getResources().getColor(R.color.accent));
         title.setTextSize(22);
         title.setGravity(Gravity.CENTER);
         box.addView(title);
-
         TextView desc = new TextView(this);
         desc.setText("建议全部开启，否则关机重启或到点后可能无法自动弹题：");
         desc.setTextColor(getResources().getColor(R.color.text_secondary));
@@ -567,7 +532,6 @@ public class MainActivity extends AppCompatActivity {
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         descLp.setMargins(0, dp(8), 0, dp(12));
         box.addView(desc, descLp);
-
         if (needOverlay) {
             box.addView(guideButton("① 开启「悬浮窗」权限", v -> openOverlaySettings()));
         }
@@ -575,7 +539,6 @@ public class MainActivity extends AppCompatActivity {
             box.addView(guideButton("② 加入电池省电白名单", v -> requestIgnoreBatteryOptimizations()));
         }
         box.addView(guideButton("③ 允许「开机自启动」", v -> openAutoStartSettings()));
-
         Button close = guideButton("确定", v -> {
             if (holder[0] != null) holder[0].dismiss();
         });
@@ -583,7 +546,6 @@ public class MainActivity extends AppCompatActivity {
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(56));
         closeLp.setMargins(dp(4), dp(12), dp(4), dp(4));
         box.addView(close, closeLp);
-
         AlertDialog dialog = new AlertDialog.Builder(this).setView(box).create();
         holder[0] = dialog;
         dialog.show();
@@ -699,7 +661,6 @@ public class MainActivity extends AppCompatActivity {
             toast("当前系统不支持设备管理器");
             return;
         }
-
         if (dpm.isAdminActive(admin)) {
             new AlertDialog.Builder(this)
                     .setTitle("关闭防卸载保护？")
@@ -718,7 +679,6 @@ public class MainActivity extends AppCompatActivity {
                     .show();
             return;
         }
-
         Intent intent = new Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN);
         intent.putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, admin);
         intent.putExtra(DevicePolicyManager.EXTRA_ADD_EXPLANATION,
@@ -733,20 +693,17 @@ public class MainActivity extends AppCompatActivity {
     private void showPinDialog() {
         final StringBuilder pin = new StringBuilder();
         final AlertDialog[] holder = new AlertDialog[1];
-
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setGravity(Gravity.CENTER_HORIZONTAL);
         box.setPadding(dp(32), dp(20), dp(32), dp(20));
         box.setMinimumWidth(dp(380));
-
         TextView title = new TextView(this);
         title.setText("设置家长PIN码（4位数字）");
         title.setTextColor(getResources().getColor(R.color.accent));
         title.setTextSize(24);
         title.setGravity(Gravity.CENTER);
         box.addView(title);
-
         final TextView display = new TextView(this);
         display.setText("○  ○  ○  ○");
         display.setTextColor(getResources().getColor(R.color.text_primary));
@@ -757,7 +714,6 @@ public class MainActivity extends AppCompatActivity {
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         displayLp.setMargins(0, dp(16), 0, dp(16));
         box.addView(display, displayLp);
-
         final Button save = pinPadButton("保存");
         save.setEnabled(false);
         save.setAlpha(0.5f);
@@ -767,7 +723,6 @@ public class MainActivity extends AppCompatActivity {
             toast("PIN码已设置");
             if (holder[0] != null) holder[0].dismiss();
         });
-
         for (int row = 0; row < 3; row++) {
             LinearLayout line = new LinearLayout(this);
             line.setOrientation(LinearLayout.HORIZONTAL);
@@ -780,11 +735,9 @@ public class MainActivity extends AppCompatActivity {
             }
             box.addView(line);
         }
-
         LinearLayout lastRow = new LinearLayout(this);
         lastRow.setOrientation(LinearLayout.HORIZONTAL);
         lastRow.setGravity(Gravity.CENTER);
-
         Button clear = pinPadButton("清除");
         clear.setOnClickListener(v -> {
             pin.setLength(0);
@@ -793,23 +746,19 @@ public class MainActivity extends AppCompatActivity {
             save.setAlpha(0.5f);
         });
         lastRow.addView(clear);
-
         Button zero = pinPadButton("0");
         zero.setOnClickListener(v -> appendPinDigit(pin, 0, display, save));
         lastRow.addView(zero);
-
         Button cancel = pinPadButton("取消");
         cancel.setOnClickListener(v -> {
             if (holder[0] != null) holder[0].dismiss();
         });
         lastRow.addView(cancel);
         box.addView(lastRow);
-
         LinearLayout.LayoutParams saveLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(56));
         saveLp.setMargins(dp(4), dp(12), dp(4), dp(4));
         box.addView(save, saveLp);
-
         AlertDialog dialog = new AlertDialog.Builder(this)
                 .setView(box)
                 .create();
@@ -867,20 +816,17 @@ public class MainActivity extends AppCompatActivity {
     private void showYearEntryDialog(String titleText, String actionText, YearCallback callback) {
         final StringBuilder year = new StringBuilder();
         final AlertDialog[] holder = new AlertDialog[1];
-
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setGravity(Gravity.CENTER_HORIZONTAL);
         box.setPadding(dp(32), dp(20), dp(32), dp(20));
         box.setMinimumWidth(dp(380));
-
         TextView title = new TextView(this);
         title.setText(titleText);
         title.setTextColor(getResources().getColor(R.color.accent));
         title.setTextSize(22);
         title.setGravity(Gravity.CENTER);
         box.addView(title);
-
         TextView hint = new TextView(this);
         hint.setText("请输入 4 位出生年份，例如 1975");
         hint.setTextColor(getResources().getColor(R.color.text_secondary));
@@ -890,7 +836,6 @@ public class MainActivity extends AppCompatActivity {
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         hintLp.setMargins(0, dp(8), 0, dp(8));
         box.addView(hint, hintLp);
-
         final TextView display = new TextView(this);
         display.setTextColor(getResources().getColor(R.color.text_primary));
         display.setTextSize(28);
@@ -901,7 +846,6 @@ public class MainActivity extends AppCompatActivity {
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         displayLp.setMargins(0, dp(8), 0, dp(12));
         box.addView(display, displayLp);
-
         final Button action = pinPadButton(actionText);
         action.setEnabled(false);
         action.setAlpha(0.5f);
@@ -919,7 +863,6 @@ public class MainActivity extends AppCompatActivity {
             if (holder[0] != null) holder[0].dismiss();
             callback.onYearEntered(value);
         });
-
         for (int row = 0; row < 3; row++) {
             LinearLayout line = new LinearLayout(this);
             line.setOrientation(LinearLayout.HORIZONTAL);
@@ -932,11 +875,9 @@ public class MainActivity extends AppCompatActivity {
             }
             box.addView(line);
         }
-
         LinearLayout lastRow = new LinearLayout(this);
         lastRow.setOrientation(LinearLayout.HORIZONTAL);
         lastRow.setGravity(Gravity.CENTER);
-
         Button clear = pinPadButton("清除");
         clear.setOnClickListener(v -> {
             year.setLength(0);
@@ -945,23 +886,19 @@ public class MainActivity extends AppCompatActivity {
             action.setAlpha(0.5f);
         });
         lastRow.addView(clear);
-
         Button zero = pinPadButton("0");
         zero.setOnClickListener(v -> appendPinDigit(year, 0, display, action));
         lastRow.addView(zero);
-
         Button cancel = pinPadButton("取消");
         cancel.setOnClickListener(v -> {
             if (holder[0] != null) holder[0].dismiss();
         });
         lastRow.addView(cancel);
         box.addView(lastRow);
-
         LinearLayout.LayoutParams actionLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(56));
         actionLp.setMargins(dp(4), dp(12), dp(4), dp(4));
         box.addView(action, actionLp);
-
         AlertDialog dialog = new AlertDialog.Builder(this)
                 .setView(box)
                 .create();
@@ -986,14 +923,11 @@ public class MainActivity extends AppCompatActivity {
     private void updateStatus() {
         boolean child = pref.isChildMode();
         tvMode.setText("当前模式：" + (child ? "孩子模式（答题解锁）" : "家长模式（不弹题）"));
-
         if (tvOverlayHint != null) {
             boolean canOverlay = Build.VERSION.SDK_INT < Build.VERSION_CODES.M
                     || Settings.canDrawOverlays(this);
             boolean canBattery = isIgnoringBatteryOptimizations();
-
             tvOverlayHint.setGravity(Gravity.START);
-
             if (canOverlay && canBattery) {
                 tvOverlayHint.setText("✅ 悬浮窗权限：已开启\n✅ 电池白名单：已开启");
                 tvOverlayHint.setTextColor(getResources().getColor(R.color.correct_green));
@@ -1013,10 +947,8 @@ public class MainActivity extends AppCompatActivity {
                 tvOverlayHint.setTextColor(getResources().getColor(R.color.wrong_red));
             }
         }
-
         tvInterval.setText("出题间隔（自由观看）：" + formatInterval(pref.getIntervalSeconds()));
         tvUnlockCount.setText("解锁题数：" + pref.getUnlockCount() + " 道连续答对");
-
         if (pref.isLocked()) {
             tvStatus.setText("当前状态：已锁屏");
             tvStatus.setTextColor(getResources().getColor(R.color.wrong_red));
@@ -1037,7 +969,6 @@ public class MainActivity extends AppCompatActivity {
             tvStatus.setTextColor(getResources().getColor(R.color.text_secondary));
             tvRemaining.setText("");
         }
-
         if (btnAdminProtect != null && tvAdminHint != null) {
             boolean adminActive = isAdminActive();
             btnAdminProtect.setText(adminActive
@@ -1048,7 +979,6 @@ public class MainActivity extends AppCompatActivity {
                     : "防卸载保护：未开启（孩子可以直接卸载本应用）");
             tvAdminHint.setTextColor(getResources().getColor(
                     adminActive ? R.color.correct_green : R.color.wrong_red));
-
             DevicePolicyManager dpm = (DevicePolicyManager) getSystemService(Context.DEVICE_POLICY_SERVICE);
             try {
                 if (!adminActive) {
