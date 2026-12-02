@@ -5,7 +5,6 @@ import android.app.admin.DevicePolicyManager;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
-import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -46,6 +45,10 @@ public class MainActivity extends AppCompatActivity {
     private PrefManager pref;
     private QuestionBank bank;
     private final Handler handler = new Handler(Looper.getMainLooper());
+
+    // 新增：闸门标志，防止视图未初始化就执行定时更新导致空指针
+    private boolean launchedGate = false;
+
     private TextView tvStatus, tvRemaining, tvMode, tvInterval, tvUnlockCount, tvOverlayHint;
     private TextView tvVipTitle, tvVipSubtitle, tvAdminHint, tvFilterPreview;
     private Button btnEnableChild, btnEnableParent, btnAdminProtect;
@@ -103,12 +106,18 @@ public class MainActivity extends AppCompatActivity {
         setupListeners();
         updateStatus();
         promptPermissionsIfNeeded();
+
+        // 全部视图初始化完毕，放行handler定时刷新
+        launchedGate = true;
     }
 
     @Override
     protected void onResume() {
         super.onResume();
-        handler.post(updateRunnable);
+        // 闸门打开才启动轮询，避免控件还没初始化就回调
+        if (launchedGate) {
+            handler.post(updateRunnable);
+        }
         if (batterySettingsAttempted) {
             batterySettingsAttempted = false;
             if (!isIgnoringBatteryOptimizations()) {
@@ -148,7 +157,7 @@ public class MainActivity extends AppCompatActivity {
         spinnerDifficulty = findViewById(R.id.spinnerDifficulty);
         spinnerSemester = findViewById(R.id.spinnerSemester);
 
-        // ========= 已删除：原先动态GradientDrawable覆盖按钮背景的崩溃代码 =========
+        // 已删除原先动态GradientDrawable覆盖按钮背景的崩溃代码
 
         if (pref.isVipValid()) {
             long remainDays = (pref.getVipExpireTime() - System.currentTimeMillis()) / (1000 * 60 * 60 * 24);
@@ -844,7 +853,7 @@ public class MainActivity extends AppCompatActivity {
         updatePinDots(display, 0);
         LinearLayout.LayoutParams displayLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        displayLp.setMargins(0, dp(8), 0, dp(12));
+        displayLp.setMargins(0, dp(8), dp(12));
         box.addView(display, displayLp);
         final Button action = pinPadButton(actionText);
         action.setEnabled(false);
@@ -906,46 +915,37 @@ public class MainActivity extends AppCompatActivity {
         dialog.show();
     }
 
-    private int dp(int v) {
-        return (int) (v * getResources().getDisplayMetrics().density);
-    }
-
-    private void startLockService() {
-        Intent serviceIntent = new Intent(this, LockService.class);
-        serviceIntent.putExtra("action", "start_timer");
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            startForegroundService(serviceIntent);
-        } else {
-            startService(serviceIntent);
-        }
-    }
-
+    // updateStatus：增加全部控件判空兜底，规避handler时序导致空指针闪退
     private void updateStatus() {
+        if (tvMode == null || tvStatus == null || tvRemaining == null
+                || tvOverlayHint == null || tvInterval == null
+                || tvUnlockCount == null || btnAdminProtect == null || tvAdminHint == null) {
+            return;
+        }
+
         boolean child = pref.isChildMode();
         tvMode.setText("当前模式：" + (child ? "孩子模式（答题解锁）" : "家长模式（不弹题）"));
-        if (tvOverlayHint != null) {
-            boolean canOverlay = Build.VERSION.SDK_INT < Build.VERSION_CODES.M
-                    || Settings.canDrawOverlays(this);
-            boolean canBattery = isIgnoringBatteryOptimizations();
-            tvOverlayHint.setGravity(Gravity.START);
-            if (canOverlay && canBattery) {
-                tvOverlayHint.setText("✅ 悬浮窗权限：已开启\n✅ 电池白名单：已开启");
-                tvOverlayHint.setTextColor(getResources().getColor(R.color.correct_green));
+        boolean canOverlay = Build.VERSION.SDK_INT < Build.VERSION_CODES.M
+                || Settings.canDrawOverlays(this);
+        boolean canBattery = isIgnoringBatteryOptimizations();
+        tvOverlayHint.setGravity(Gravity.START);
+        if (canOverlay && canBattery) {
+            tvOverlayHint.setText("✅ 悬浮窗权限：已开启\n✅ 电池白名单：已开启");
+            tvOverlayHint.setTextColor(getResources().getColor(R.color.correct_green));
+        } else {
+            StringBuilder sb = new StringBuilder();
+            if (canOverlay) {
+                sb.append("✅ 悬浮窗权限：已开启\n");
             } else {
-                StringBuilder sb = new StringBuilder();
-                if (canOverlay) {
-                    sb.append("✅ 悬浮窗权限：已开启\n");
-                } else {
-                    sb.append("❌ 悬浮窗权限：未开启\n");
-                }
-                if (canBattery) {
-                    sb.append("✅ 电池白名单：已开启");
-                } else {
-                    sb.append("❌ 电池白名单：未开启（后台会被杀）");
-                }
-                tvOverlayHint.setText(sb.toString());
-                tvOverlayHint.setTextColor(getResources().getColor(R.color.wrong_red));
+                sb.append("❌ 悬浮窗权限：未开启\n");
             }
+            if (canBattery) {
+                sb.append("✅ 电池白名单：已开启");
+            } else {
+                sb.append("❌ 电池白名单：未开启（后台会被杀）");
+            }
+            tvOverlayHint.setText(sb.toString());
+            tvOverlayHint.setTextColor(getResources().getColor(R.color.wrong_red));
         }
         tvInterval.setText("出题间隔（自由观看）：" + formatInterval(pref.getIntervalSeconds()));
         tvUnlockCount.setText("解锁题数：" + pref.getUnlockCount() + " 道连续答对");
@@ -969,27 +969,40 @@ public class MainActivity extends AppCompatActivity {
             tvStatus.setTextColor(getResources().getColor(R.color.text_secondary));
             tvRemaining.setText("");
         }
-        if (btnAdminProtect != null && tvAdminHint != null) {
-            boolean adminActive = isAdminActive();
-            btnAdminProtect.setText(adminActive
-                    ? "关闭防卸载保护（关闭后才能卸载）"
-                    : "开启防卸载保护（设备管理器）");
-            tvAdminHint.setText(adminActive
-                    ? "防卸载保护：已开启（卸载前需先在系统设置里停用设备管理器）"
-                    : "防卸载保护：未开启（孩子可以直接卸载本应用）");
-            tvAdminHint.setTextColor(getResources().getColor(
-                    adminActive ? R.color.correct_green : R.color.wrong_red));
-            DevicePolicyManager dpm = (DevicePolicyManager) getSystemService(Context.DEVICE_POLICY_SERVICE);
-            try {
-                if (!adminActive) {
-                    ownerUninstallBlocked = false;
-                } else if (!ownerUninstallBlocked && dpm != null
-                        && dpm.isDeviceOwnerApp(getPackageName())) {
-                    dpm.setUninstallBlocked(adminComponent(), getPackageName(), true);
-                    ownerUninstallBlocked = true;
-                }
-            } catch (Exception ignored) {
+
+        boolean adminActive = isAdminActive();
+        btnAdminProtect.setText(adminActive
+                ? "关闭防卸载保护（关闭后才能卸载）"
+                : "开启防卸载保护（设备管理器）");
+        tvAdminHint.setText(adminActive
+                ? "防卸载保护：已开启（卸载前需先在系统设置里停用设备管理器）"
+                : "防卸载保护：未开启（孩子可以直接卸载本应用）");
+        tvAdminHint.setTextColor(getResources().getColor(
+                adminActive ? R.color.correct_green : R.color.wrong_red));
+        DevicePolicyManager dpm = (DevicePolicyManager) getSystemService(Context.DEVICE_POLICY_SERVICE);
+        try {
+            if (!adminActive) {
+                ownerUninstallBlocked = false;
+            } else if (!ownerUninstallBlocked && dpm != null
+                    && dpm.isDeviceOwnerApp(getPackageName())) {
+                dpm.setUninstallBlocked(adminComponent(), getPackageName(), true);
+                ownerUninstallBlocked = true;
             }
+        } catch (Exception ignored) {
+        }
+    }
+
+    private int dp(int v) {
+        return (int) (v * getResources().getDisplayMetrics().density);
+    }
+
+    private void startLockService() {
+        Intent serviceIntent = new Intent(this, LockService.class);
+        serviceIntent.putExtra("action", "start_timer");
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            startForegroundService(serviceIntent);
+        } else {
+            startService(serviceIntent);
         }
     }
 
