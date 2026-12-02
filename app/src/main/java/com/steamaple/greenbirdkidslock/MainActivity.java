@@ -247,7 +247,7 @@ public class MainActivity extends AppCompatActivity {
                     cb.setTextColor(android.graphics.Color.parseColor("#333333"));
                     GridLayout.LayoutParams params = new GridLayout.LayoutParams();
                     params.columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f);
-                    params.setMargins(0, 0, 0, 16);
+                    params.setMargins(0, 0, 0, dp(16));
                     cb.setLayoutParams(params);
                     cb.setOnCheckedChangeListener((buttonView, isChecked) -> updatePreview.run());
                     gridSubjects.addView(cb);
@@ -539,7 +539,7 @@ public class MainActivity extends AppCompatActivity {
         desc.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams descLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        descLp.setMargins(0, dp(8), 0, dp(12));
+        descLp.setMargins(dp(0), dp(8), dp(0), dp(12));
         box.addView(desc, descLp);
         if (needOverlay) {
             box.addView(guideButton("① 开启「悬浮窗」权限", v -> openOverlaySettings()));
@@ -564,6 +564,7 @@ public class MainActivity extends AppCompatActivity {
         Button b = new Button(this);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(56));
+        // 修复：setMargins 4个参数 left top right bottom
         lp.setMargins(dp(4), dp(4), dp(4), dp(4));
         b.setLayoutParams(lp);
         b.setText(text);
@@ -721,7 +722,7 @@ public class MainActivity extends AppCompatActivity {
         display.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams displayLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        displayLp.setMargins(0, dp(16), 0, dp(16));
+        displayLp.setMargins(dp(0), dp(16), dp(0), dp(16));
         box.addView(display, displayLp);
         final Button save = pinPadButton("保存");
         save.setEnabled(false);
@@ -778,6 +779,7 @@ public class MainActivity extends AppCompatActivity {
     private Button pinPadButton(String text) {
         Button b = new Button(this);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(76), dp(56));
+        // 修复：setMargins 4个参数 left top right bottom
         lp.setMargins(dp(4), dp(4), dp(4), dp(4));
         b.setLayoutParams(lp);
         b.setText(text);
@@ -843,7 +845,7 @@ public class MainActivity extends AppCompatActivity {
         hint.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams hintLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        hintLp.setMargins(0, dp(8), 0, dp(8));
+        hintLp.setMargins(dp(0), dp(8), dp(0), dp(8));
         box.addView(hint, hintLp);
         final TextView display = new TextView(this);
         display.setTextColor(getResources().getColor(R.color.text_primary));
@@ -853,7 +855,7 @@ public class MainActivity extends AppCompatActivity {
         updatePinDots(display, 0);
         LinearLayout.LayoutParams displayLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        displayLp.setMargins(0, dp(8), dp(12));
+        displayLp.setMargins(dp(0), dp(8), dp(0), dp(12));
         box.addView(display, displayLp);
         final Button action = pinPadButton(actionText);
         action.setEnabled(false);
