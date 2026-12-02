@@ -134,7 +134,7 @@
                 android:textStyle="bold"
                 android:layout_marginBottom="16dp" />
 
-            <!-- 实时预览状态文本 -->
+            <!-- 实时预览状态 -->
             <TextView
                 android:id="@+id/tvFilterPreview"
                 android:layout_width="match_parent"
@@ -145,27 +145,33 @@
                 android:textStyle="bold"
                 android:layout_marginBottom="20dp" />
 
-            <!-- 适用年级 -->
+            <!-- 适用年级 (3个独立的 RadioGroup 实现互斥网格) -->
             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" 
                 android:text="适用年级" android:textColor="#333333" android:layout_marginBottom="8dp" />
-            <RadioGroup
-                android:id="@+id/rgGrades"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:layout_marginBottom="16dp">
-                <RadioButton android:id="@+id/rbG1" android:text="一年级" android:textColor="#333333" />
-                <RadioButton android:id="@+id/rbG2" android:text="二年级" android:textColor="#333333" />
-                <RadioButton android:id="@+id/rbG3" android:text="三年级" android:textColor="#333333" />
-                <RadioButton android:id="@+id/rbG4" android:text="四年级" android:textColor="#333333" />
-                <RadioButton android:id="@+id/rbG5" android:text="五年级" android:textColor="#333333" />
-                <RadioButton android:id="@+id/rbG6" android:text="六年级" android:textColor="#333333" />
-                <RadioButton android:id="@+id/rbG7" android:text="初一" android:textColor="#333333" />
-                <RadioButton android:id="@+id/rbG8" android:text="初二" android:textColor="#333333" />
-                <RadioButton android:id="@+id/rbG9" android:text="初三" android:textColor="#333333" />
-            </RadioGroup>
+            <GridLayout
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:columnCount="3" android:layout_marginBottom="16dp">
+                
+                <RadioGroup android:id="@+id/rgRow1" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_columnSpan="3">
+                    <RadioButton android:id="@+id/rbG1" android:layout_width="0dp" android:layout_weight="1" android:text="一年级" android:textColor="#333333" />
+                    <RadioButton android:id="@+id/rbG2" android:layout_width="0dp" android:layout_weight="1" android:text="二年级" android:textColor="#333333" />
+                    <RadioButton android:id="@+id/rbG3" android:layout_width="0dp" android:layout_weight="1" android:text="三年级" android:textColor="#333333" />
+                </RadioGroup>
 
-            <!-- 学科范围（代码动态生成） -->
+                <RadioGroup android:id="@+id/rgRow2" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_columnSpan="3">
+                    <RadioButton android:id="@+id/rbG4" android:layout_width="0dp" android:layout_weight="1" android:text="四年级" android:textColor="#333333" />
+                    <RadioButton android:id="@+id/rbG5" android:layout_width="0dp" android:layout_weight="1" android:text="五年级" android:textColor="#333333" />
+                    <RadioButton android:id="@+id/rbG6" android:layout_width="0dp" android:layout_weight="1" android:text="六年级" android:textColor="#333333" />
+                </RadioGroup>
+
+                <RadioGroup android:id="@+id/rgRow3" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_columnSpan="3">
+                    <RadioButton android:id="@+id/rbG7" android:layout_width="0dp" android:layout_weight="1" android:text="初一" android:textColor="#333333" />
+                    <RadioButton android:id="@+id/rbG8" android:layout_width="0dp" android:layout_weight="1" android:text="初二" android:textColor="#333333" />
+                    <RadioButton android:id="@+id/rbG9" android:layout_width="0dp" android:layout_weight="1" android:text="初三" android:textColor="#333333" />
+                </RadioGroup>
+            </GridLayout>
+
+            <!-- 学科范围 (动态生成) -->
             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" 
                 android:text="学科范围" android:textColor="#333333" android:layout_marginBottom="8dp" />
             <GridLayout
@@ -189,10 +195,11 @@
             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" 
                 android:text="难度与学期" android:textColor="#333333" android:layout_marginBottom="8dp" />
             <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginBottom="20dp">
-                <Spinner android:id="@+id/spinnerDifficulty" android:layout_width="0dp" android:layout_weight="1" android:layout_height="40dp" android:background="#F0F0F0" />
-                <Spinner android:id="@+id/spinnerSemester" android:layout_width="0dp" android:layout_weight="1" android:layout_height="40dp" android:layout_marginStart="8dp" android:background="#F0F0F0" />
+                <Spinner android:id="@+id/spinnerDifficulty" android:layout_width="0dp" android:layout_weight="1" android:layout_height="45dp" android:background="#F0F0F0" android:theme="@style/Theme.AppCompat.Light" />
+                <Spinner android:id="@+id/spinnerSemester" android:layout_width="0dp" android:layout_weight="1" android:layout_height="45dp" android:layout_marginStart="8dp" android:background="#F0F0F0" android:theme="@style/Theme.AppCompat.Light" />
             </LinearLayout>
 
+            <!-- 同步按钮 -->
             <Button
                 android:id="@+id/btnSyncBank"
                 android:layout_width="match_parent"
