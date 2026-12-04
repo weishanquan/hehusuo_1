@@ -1029,7 +1029,7 @@ public class MainActivity extends AppCompatActivity {
         if (canOverlay) {
             sb.append("✅「悬浮窗」权限：已开启\n开启孩子模式后会正常弹出答题面页，答对设定的题数会自动解锁，而且孩子按HOME也不能绕过锁屏。\n\n");
         } else {
-            sb.append("❌「悬浮窗」权限：未开启\n从 Android 10 开始，系统会拦截后台自动弹出答题界面。开启后，到点会用全屏悬浮窗挡住屏幕，点击即可答题；不开启时，按 HOME 可能绕过锁屏。\n\n");
+            sb.append("❌「悬浮窗」权限：未开启\n系统会拦截后台自动弹出答题界面；可能无法正常使用答题解锁功能；而且不开启，按 HOME 可能绕过锁屏。\n\n");
         }
 
         // 2. 电池白名单
