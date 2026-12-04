@@ -5,6 +5,7 @@ import android.app.admin.DevicePolicyManager;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -12,21 +13,22 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.PowerManager;
 import android.provider.Settings;
+import android.text.InputType;
 import android.util.Log;
 import android.view.Gravity;
 import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.LinearLayout;
-import android.widget.LinearLayout;
-import android.widget.RadioButton;
-import android.widget.RadioGroup;
 import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
+
 import androidx.appcompat.app.AppCompatActivity;
+
 import org.json.JSONArray;
 import org.json.JSONObject;
+
 import java.io.BufferedReader;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -35,29 +37,21 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.net.URLEncoder;
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 
 public class MainActivity extends AppCompatActivity {
+
     private static final String TAG = "MainActivity";
+
     private PrefManager pref;
     private QuestionBank bank;
     private final Handler handler = new Handler(Looper.getMainLooper());
 
-    private boolean launchedGate = false;
-
     private TextView tvStatus, tvRemaining, tvMode, tvInterval, tvUnlockCount, tvOverlayHint;
-    private TextView tvVipTitle, tvVipSubtitle, tvAdminHint, tvFilterPreview;
+    private TextView tvVipTitle, tvVipSubtitle, tvAdminHint;
     private Button btnEnableChild, btnEnableParent, btnAdminProtect;
     private Button btnBuyVip, btnInputVip;
-    private LinearLayout gridSubjects;
-    private CheckBox cbLifeSafety;
-    private Spinner spinnerDifficulty, spinnerSemester;
-    private int currentGrade = 1;
-    private final String[] gradeStrings = {"", "一年级", "二年级", "三年级", "四年级", "五年级", "六年级", "初一", "初二", "初三"};
-    private final String[] diffs = {"简单", "中等", "困难", "不限"};
-    private final String[] sems = {"上学期", "下学期", "不限"};
+
     private boolean permissionPromptShown = false;
     private boolean batterySettingsAttempted = false;
     private boolean ownerUninstallBlocked = false;
@@ -73,26 +67,18 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-         setContentView(R.layout.activity_main);
-    /*     pref = new PrefManager(this);
-
-        try {
-            bank = QuestionBank.loadFromAssets(this);
-        } catch (Exception e) {
-            Log.e(TAG, "加载题库异常", e);
-            bank = null;
-        }
+        pref = new PrefManager(this);
+        bank = QuestionBank.loadFromAssets(this);
 
         if (pref.isLocked()) {
-            launchedGate = false; // >>> 修正：明确不启动轮询
             Intent lockIntent = new Intent(this, LockScreenActivity.class);
             lockIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
             startActivity(lockIntent);
             finish();
             return;
         }
+
         if (pref.isChildMode()) {
-            launchedGate = false; // >>> 修正
             Intent gate = new Intent(this, LockScreenActivity.class);
             gate.putExtra(LockScreenActivity.EXTRA_PARENT_GATE, true);
             gate.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
@@ -103,18 +89,15 @@ public class MainActivity extends AppCompatActivity {
 
         setContentView(R.layout.activity_main);
         initViews();
-        setupListeners();   */
+        setupListeners();
         updateStatus();
         promptPermissionsIfNeeded();
-        launchedGate = true;
-    }  
+    }
 
     @Override
     protected void onResume() {
         super.onResume();
-        if (launchedGate) {
-            handler.post(updateRunnable);
-        }
+        handler.post(updateRunnable);
         if (batterySettingsAttempted) {
             batterySettingsAttempted = false;
             if (!isIgnoringBatteryOptimizations()) {
@@ -134,26 +117,39 @@ public class MainActivity extends AppCompatActivity {
         tvRemaining = findViewById(R.id.tvRemaining);
         tvMode = findViewById(R.id.tvMode);
         tvOverlayHint = findViewById(R.id.tvOverlayHint);
+
         tvOverlayHint.setOnClickListener(v -> {
             if (isFinishing()) return;
             showPermissionGuideDialog(true, true);
         });
+        
         tvInterval = findViewById(R.id.tvInterval);
         tvUnlockCount = findViewById(R.id.tvUnlockCount);
         btnEnableChild = findViewById(R.id.btnEnableChild);
         btnEnableParent = findViewById(R.id.btnEnableParent);
         btnAdminProtect = findViewById(R.id.btnAdminProtect);
         tvAdminHint = findViewById(R.id.tvAdminHint);
+
+        // 绑定 VIP 卡片 UI
         tvVipTitle = findViewById(R.id.tvVipTitle);
         tvVipSubtitle = findViewById(R.id.tvVipSubtitle);
         btnBuyVip = findViewById(R.id.btnBuyVip);
         btnInputVip = findViewById(R.id.btnInputVip);
-        gridSubjects = findViewById(R.id.gridSubjects);
-        cbLifeSafety = findViewById(R.id.cbLifeSafety);
-        tvFilterPreview = findViewById(R.id.tvFilterPreview);
-        spinnerDifficulty = findViewById(R.id.spinnerDifficulty);
-        spinnerSemester = findViewById(R.id.spinnerSemester);
 
+        // 按钮圆角
+        GradientDrawable buyBg = new GradientDrawable();
+        buyBg.setColor(getResources().getColor(R.color.btn_normal));
+        buyBg.setCornerRadius(dp(16));
+        btnBuyVip.setBackground(buyBg);
+        btnBuyVip.setTextColor(getResources().getColor(R.color.btn_text));
+
+        GradientDrawable inputBg = new GradientDrawable();
+        inputBg.setColor(getResources().getColor(R.color.btn_focused));
+        inputBg.setCornerRadius(dp(20));
+        btnInputVip.setBackground(inputBg);
+        btnInputVip.setTextColor(getResources().getColor(R.color.btn_focused_border));
+
+        // 判断 VIP 状态并更新卡片
         if (pref.isVipValid()) {
             long remainDays = (pref.getVipExpireTime() - System.currentTimeMillis()) / (1000 * 60 * 60 * 24);
             tvVipTitle.setText("VIP 会员生效中");
@@ -177,127 +173,11 @@ public class MainActivity extends AppCompatActivity {
             intent.putExtra(WebActivity.EXTRA_URL, "https://biduncle.com/hehusuo/goumai.html");
             startActivity(intent);
         });
+
         btnInputVip.setOnClickListener(v -> showVipInputDialog());
     }
 
     private void setupListeners() {
-        spinnerDifficulty.setAdapter(new android.widget.ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, diffs));
-        spinnerSemester.setAdapter(new android.widget.ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, sems));
-
-        final Map<Integer, String[]> gradeSubjectsMap = new HashMap<>();
-        gradeSubjectsMap.put(1, new String[]{"语文", "数学", "英语"});
-        gradeSubjectsMap.put(2, new String[]{"语文", "数学", "英语"});
-        gradeSubjectsMap.put(3, new String[]{"语文", "数学", "英语", "科学"});
-        gradeSubjectsMap.put(4, new String[]{"语文", "数学", "英语", "科学"});
-        gradeSubjectsMap.put(5, new String[]{"语文", "数学", "英语", "科学"});
-        gradeSubjectsMap.put(6, new String[]{"语文", "数学", "英语", "科学"});
-        gradeSubjectsMap.put(7, new String[]{"语文", "数学", "英语", "历史", "地理", "生物", "道德与法治"});
-        gradeSubjectsMap.put(8, new String[]{"语文", "数学", "英语", "历史", "地理", "生物", "物理", "道德与法治"});
-        gradeSubjectsMap.put(9, new String[]{"语文", "数学", "英语", "历史", "物理", "化学", "道德与法治"});
-
-        Runnable updatePreview = () -> {
-            StringBuilder sb = new StringBuilder("当前选择：");
-            sb.append(gradeStrings[currentGrade]);
-            boolean hasSubject = false;
-            for (int i = 0; i < gridSubjects.getChildCount(); i++) {
-                CheckBox cb = (CheckBox) gridSubjects.getChildAt(i);
-                if (cb.isChecked()) {
-                    sb.append(" / ").append(cb.getText().toString());
-                    hasSubject = true;
-                }
-            }
-            if (!hasSubject) sb.append(" / 未选学科");
-            sb.append(" / ").append(sems[spinnerSemester.getSelectedItemPosition()]);
-            sb.append(" / ").append(diffs[spinnerDifficulty.getSelectedItemPosition()]);
-            if (cbLifeSafety.isChecked()) {
-                sb.append(" / 含生活安全");
-            }
-            tvFilterPreview.setText(sb.toString());
-        };
-
-        RadioGroup.OnCheckedChangeListener gradeListener = (group, checkedId) -> {
-            RadioGroup row1 = findViewById(R.id.rgRow1);
-            RadioGroup row2 = findViewById(R.id.rgRow2);
-            RadioGroup row3 = findViewById(R.id.rgRow3);
-            if (group == row1) { row2.clearCheck(); row3.clearCheck(); }
-            else if (group == row2) { row1.clearCheck(); row3.clearCheck(); }
-            else if (group == row3) { row1.clearCheck(); row2.clearCheck(); }
-
-            if (checkedId == R.id.rbG1) currentGrade = 1;
-            else if (checkedId == R.id.rbG2) currentGrade = 2;
-            else if (checkedId == R.id.rbG3) currentGrade = 3;
-            else if (checkedId == R.id.rbG4) currentGrade = 4;
-            else if (checkedId == R.id.rbG5) currentGrade = 5;
-            else if (checkedId == R.id.rbG6) currentGrade = 6;
-            else if (checkedId == R.id.rbG7) currentGrade = 7;
-            else if (checkedId == R.id.rbG8) currentGrade = 8;
-            else if (checkedId == R.id.rbG9) currentGrade = 9;
-
-            gridSubjects.removeAllViews();
-String[] subjects = gradeSubjectsMap.get(currentGrade);
-if (subjects != null) {
-    for (String subject : subjects) {
-        CheckBox cb = new CheckBox(this);
-        cb.setText(subject);
-        cb.setTextColor(getResources().getColor(R.color.text_primary));
-        
-        // 这里只设置 Padding 和 Margin，千万不要强转 GridLayout/LayoutParams
-        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT, 
-                LinearLayout.LayoutParams.WRAP_CONTENT);
-        params.setMargins(0, 0, dp(16), 0); // 右侧留点空隙
-        cb.setLayoutParams(params);
-        
-        cb.setOnCheckedChangeListener((buttonView, isChecked) -> updatePreview.run());
-        gridSubjects.addView(cb);
-    }
-}
-            if (gridSubjects.getChildCount() > 0) {
-                ((CheckBox) gridSubjects.getChildAt(0)).setChecked(true);
-            }
-            updatePreview.run();
-        };
-
-        ((RadioGroup) findViewById(R.id.rgRow1)).setOnCheckedChangeListener(gradeListener);
-        ((RadioGroup) findViewById(R.id.rgRow2)).setOnCheckedChangeListener(gradeListener);
-        ((RadioGroup) findViewById(R.id.rgRow3)).setOnCheckedChangeListener(gradeListener);
-
-        cbLifeSafety.setOnCheckedChangeListener((buttonView, isChecked) -> updatePreview.run());
-        spinnerSemester.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
-            @Override public void onItemSelected(android.widget.AdapterView<?> parent, android.view.View view, int position, long id) { updatePreview.run(); }
-            @Override public void onNothingSelected(android.widget.AdapterView<?> parent) {}
-        });
-        spinnerDifficulty.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
-            @Override public void onItemSelected(android.widget.AdapterView<?> parent, android.view.View view, int position, long id) { updatePreview.run(); }
-            @Override public void onNothingSelected(android.widget.AdapterView<?> parent) {}
-        });
-
-        ((RadioButton) findViewById(R.id.rbG1)).setChecked(true);
-
-        findViewById(R.id.btnSyncBank).setOnClickListener(v -> {
-            List<String> selectedGrades = new ArrayList<>();
-            selectedGrades.add(gradeStrings[currentGrade]);
-            List<String> selectedSubjects = new ArrayList<>();
-            for (int i = 0; i < gridSubjects.getChildCount(); i++) {
-                CheckBox cb = (CheckBox) gridSubjects.getChildAt(i);
-                if (cb.isChecked()) {
-                    selectedSubjects.add(cb.getText().toString());
-                }
-            }
-            if (cbLifeSafety.isChecked()) {
-                selectedSubjects.add("生活安全");
-            }
-            String selectedDiff = "easy";
-            if (spinnerDifficulty.getSelectedItemPosition() == 0) selectedDiff = "easy";
-            else if (spinnerDifficulty.getSelectedItemPosition() == 1) selectedDiff = "medium";
-            else if (spinnerDifficulty.getSelectedItemPosition() == 2) selectedDiff = "hard";
-            if (selectedSubjects.isEmpty()) {
-                toast("请至少选择一个学科或生活安全");
-                return;
-            }
-            syncBankFromCloud(selectedGrades, selectedDiff, selectedSubjects);
-        });
-
         int[] intButtons = {R.id.btnInt10s, R.id.btnInt10, R.id.btnInt15, R.id.btnInt30,
                 R.id.btnInt45, R.id.btnInt60, R.id.btnInt90, R.id.btnInt120};
         int[] intValues = {PrefManager.TEST_INTERVAL_SECONDS,
@@ -307,7 +187,8 @@ if (subjects != null) {
             findViewById(intButtons[i]).setOnClickListener(v -> {
                 pref.setIntervalSeconds(seconds);
                 updateStatus();
-                toast("出题间隔设为 " + formatInterval(seconds) + (seconds < 60 ? "（测试用）" : ""));
+                toast("出题间隔设为 " + formatInterval(seconds)
+                        + (seconds < 60 ? "（测试用）" : ""));
             });
         }
 
@@ -322,6 +203,16 @@ if (subjects != null) {
             });
         }
 
+        // 初始化下拉框
+        Spinner spinnerDifficulty = findViewById(R.id.spinnerDifficulty);
+        String[] diffs = {"简单", "中等", "困难", "不限"};
+        spinnerDifficulty.setAdapter(new android.widget.ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, diffs));
+        
+        Spinner spinnerSemester = findViewById(R.id.spinnerSemester);
+        String[] sems = {"上册", "下册", "不限"};
+        spinnerSemester.setAdapter(new android.widget.ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, sems));
+
+        // 自定义时间
         EditText etCustomInterval = findViewById(R.id.etCustomInterval);
         Button btnApplyCustomInterval = findViewById(R.id.btnApplyCustomInterval);
         btnApplyCustomInterval.setOnClickListener(v -> {
@@ -342,6 +233,39 @@ if (subjects != null) {
             }
         });
 
+        // 同步题库
+        findViewById(R.id.btnSyncBank).setOnClickListener(v -> {
+            List<String> selectedGrades = new ArrayList<>();
+            if (((CheckBox)findViewById(R.id.cbG1)).isChecked()) selectedGrades.add("小学一年级");
+            if (((CheckBox)findViewById(R.id.cbG2)).isChecked()) selectedGrades.add("小学二年级");
+            if (((CheckBox)findViewById(R.id.cbG3)).isChecked()) selectedGrades.add("小学三年级");
+            if (((CheckBox)findViewById(R.id.cbG4)).isChecked()) selectedGrades.add("小学四年级");
+            if (((CheckBox)findViewById(R.id.cbG5)).isChecked()) selectedGrades.add("小学五年级");
+            if (((CheckBox)findViewById(R.id.cbG6)).isChecked()) selectedGrades.add("小学六年级");
+            if (((CheckBox)findViewById(R.id.cbG7)).isChecked()) selectedGrades.add("初一");
+            if (((CheckBox)findViewById(R.id.cbG8)).isChecked()) selectedGrades.add("初二");
+            if (((CheckBox)findViewById(R.id.cbG9)).isChecked()) selectedGrades.add("初三");
+
+            List<String> selectedSubjects = new ArrayList<>();
+            if (((CheckBox)findViewById(R.id.cbChinese)).isChecked()) selectedSubjects.add("语文");
+            if (((CheckBox)findViewById(R.id.cbMath)).isChecked()) selectedSubjects.add("数学");
+            if (((CheckBox)findViewById(R.id.cbEnglish)).isChecked()) selectedSubjects.add("英语");
+            if (((CheckBox)findViewById(R.id.cbLife)).isChecked()) selectedSubjects.add("家长趣味");
+
+            String selectedDiff = diffs[spinnerDifficulty.getSelectedItemPosition()];
+            if (selectedDiff.equals("简单")) selectedDiff = "easy";
+            else if (selectedDiff.equals("中等")) selectedDiff = "medium";
+            else if (selectedDiff.equals("困难")) selectedDiff = "hard";
+            else selectedDiff = "easy,medium,hard";
+
+            if (selectedGrades.isEmpty() || selectedSubjects.isEmpty()) {
+                toast("请至少选择一个年级和一个学科");
+                return;
+            }
+
+            syncBankFromCloud(selectedGrades, selectedDiff, selectedSubjects);
+        });
+
         findViewById(R.id.btnSetPin).setOnClickListener(v -> showPinDialog());
         findViewById(R.id.btnSetSecurity).setOnClickListener(v -> showSecurityQuestionsDialog());
         btnEnableChild.setOnClickListener(v -> enterChildModeAndLock());
@@ -358,13 +282,16 @@ if (subjects != null) {
                 conn.setRequestMethod("POST");
                 conn.setDoOutput(true);
                 conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
+                
                 JSONObject postData = new JSONObject();
                 postData.put("grades", new JSONArray(grades));
                 postData.put("difficulties", new JSONArray(diffs.split(",")));
                 postData.put("subjects", new JSONArray(subjects));
+
                 try (OutputStream os = conn.getOutputStream()) {
                     os.write(postData.toString().getBytes("UTF-8"));
                 }
+
                 int responseCode = conn.getResponseCode();
                 if (responseCode == 200) {
                     InputStream is = conn.getInputStream();
@@ -375,15 +302,15 @@ if (subjects != null) {
                         response.append(line);
                     }
                     reader.close();
+
+                    // 保存到本地文件
                     try (java.io.FileOutputStream fos = openFileOutput("questions_cache.json", MODE_PRIVATE)) {
                         fos.write(response.toString().getBytes());
                     }
+
                     runOnUiThread(() -> {
-                        try {
-                            bank = QuestionBank.loadFromAssets(this);
-                        } catch (Exception e) {
-                            Log.e(TAG, "刷新题库失败", e);
-                        }
+                        // 重新加载本地题库
+                        bank = QuestionBank.loadFromAssets(this); 
                         toast("题库同步成功！锁屏将使用最新题库。");
                     });
                 } else {
@@ -399,6 +326,7 @@ if (subjects != null) {
     private void showVipInputDialog() {
         EditText input = new EditText(this);
         input.setHint("请输入激活码 (例如 VIPX-XXXX-XXXX)");
+
         new AlertDialog.Builder(this)
                 .setTitle("激活 VIP")
                 .setView(input)
@@ -426,6 +354,7 @@ if (subjects != null) {
                 try (OutputStream os = conn.getOutputStream()) {
                     os.write(postData.getBytes("UTF-8"));
                 }
+
                 int responseCode = conn.getResponseCode();
                 if (responseCode == 200) {
                     InputStream is = conn.getInputStream();
@@ -436,6 +365,7 @@ if (subjects != null) {
                         response.append(line);
                     }
                     reader.close();
+
                     int validDays = 30;
                     try {
                         JSONObject jsonObject = new JSONObject(response.toString());
@@ -445,11 +375,12 @@ if (subjects != null) {
                     } catch (Exception e) {
                         Log.e("VIP", "解析天数失败", e);
                     }
+
                     final int finalValidDays = validDays;
                     runOnUiThread(() -> {
                         pref.setVipExpireTime(finalValidDays);
                         toast("激活成功！有效期已增加 " + finalValidDays + " 天");
-                        recreate();
+                        recreate(); 
                     });
                 } else {
                     runOnUiThread(() -> toast("激活失败，激活码无效或已被使用"));
@@ -512,6 +443,7 @@ if (subjects != null) {
         boolean autoStartGuideSeen = getSharedPreferences("kids_lock_ui", MODE_PRIVATE)
                 .getBoolean("autostart_guide_seen", false);
         if (!needOverlay && !needBattery && autoStartGuideSeen) return;
+
         permissionPromptShown = true;
         getSharedPreferences("kids_lock_ui", MODE_PRIVATE)
                 .edit().putBoolean("autostart_guide_seen", true).apply();
@@ -520,17 +452,20 @@ if (subjects != null) {
 
     private void showPermissionGuideDialog(boolean needOverlay, boolean needBattery) {
         final AlertDialog[] holder = new AlertDialog[1];
+
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setGravity(Gravity.CENTER_HORIZONTAL);
         box.setPadding(dp(28), dp(20), dp(28), dp(20));
         box.setMinimumWidth(dp(520));
+
         TextView title = new TextView(this);
         title.setText("开机自动锁屏还需要以下设置");
         title.setTextColor(getResources().getColor(R.color.accent));
         title.setTextSize(22);
         title.setGravity(Gravity.CENTER);
         box.addView(title);
+
         TextView desc = new TextView(this);
         desc.setText("建议全部开启，否则关机重启或到点后可能无法自动弹题：");
         desc.setTextColor(getResources().getColor(R.color.text_secondary));
@@ -538,8 +473,9 @@ if (subjects != null) {
         desc.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams descLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        descLp.setMargins(dp(0), dp(8), dp(0), dp(12));
+        descLp.setMargins(0, dp(8), 0, dp(12));
         box.addView(desc, descLp);
+
         if (needOverlay) {
             box.addView(guideButton("① 开启「悬浮窗」权限", v -> openOverlaySettings()));
         }
@@ -547,6 +483,7 @@ if (subjects != null) {
             box.addView(guideButton("② 加入电池省电白名单", v -> requestIgnoreBatteryOptimizations()));
         }
         box.addView(guideButton("③ 允许「开机自启动」", v -> openAutoStartSettings()));
+
         Button close = guideButton("确定", v -> {
             if (holder[0] != null) holder[0].dismiss();
         });
@@ -554,6 +491,7 @@ if (subjects != null) {
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(56));
         closeLp.setMargins(dp(4), dp(12), dp(4), dp(4));
         box.addView(close, closeLp);
+
         AlertDialog dialog = new AlertDialog.Builder(this).setView(box).create();
         holder[0] = dialog;
         dialog.show();
@@ -669,6 +607,7 @@ if (subjects != null) {
             toast("当前系统不支持设备管理器");
             return;
         }
+
         if (dpm.isAdminActive(admin)) {
             new AlertDialog.Builder(this)
                     .setTitle("关闭防卸载保护？")
@@ -687,6 +626,7 @@ if (subjects != null) {
                     .show();
             return;
         }
+
         Intent intent = new Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN);
         intent.putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, admin);
         intent.putExtra(DevicePolicyManager.EXTRA_ADD_EXPLANATION,
@@ -701,17 +641,20 @@ if (subjects != null) {
     private void showPinDialog() {
         final StringBuilder pin = new StringBuilder();
         final AlertDialog[] holder = new AlertDialog[1];
+
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setGravity(Gravity.CENTER_HORIZONTAL);
         box.setPadding(dp(32), dp(20), dp(32), dp(20));
         box.setMinimumWidth(dp(380));
+
         TextView title = new TextView(this);
         title.setText("设置家长PIN码（4位数字）");
         title.setTextColor(getResources().getColor(R.color.accent));
         title.setTextSize(24);
         title.setGravity(Gravity.CENTER);
         box.addView(title);
+
         final TextView display = new TextView(this);
         display.setText("○  ○  ○  ○");
         display.setTextColor(getResources().getColor(R.color.text_primary));
@@ -720,8 +663,9 @@ if (subjects != null) {
         display.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams displayLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        displayLp.setMargins(dp(0), dp(16), dp(0), dp(16));
+        displayLp.setMargins(0, dp(16), 0, dp(16));
         box.addView(display, displayLp);
+
         final Button save = pinPadButton("保存");
         save.setEnabled(false);
         save.setAlpha(0.5f);
@@ -731,6 +675,7 @@ if (subjects != null) {
             toast("PIN码已设置");
             if (holder[0] != null) holder[0].dismiss();
         });
+
         for (int row = 0; row < 3; row++) {
             LinearLayout line = new LinearLayout(this);
             line.setOrientation(LinearLayout.HORIZONTAL);
@@ -743,9 +688,11 @@ if (subjects != null) {
             }
             box.addView(line);
         }
+
         LinearLayout lastRow = new LinearLayout(this);
         lastRow.setOrientation(LinearLayout.HORIZONTAL);
         lastRow.setGravity(Gravity.CENTER);
+
         Button clear = pinPadButton("清除");
         clear.setOnClickListener(v -> {
             pin.setLength(0);
@@ -754,19 +701,23 @@ if (subjects != null) {
             save.setAlpha(0.5f);
         });
         lastRow.addView(clear);
+
         Button zero = pinPadButton("0");
         zero.setOnClickListener(v -> appendPinDigit(pin, 0, display, save));
         lastRow.addView(zero);
+
         Button cancel = pinPadButton("取消");
         cancel.setOnClickListener(v -> {
             if (holder[0] != null) holder[0].dismiss();
         });
         lastRow.addView(cancel);
         box.addView(lastRow);
+
         LinearLayout.LayoutParams saveLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(56));
         saveLp.setMargins(dp(4), dp(12), dp(4), dp(4));
         box.addView(save, saveLp);
+
         AlertDialog dialog = new AlertDialog.Builder(this)
                 .setView(box)
                 .create();
@@ -824,17 +775,20 @@ if (subjects != null) {
     private void showYearEntryDialog(String titleText, String actionText, YearCallback callback) {
         final StringBuilder year = new StringBuilder();
         final AlertDialog[] holder = new AlertDialog[1];
+
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setGravity(Gravity.CENTER_HORIZONTAL);
         box.setPadding(dp(32), dp(20), dp(32), dp(20));
         box.setMinimumWidth(dp(380));
+
         TextView title = new TextView(this);
         title.setText(titleText);
         title.setTextColor(getResources().getColor(R.color.accent));
         title.setTextSize(22);
         title.setGravity(Gravity.CENTER);
         box.addView(title);
+
         TextView hint = new TextView(this);
         hint.setText("请输入 4 位出生年份，例如 1975");
         hint.setTextColor(getResources().getColor(R.color.text_secondary));
@@ -842,8 +796,9 @@ if (subjects != null) {
         hint.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams hintLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        hintLp.setMargins(dp(0), dp(8), dp(0), dp(8));
+        hintLp.setMargins(0, dp(8), 0, dp(8));
         box.addView(hint, hintLp);
+
         final TextView display = new TextView(this);
         display.setTextColor(getResources().getColor(R.color.text_primary));
         display.setTextSize(28);
@@ -852,8 +807,9 @@ if (subjects != null) {
         updatePinDots(display, 0);
         LinearLayout.LayoutParams displayLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        displayLp.setMargins(dp(0), dp(8), dp(0), dp(12));
+        displayLp.setMargins(0, dp(8), 0, dp(12));
         box.addView(display, displayLp);
+
         final Button action = pinPadButton(actionText);
         action.setEnabled(false);
         action.setAlpha(0.5f);
@@ -871,6 +827,7 @@ if (subjects != null) {
             if (holder[0] != null) holder[0].dismiss();
             callback.onYearEntered(value);
         });
+
         for (int row = 0; row < 3; row++) {
             LinearLayout line = new LinearLayout(this);
             line.setOrientation(LinearLayout.HORIZONTAL);
@@ -883,9 +840,11 @@ if (subjects != null) {
             }
             box.addView(line);
         }
+
         LinearLayout lastRow = new LinearLayout(this);
         lastRow.setOrientation(LinearLayout.HORIZONTAL);
         lastRow.setGravity(Gravity.CENTER);
+
         Button clear = pinPadButton("清除");
         clear.setOnClickListener(v -> {
             year.setLength(0);
@@ -894,19 +853,23 @@ if (subjects != null) {
             action.setAlpha(0.5f);
         });
         lastRow.addView(clear);
+
         Button zero = pinPadButton("0");
         zero.setOnClickListener(v -> appendPinDigit(year, 0, display, action));
         lastRow.addView(zero);
+
         Button cancel = pinPadButton("取消");
         cancel.setOnClickListener(v -> {
             if (holder[0] != null) holder[0].dismiss();
         });
         lastRow.addView(cancel);
         box.addView(lastRow);
+
         LinearLayout.LayoutParams actionLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(56));
         actionLp.setMargins(dp(4), dp(12), dp(4), dp(4));
         box.addView(action, actionLp);
+
         AlertDialog dialog = new AlertDialog.Builder(this)
                 .setView(box)
                 .create();
@@ -914,39 +877,55 @@ if (subjects != null) {
         dialog.show();
     }
 
-    private void updateStatus() {
-        if (tvMode == null || tvStatus == null || tvRemaining == null
-                || tvOverlayHint == null || tvInterval == null
-                || tvUnlockCount == null || btnAdminProtect == null || tvAdminHint == null) {
-            return;
-        }
+    private int dp(int v) {
+        return (int) (v * getResources().getDisplayMetrics().density);
+    }
 
+    private void startLockService() {
+        Intent serviceIntent = new Intent(this, LockService.class);
+        serviceIntent.putExtra("action", "start_timer");
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            startForegroundService(serviceIntent);
+        } else {
+            startService(serviceIntent);
+        }
+    }
+
+    private void updateStatus() {
         boolean child = pref.isChildMode();
         tvMode.setText("当前模式：" + (child ? "孩子模式（答题解锁）" : "家长模式（不弹题）"));
-        boolean canOverlay = Build.VERSION.SDK_INT < Build.VERSION_CODES.M
-                || Settings.canDrawOverlays(this);
-        boolean canBattery = isIgnoringBatteryOptimizations();
-        tvOverlayHint.setGravity(Gravity.START);
-        if (canOverlay && canBattery) {
-            tvOverlayHint.setText("✅ 悬浮窗权限：已开启\n✅ 电池白名单：已开启");
-            tvOverlayHint.setTextColor(getResources().getColor(R.color.correct_green));
-        } else {
-            StringBuilder sb = new StringBuilder();
-            if (canOverlay) {
-                sb.append("✅ 悬浮窗权限：已开启\n");
+
+        if (tvOverlayHint != null) {
+            boolean canOverlay = Build.VERSION.SDK_INT < Build.VERSION_CODES.M
+                    || Settings.canDrawOverlays(this);
+            boolean canBattery = isIgnoringBatteryOptimizations();
+
+            // 统一左对齐展示
+            tvOverlayHint.setGravity(Gravity.START);
+
+            if (canOverlay && canBattery) {
+                tvOverlayHint.setText("✅ 悬浮窗权限：已开启\n✅ 电池白名单：已开启");
+                tvOverlayHint.setTextColor(getResources().getColor(R.color.correct_green));
             } else {
-                sb.append("❌ 悬浮窗权限：未开启\n");
+                StringBuilder sb = new StringBuilder();
+                if (canOverlay) {
+                    sb.append("✅ 悬浮窗权限：已开启\n");
+                } else {
+                    sb.append("❌ 悬浮窗权限：未开启\n");
+                }
+                if (canBattery) {
+                    sb.append("✅ 电池白名单：已开启");
+                } else {
+                    sb.append("❌ 电池白名单：未开启（后台会被杀）");
+                }
+                tvOverlayHint.setText(sb.toString());
+                tvOverlayHint.setTextColor(getResources().getColor(R.color.wrong_red));
             }
-            if (canBattery) {
-                sb.append("✅ 电池白名单：已开启");
-            } else {
-                sb.append("❌ 电池白名单：未开启（后台会被杀）");
-            }
-            tvOverlayHint.setText(sb.toString());
-            tvOverlayHint.setTextColor(getResources().getColor(R.color.wrong_red));
         }
+
         tvInterval.setText("出题间隔（自由观看）：" + formatInterval(pref.getIntervalSeconds()));
         tvUnlockCount.setText("解锁题数：" + pref.getUnlockCount() + " 道连续答对");
+
         if (pref.isLocked()) {
             tvStatus.setText("当前状态：已锁屏");
             tvStatus.setTextColor(getResources().getColor(R.color.wrong_red));
@@ -968,39 +947,28 @@ if (subjects != null) {
             tvRemaining.setText("");
         }
 
-        boolean adminActive = isAdminActive();
-        btnAdminProtect.setText(adminActive
-                ? "关闭防卸载保护（关闭后才能卸载）"
-                : "开启防卸载保护（设备管理器）");
-        tvAdminHint.setText(adminActive
-                ? "防卸载保护：已开启（卸载前需先在系统设置里停用设备管理器）"
-                : "防卸载保护：未开启（孩子可以直接卸载本应用）");
-        tvAdminHint.setTextColor(getResources().getColor(
-                adminActive ? R.color.correct_green : R.color.wrong_red));
-        DevicePolicyManager dpm = (DevicePolicyManager) getSystemService(Context.DEVICE_POLICY_SERVICE);
-        try {
-            if (!adminActive) {
-                ownerUninstallBlocked = false;
-            } else if (!ownerUninstallBlocked && dpm != null
-                    && dpm.isDeviceOwnerApp(getPackageName())) {
-                dpm.setUninstallBlocked(adminComponent(), getPackageName(), true);
-                ownerUninstallBlocked = true;
+        if (btnAdminProtect != null && tvAdminHint != null) {
+            boolean adminActive = isAdminActive();
+            btnAdminProtect.setText(adminActive
+                    ? "关闭防卸载保护（关闭后才能卸载）"
+                    : "开启防卸载保护（设备管理器）");
+            tvAdminHint.setText(adminActive
+                    ? "防卸载保护：已开启（卸载前需先在系统设置里停用设备管理器）"
+                    : "防卸载保护：未开启（孩子可以直接卸载本应用）");
+            tvAdminHint.setTextColor(getResources().getColor(
+                    adminActive ? R.color.correct_green : R.color.wrong_red));
+
+            DevicePolicyManager dpm = (DevicePolicyManager) getSystemService(Context.DEVICE_POLICY_SERVICE);
+            try {
+                if (!adminActive) {
+                    ownerUninstallBlocked = false;
+                } else if (!ownerUninstallBlocked && dpm != null
+                        && dpm.isDeviceOwnerApp(getPackageName())) {
+                    dpm.setUninstallBlocked(adminComponent(), getPackageName(), true);
+                    ownerUninstallBlocked = true;
+                }
+            } catch (Exception ignored) {
             }
-        } catch (Exception ignored) {
-        }
-    }
-
-    private int dp(int v) {
-        return (int) (v * getResources().getDisplayMetrics().density);
-    }
-
-    private void startLockService() {
-        Intent serviceIntent = new Intent(this, LockService.class);
-        serviceIntent.putExtra("action", "start_timer");
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            startForegroundService(serviceIntent);
-        } else {
-            startService(serviceIntent);
         }
     }
 

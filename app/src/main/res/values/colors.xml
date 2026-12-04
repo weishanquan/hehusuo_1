@@ -12,12 +12,12 @@
     <color name="text_primary">#E0E1DD</color>
     <color name="text_secondary">#778DA9</color>
 
-    <!-- 状态色（Java代码中使用，之前缺失） -->
+    <!-- 状态色 -->
     <color name="correct_green">#2A9D5C</color>
     <color name="wrong_red">#E63946</color>
     <color name="warning_orange">#F4A261</color>
 
-    <!-- 按钮（Java initViews 动态GradientDrawable使用，之前缺失） -->
+    <!-- 按钮 -->
     <color name="btn_normal">#1B263B</color>
     <color name="btn_focused">#415A77</color>
     <color name="btn_focused_border">#778DA9</color>

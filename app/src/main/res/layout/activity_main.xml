@@ -38,7 +38,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="试用期剩余 7 天"
-                android:textColor="@color/wrong_red"
+                android:textColor="#E53935"
                 android:textSize="22sp"
                 android:textStyle="bold" />
 
@@ -47,7 +47,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:text="试用结束后，请获取 VIP 激活码以继续使用。"
-                android:textColor="@color/text_secondary"
+                android:textColor="#666666"
                 android:textSize="14sp"
                 android:layout_marginTop="8dp"
                 android:layout_marginBottom="16dp" />
@@ -64,10 +64,10 @@
                     android:layout_height="50dp"
                     android:layout_marginEnd="8dp"
                     android:text="立即购买"
-                    android:textColor="@color/accent"
+                    android:textColor="#FFFFFF"
                     android:textSize="16sp"
                     android:textStyle="bold"
-                    android:background="@drawable/btn_settings_bg"/>
+                    android:backgroundTint="#1E5A46" />
 
                 <Button
                     android:id="@+id/btnInputVip"
@@ -76,10 +76,10 @@
                     android:layout_height="50dp"
                     android:layout_marginStart="8dp"
                     android:text="输入激活码"
-                    android:textColor="@color/btn_focused_border"
+                    android:textColor="#1E5A46"
                     android:textSize="16sp"
                     android:textStyle="bold"
-                    android:background="@drawable/btn_settings_bg"/>
+                    android:backgroundTint="#E8F2EE" />
             </LinearLayout>
         </LinearLayout>
 
@@ -134,184 +134,50 @@
                 android:textStyle="bold"
                 android:layout_marginBottom="16dp" />
 
-            <!-- 实时预览状态 -->
-            <TextView
-                android:id="@+id/tvFilterPreview"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="当前选择：一年级 / 语文 / 上学期 / 简单"
-                android:textColor="@color/correct_green"
-                android:textSize="15sp"
-                android:textStyle="bold"
-                android:layout_marginBottom="20dp" />
-
-            <!-- 适用年级 -->
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="适用年级"
-                android:textColor="@color/text_primary"
-                android:layout_marginBottom="8dp" />
-
-            <!-- 【致命修复点 1】改回原生 GridLayout -->
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" 
+                android:text="适用年级" android:textColor="@color/text_secondary" android:layout_marginBottom="8dp" />
             <GridLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:columnCount="3"
-                android:layout_marginBottom="16dp">
-
-                <!-- 【致命修复点 2】layout_columnSpan 必须带 android: 前缀 -->
-                <RadioGroup
-                    android:id="@+id/rgRow1"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:layout_columnSpan="3">
-                    <RadioButton
-                        android:id="@+id/rbG1"
-                        android:layout_width="0dp"
-                        android:layout_weight="1"
-                        android:text="一年级"
-                        android:textColor="@color/text_primary" />
-                    <RadioButton
-                        android:id="@+id/rbG2"
-                        android:layout_width="0dp"
-                        android:layout_weight="1"
-                        android:text="二年级"
-                        android:textColor="@color/text_primary" />
-                    <RadioButton
-                        android:id="@+id/rbG3"
-                        android:layout_width="0dp"
-                        android:layout_weight="1"
-                        android:text="三年级"
-                        android:textColor="@color/text_primary" />
-                </RadioGroup>
-
-                <RadioGroup
-                    android:id="@+id/rgRow2"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:layout_columnSpan="3">
-                    <RadioButton
-                        android:id="@+id/rbG4"
-                        android:layout_width="0dp"
-                        android:layout_weight="1"
-                        android:text="四年级"
-                        android:textColor="@color/text_primary" />
-                    <RadioButton
-                        android:id="@+id/rbG5"
-                        android:layout_width="0dp"
-                        android:layout_weight="1"
-                        android:text="五年级"
-                        android:textColor="@color/text_primary" />
-                    <RadioButton
-                        android:id="@+id/rbG6"
-                        android:layout_width="0dp"
-                        android:layout_weight="1"
-                        android:text="六年级"
-                        android:textColor="@color/text_primary" />
-                </RadioGroup>
-
-                <RadioGroup
-                    android:id="@+id/rgRow3"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:layout_columnSpan="3">
-                    <RadioButton
-                        android:id="@+id/rbG7"
-                        android:layout_width="0dp"
-                        android:layout_weight="1"
-                        android:text="初一"
-                        android:textColor="@color/text_primary" />
-                    <RadioButton
-                        android:id="@+id/rbG8"
-                        android:layout_width="0dp"
-                        android:layout_weight="1"
-                        android:text="初二"
-                        android:textColor="@color/text_primary" />
-                    <RadioButton
-                        android:id="@+id/rbG9"
-                        android:layout_width="0dp"
-                        android:layout_weight="1"
-                        android:text="初三"
-                        android:textColor="@color/text_primary" />
-                </RadioGroup>
+                android:id="@+id/gridGrades"
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:columnCount="3" android:layout_marginBottom="16dp">
+                <CheckBox android:id="@+id/cbG1" android:text="一年级" android:textColor="#333333" />
+                <CheckBox android:id="@+id/cbG2" android:text="二年级" android:textColor="#333333" />
+                <CheckBox android:id="@+id/cbG3" android:text="三年级" android:textColor="#333333" />
+                <CheckBox android:id="@+id/cbG4" android:text="四年级" android:textColor="#333333" />
+                <CheckBox android:id="@+id/cbG5" android:text="五年级" android:textColor="#333333" />
+                <CheckBox android:id="@+id/cbG6" android:text="六年级" android:textColor="#333333" />
+                <CheckBox android:id="@+id/cbG7" android:text="初一" android:textColor="#333333" />
+                <CheckBox android:id="@+id/cbG8" android:text="初二" android:textColor="#333333" />
+                <CheckBox android:id="@+id/cbG9" android:text="初三" android:textColor="#333333" />
             </GridLayout>
 
-            <!-- 学科范围 (动态生成) -->
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="学科范围"
-                android:textColor="@color/text_primary"
-                android:layout_marginBottom="8dp" />
-
-            <!-- 【致命修复点 3】改回原生 GridLayout -->
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" 
+                android:text="学科范围" android:textColor="@color/text_secondary" android:layout_marginBottom="8dp" />
             <GridLayout
                 android:id="@+id/gridSubjects"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:layout_marginBottom="16dp"/>
+                android:layout_width="match_parent" android:layout_height="wrap_content"
+                android:columnCount="3" android:layout_marginBottom="16dp">
+                <CheckBox android:id="@+id/cbChinese" android:text="语文" android:textColor="@color/text_primary" />
+                <CheckBox android:id="@+id/cbMath" android:text="数学" android:textColor="@color/text_primary" />
+                <CheckBox android:id="@+id/cbEnglish" android:text="英语" android:textColor="@color/text_primary" />
+                <CheckBox android:id="@+id/cbLife" android:text="生活安全" android:textColor="@color/text_primary" />
+            </GridLayout>
 
-            <!-- 独立的生活安全板块 -->
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="生活安全板块"
-                android:textColor="@color/text_primary"
-                android:layout_marginBottom="8dp" />
-
-            <CheckBox
-                android:id="@+id/cbLifeSafety"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="包含生活安全题库"
-                android:textColor="@color/text_primary"
-                android:layout_marginBottom="16dp" />
-
-            <!-- 难度与学期 -->
-            <TextView
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="难度与学期"
-                android:textColor="@color/text_primary"
-                android:layout_marginBottom="8dp" />
-
-            <LinearLayout
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:layout_marginBottom="20dp">
-
-                <!-- 删除了引发崩溃的 theme="@style/Theme.AppCompat.Light" -->
-                <Spinner
-                    android:id="@+id/spinnerDifficulty"
-                    android:layout_width="0dp"
-                    android:layout_weight="1"
-                    android:layout_height="45dp"
-                    android:background="#F0F0F0" />
-
-                <Spinner
-                    android:id="@+id/spinnerSemester"
-                    android:layout_width="0dp"
-                    android:layout_weight="1"
-                    android:layout_height="45dp"
-                    android:layout_marginStart="8dp"
-                    android:background="#F0F0F0" />
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" 
+                android:text="难度与学期" android:textColor="@color/text_secondary" android:layout_marginBottom="8dp" />
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginBottom="20dp">
+                <Spinner android:id="@+id/spinnerDifficulty" android:layout_width="0dp" android:layout_weight="1" android:layout_height="40dp" android:background="#F0F0F0" />
+                <Spinner android:id="@+id/spinnerSemester" android:layout_width="0dp" android:layout_weight="1" android:layout_height="40dp" android:layout_marginStart="8dp" android:background="#F0F0F0" />
             </LinearLayout>
 
-            <!-- 同步按钮 -->
             <Button
                 android:id="@+id/btnSyncBank"
                 android:layout_width="match_parent"
                 android:layout_height="50dp"
                 android:text="从云端同步题库到本地"
                 android:textSize="18sp"
-                android:background="@drawable/btn_settings_bg"
-                android:textColor="@color/accent" />
+                android:backgroundTint="#4CAF50"
+                android:textColor="#FFFFFF" />
         </LinearLayout>
 
         <!-- 6. 出题间隔时间卡片 -->
@@ -328,105 +194,41 @@
                 android:id="@+id/tvInterval"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:textColor="@color/text_primary"
+                android:textColor="#333333"
                 android:textSize="18sp"
                 android:textStyle="bold"
                 android:layout_marginBottom="16dp" />
 
-            <!-- 【致命修复点 4】改回原生 GridLayout -->
             <GridLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:columnCount="2"
                 android:layout_marginBottom="8dp">
 
-                <Button
-                    android:id="@+id/btnInt10"
-                    android:layout_width="0dp"
-                    android:layout_columnWeight="1"
-                    android:layout_height="50dp"
-                    android:layout_margin="4dp"
-                    android:text="10分"
-                    android:textSize="16sp"
-                    android:background="@drawable/btn_settings_bg"
-                    android:textColor="@color/btn_text" />
-
-                <Button
-                    android:id="@+id/btnInt15"
-                    android:layout_width="0dp"
-                    android:layout_columnWeight="1"
-                    android:layout_height="50dp"
-                    android:layout_margin="4dp"
-                    android:text="15分"
-                    android:textSize="16sp"
-                    android:background="@drawable/btn_settings_bg"
-                    android:textColor="@color/btn_text" />
-
-                <Button
-                    android:id="@+id/btnInt30"
-                    android:layout_width="0dp"
-                    android:layout_columnWeight="1"
-                    android:layout_height="50dp"
-                    android:layout_margin="4dp"
-                    android:text="30分"
-                    android:textSize="16sp"
-                    android:background="@drawable/btn_settings_bg"
-                    android:textColor="@color/btn_text" />
-
-                <Button
-                    android:id="@+id/btnInt45"
-                    android:layout_width="0dp"
-                    android:layout_columnWeight="1"
-                    android:layout_height="50dp"
-                    android:layout_margin="4dp"
-                    android:text="45分"
-                    android:textSize="16sp"
-                    android:background="@drawable/btn_settings_bg"
-                    android:textColor="@color/btn_text" />
-
-                <Button
-                    android:id="@+id/btnInt60"
-                    android:layout_width="0dp"
-                    android:layout_columnWeight="1"
-                    android:layout_height="50dp"
-                    android:layout_margin="4dp"
-                    android:text="60分"
-                    android:textSize="16sp"
-                    android:background="@drawable/btn_settings_bg"
-                    android:textColor="@color/btn_text" />
-
-                <Button
-                    android:id="@+id/btnInt90"
-                    android:layout_width="0dp"
-                    android:layout_columnWeight="1"
-                    android:layout_height="50dp"
-                    android:layout_margin="4dp"
-                    android:text="90分"
-                    android:textSize="16sp"
-                    android:background="@drawable/btn_settings_bg"
-                    android:textColor="@color/btn_text" />
-
-                <Button
-                    android:id="@+id/btnInt120"
-                    android:layout_width="0dp"
-                    android:layout_columnWeight="1"
-                    android:layout_height="50dp"
-                    android:layout_margin="4dp"
-                    android:text="120分"
-                    android:textSize="16sp"
-                    android:background="@drawable/btn_settings_bg"
-                    android:textColor="@color/btn_text" />
-
-                <Button
-                    android:id="@+id/btnInt10s"
-                    android:layout_width="0dp"
-                    android:layout_columnWeight="2"
-                    android:layout_height="50dp"
-                    android:layout_margin="4dp"
-                    android:text="10秒·测试（仅用于联调）"
-                    android:textSize="16sp"
-                    android:background="@drawable/btn_settings_bg"
-                    android:textColor="@color/highlight" />
+                <Button android:id="@+id/btnInt10" android:layout_width="0dp" android:layout_columnWeight="1"
+                    android:layout_height="50dp" android:layout_margin="4dp" android:text="10分" android:textSize="16sp"
+                    android:background="@drawable/btn_settings_bg" android:textColor="@color/btn_text" />
+                <Button android:id="@+id/btnInt15" android:layout_width="0dp" android:layout_columnWeight="1"
+                    android:layout_height="50dp" android:layout_margin="4dp" android:text="15分" android:textSize="16sp"
+                    android:background="@drawable/btn_settings_bg" android:textColor="@color/btn_text" />
+                <Button android:id="@+id/btnInt30" android:layout_width="0dp" android:layout_columnWeight="1"
+                    android:layout_height="50dp" android:layout_margin="4dp" android:text="30分" android:textSize="16sp"
+                    android:background="@drawable/btn_settings_bg" android:textColor="@color/btn_text" />
+                <Button android:id="@+id/btnInt45" android:layout_width="0dp" android:layout_columnWeight="1"
+                    android:layout_height="50dp" android:layout_margin="4dp" android:text="45分" android:textSize="16sp"
+                    android:background="@drawable/btn_settings_bg" android:textColor="@color/btn_text" />
+                <Button android:id="@+id/btnInt60" android:layout_width="0dp" android:layout_columnWeight="1"
+                    android:layout_height="50dp" android:layout_margin="4dp" android:text="60分" android:textSize="16sp"
+                    android:background="@drawable/btn_settings_bg" android:textColor="@color/btn_text" />
+                <Button android:id="@+id/btnInt90" android:layout_width="0dp" android:layout_columnWeight="1"
+                    android:layout_height="50dp" android:layout_margin="4dp" android:text="90分" android:textSize="16sp"
+                    android:background="@drawable/btn_settings_bg" android:textColor="@color/btn_text" />
+                <Button android:id="@+id/btnInt120" android:layout_width="0dp" android:layout_columnWeight="1"
+                    android:layout_height="50dp" android:layout_margin="4dp" android:text="120分" android:textSize="16sp"
+                    android:background="@drawable/btn_settings_bg" android:textColor="@color/btn_text" />
+                <Button android:id="@+id/btnInt10s" android:layout_width="0dp" android:layout_columnWeight="2"
+                    android:layout_height="50dp" android:layout_margin="4dp" android:text="10秒·测试（仅用于联调）" android:textSize="16sp"
+                    android:background="@drawable/btn_settings_bg" android:textColor="@color/highlight" />
             </GridLayout>
 
             <LinearLayout
@@ -434,33 +236,17 @@
                 android:layout_height="wrap_content"
                 android:orientation="horizontal"
                 android:gravity="center_vertical">
-
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="自定义(分钟)："
-                    android:textColor="@color/text_primary"
-                    android:textSize="16sp" />
-
-                <EditText
-                    android:id="@+id/etCustomInterval"
-                    android:layout_width="80dp"
-                    android:layout_height="50dp"
-                    android:inputType="number"
-                    android:gravity="center"
-                    android:textColor="@color/text_primary"
-                    android:background="@drawable/btn_settings_bg"
-                    android:padding="8dp" />
-
-                <Button
-                    android:id="@+id/btnApplyCustomInterval"
-                    android:layout_width="wrap_content"
-                    android:layout_height="50dp"
-                    android:layout_marginStart="8dp"
-                    android:text="应用"
-                    android:textSize="16sp"
-                    android:background="@drawable/btn_settings_bg"
-                    android:textColor="@color/btn_text" />
+                
+                <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                    android:text="自定义(分钟)：" android:textColor="@color/text_primary" android:textSize="16sp" />
+                    
+                <EditText android:id="@+id/etCustomInterval" android:layout_width="80dp" android:layout_height="50dp"
+                    android:inputType="number" android:gravity="center" android:textColor="@color/text_primary"
+                    android:background="@drawable/btn_settings_bg" android:padding="8dp" />
+                    
+                <Button android:id="@+id/btnApplyCustomInterval" android:layout_width="wrap_content" android:layout_height="50dp"
+                    android:layout_marginStart="8dp" android:text="应用" android:textSize="16sp"
+                    android:background="@drawable/btn_settings_bg" android:textColor="@color/btn_text" />
             </LinearLayout>
         </LinearLayout>
 
@@ -478,7 +264,7 @@
                 android:id="@+id/tvUnlockCount"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:textColor="@color/text_primary"
+                android:textColor="#333333"
                 android:textSize="18sp"
                 android:textStyle="bold"
                 android:layout_marginBottom="16dp" />
@@ -488,139 +274,56 @@
                 android:layout_height="wrap_content"
                 android:orientation="horizontal">
 
-                <Button
-                    android:id="@+id/btnUnlock1"
-                    android:layout_width="0dp"
-                    android:layout_weight="1"
-                    android:layout_height="50dp"
-                    android:layout_margin="4dp"
-                    android:text="1题"
-                    android:textSize="16sp"
-                    android:background="@drawable/btn_settings_bg"
-                    android:textColor="@color/btn_text" />
-
-                <Button
-                    android:id="@+id/btnUnlock3"
-                    android:layout_width="0dp"
-                    android:layout_weight="1"
-                    android:layout_height="50dp"
-                    android:layout_margin="4dp"
-                    android:text="3题"
-                    android:textSize="16sp"
-                    android:background="@drawable/btn_settings_bg"
-                    android:textColor="@color/btn_text" />
-
-                <Button
-                    android:id="@+id/btnUnlock5"
-                    android:layout_width="0dp"
-                    android:layout_weight="1"
-                    android:layout_height="50dp"
-                    android:layout_margin="4dp"
-                    android:text="5题"
-                    android:textSize="16sp"
-                    android:background="@drawable/btn_settings_bg"
-                    android:textColor="@color/btn_text" />
-
-                <Button
-                    android:id="@+id/btnUnlock10"
-                    android:layout_width="0dp"
-                    android:layout_weight="1"
-                    android:layout_height="50dp"
-                    android:layout_margin="4dp"
-                    android:text="10题"
-                    android:textSize="16sp"
-                    android:background="@drawable/btn_settings_bg"
-                    android:textColor="@color/btn_text" />
+                <Button android:id="@+id/btnUnlock1" android:layout_width="0dp" android:layout_weight="1"
+                    android:layout_height="50dp" android:layout_margin="4dp" android:text="1题" android:textSize="16sp"
+                    android:background="@drawable/btn_settings_bg" android:textColor="@color/btn_text" />
+                <Button android:id="@+id/btnUnlock3" android:layout_width="0dp" android:layout_weight="1"
+                    android:layout_height="50dp" android:layout_margin="4dp" android:text="3题" android:textSize="16sp"
+                    android:background="@drawable/btn_settings_bg" android:textColor="@color/btn_text" />
+                <Button android:id="@+id/btnUnlock5" android:layout_width="0dp" android:layout_weight="1"
+                    android:layout_height="50dp" android:layout_margin="4dp" android:text="5题" android:textSize="16sp"
+                    android:background="@drawable/btn_settings_bg" android:textColor="@color/btn_text" />
+                <Button android:id="@+id/btnUnlock10" android:layout_width="0dp" android:layout_weight="1"
+                    android:layout_height="50dp" android:layout_margin="4dp" android:text="10题" android:textSize="16sp"
+                    android:background="@drawable/btn_settings_bg" android:textColor="@color/btn_text" />
             </LinearLayout>
         </LinearLayout>
 
         <!-- ===== 家长 PIN ===== -->
-        <Button
-            android:id="@+id/btnSetPin"
-            android:layout_width="match_parent"
-            android:layout_height="50dp"
-            android:layout_marginBottom="12dp"
-            android:text="修改家长 PIN 码"
-            android:textSize="18sp"
-            android:background="@drawable/btn_settings_bg"
-            android:textColor="@color/btn_text" />
+        <Button android:id="@+id/btnSetPin" android:layout_width="match_parent" android:layout_height="50dp"
+            android:layout_marginBottom="12dp" android:text="修改家长 PIN 码" android:textSize="18sp"
+            android:background="@drawable/btn_settings_bg" android:textColor="@color/btn_text" />
 
-        <Button
-            android:id="@+id/btnSetSecurity"
-            android:layout_width="match_parent"
-            android:layout_height="50dp"
-            android:layout_marginBottom="12dp"
-            android:text="设置解锁问题（忘记PIN时用）"
-            android:textSize="18sp"
-            android:background="@drawable/btn_settings_bg"
-            android:textColor="@color/btn_text" />
+        <Button android:id="@+id/btnSetSecurity" android:layout_width="match_parent" android:layout_height="50dp"
+            android:layout_marginBottom="12dp" android:text="设置解锁问题（忘记PIN时用）" android:textSize="18sp"
+            android:background="@drawable/btn_settings_bg" android:textColor="@color/btn_text" />
 
-        <TextView
-            android:id="@+id/tvSecurityHint"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="默认 PIN：1234｜默认答案：母亲 1975、父亲 1976，建议修改"
-            android:textColor="@color/text_secondary"
-            android:textSize="14sp"
-            android:gravity="center"
-            android:layout_marginBottom="24dp" />
+        <TextView android:id="@+id/tvSecurityHint" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="默认 PIN：1234｜默认答案：母亲 1975、父亲 1976，建议修改" android:textColor="@color/text_secondary"
+            android:textSize="14sp" android:gravity="center" android:layout_marginBottom="24dp" />
 
         <!-- ===== 操作区 ===== -->
-        <TextView
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:text="操作控制"
-            android:textColor="@color/highlight"
-            android:textSize="18sp"
-            android:textStyle="bold"
-            android:layout_marginBottom="12dp" />
+        <TextView android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:text="操作控制" android:textColor="@color/highlight" android:textSize="18sp"
+            android:textStyle="bold" android:layout_marginBottom="12dp" />
 
-        <TextView
-            android:id="@+id/tvMode"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:textColor="@color/text_primary"
-            android:textSize="18sp"
-            android:layout_marginBottom="12dp" />
+        <TextView android:id="@+id/tvMode" android:layout_width="wrap_content" android:layout_height="wrap_content"
+            android:textColor="@color/text_primary" android:textSize="18sp" android:layout_marginBottom="12dp" />
 
-        <Button
-            android:id="@+id/btnEnableChild"
-            android:layout_width="match_parent"
-            android:layout_height="56dp"
-            android:layout_marginBottom="12dp"
-            android:text="开启孩子模式（立即锁屏）"
-            android:textSize="18sp"
-            android:textStyle="bold"
-            android:background="@drawable/btn_settings_bg"
-            android:textColor="@color/correct_green" />
+        <Button android:id="@+id/btnEnableChild" android:layout_width="match_parent" android:layout_height="56dp"
+            android:layout_marginBottom="12dp" android:text="开启孩子模式（立即锁屏）" android:textSize="18sp"
+            android:textStyle="bold" android:backgroundTint="#4CAF50" android:textColor="#FFFFFF" />
 
-        <Button
-            android:id="@+id/btnEnableParent"
-            android:layout_width="match_parent"
-            android:layout_height="56dp"
-            android:layout_marginBottom="16dp"
-            android:text="切换到家长模式（解锁）"
-            android:textSize="18sp"
-            android:background="@drawable/btn_settings_bg"
-            android:textColor="@color/btn_text" />
+        <Button android:id="@+id/btnEnableParent" android:layout_width="match_parent" android:layout_height="56dp"
+            android:layout_marginBottom="16dp" android:text="切换到家长模式（解锁）" android:textSize="18sp"
+            android:background="@drawable/btn_settings_bg" android:textColor="@color/btn_text" />
 
-        <Button
-            android:id="@+id/btnAdminProtect"
-            android:layout_width="match_parent"
-            android:layout_height="50dp"
-            android:layout_marginBottom="12dp"
-            android:text="开启防卸载保护（设备管理器）"
-            android:textSize="16sp"
-            android:background="@drawable/btn_settings_bg"
-            android:textColor="@color/btn_text" />
+        <Button android:id="@+id/btnAdminProtect" android:layout_width="match_parent" android:layout_height="50dp"
+            android:layout_marginBottom="12dp" android:text="开启防卸载保护（设备管理器）" android:textSize="16sp"
+            android:background="@drawable/btn_settings_bg" android:textColor="@color/btn_text" />
 
-        <TextView
-            android:id="@+id/tvAdminHint"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:textColor="@color/text_secondary"
-            android:textSize="14sp"
-            android:gravity="center"
+        <TextView android:id="@+id/tvAdminHint" android:layout_width="match_parent" android:layout_height="wrap_content"
+            android:textColor="@color/text_secondary" android:textSize="14sp" android:gravity="center"
             android:layout_marginBottom="24dp" />
 
     </LinearLayout>
