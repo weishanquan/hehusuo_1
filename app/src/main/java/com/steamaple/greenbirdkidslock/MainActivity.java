@@ -1014,30 +1014,44 @@ public class MainActivity extends AppCompatActivity {
 
         boolean child = pref.isChildMode();
         tvMode.setText("当前模式：" + (child ? "孩子模式（答题解锁）" : "家长模式（不弹题）"));
+        
+        // --- 权限状态与文案说明 ---
         boolean canOverlay = Build.VERSION.SDK_INT < Build.VERSION_CODES.M
                 || Settings.canDrawOverlays(this);
         boolean canBattery = isIgnoringBatteryOptimizations();
+        // 开机自启动属于系统级设置，App 无法准确获取状态，这里通过提示语引导（假设未开启则提醒）
+        boolean canAutoStart = false; 
+
         tvOverlayHint.setGravity(Gravity.START);
+        StringBuilder sb = new StringBuilder();
         
+        // 1. 悬浮窗权限
+        if (canOverlay) {
+            sb.append("✅「悬浮窗」权限：已开启\n开启孩子模式后会正常弹出答题面页，答对设定的题数会自动解锁，而且孩子按HOME也不能绕过锁屏。\n\n");
+        } else {
+            sb.append("❌「悬浮窗」权限：未开启\n从 Android 10 开始，系统会拦截后台自动弹出答题界面。开启后，到点会用全屏悬浮窗挡住屏幕，点击即可答题；不开启时，按 HOME 可能绕过锁屏。\n\n");
+        }
+
+        // 2. 电池白名单
+        if (canBattery) {
+            sb.append("✅「电池白名单」：已开启\n系统不会为了省电而强行杀掉锁屏服务，确保到点能准时弹题。\n\n");
+        } else {
+            sb.append("❌「电池白名单」：未开启\n系统为了省电可能会在后台杀掉本应用，导致到点不弹题或计时器失效。请加入白名单。\n\n");
+        }
+
+        // 3. 开机自启动（通过通用引导文案）
+        sb.append("💡「开机自启动」：请手动确认\n若未开启，关机重启后可能无法自动恢复锁屏。请去系统安全中心/自启动管理中允许本应用。");
+
+        tvOverlayHint.setText(sb.toString());
+        
+        // 根据是否全部开启（悬浮窗+电池）来设置文字颜色，全部开启为绿色，否则为红/灰色
         if (canOverlay && canBattery) {
-            tvOverlayHint.setText("✅ 悬浮窗权限：已开启\n✅ 电池白名单：已开启");
             tvOverlayHint.setTextColor(getResources().getColor(R.color.correct_green));
         } else {
-            StringBuilder sb = new StringBuilder();
-            if (canOverlay) {
-                sb.append("✅ 悬浮窗权限：已开启\n");
-            } else {
-                sb.append("❌ 悬浮窗权限：未开启\n");
-            }
-            if (canBattery) {
-                sb.append("✅ 电池白名单：已开启");
-            } else {
-                sb.append("❌ 电池白名单：未开启（后台会被杀）");
-            }
-            tvOverlayHint.setText(sb.toString());
             tvOverlayHint.setTextColor(getResources().getColor(R.color.wrong_red));
         }
-        
+
+        // --- 状态文字逻辑 ---
         tvInterval.setText("出题间隔（自由观看）：" + formatInterval(pref.getIntervalSeconds()));
         tvUnlockCount.setText("解锁题数：" + pref.getUnlockCount() + " 道连续答对");
         
@@ -1062,6 +1076,7 @@ public class MainActivity extends AppCompatActivity {
             tvRemaining.setText("");
         }
 
+        // --- 防卸载保护逻辑 ---
         boolean adminActive = isAdminActive();
         btnAdminProtect.setText(adminActive
                 ? "关闭防卸载保护（关闭后才能卸载）"
