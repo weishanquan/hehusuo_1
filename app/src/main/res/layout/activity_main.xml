@@ -134,8 +134,9 @@
                 android:textStyle="bold"
                 android:layout_marginBottom="16dp" />
 
+            <!-- 1. 适用年级 -->
             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" 
-                android:text="适用年级" android:textColor="@color/text_secondary" android:layout_marginBottom="8dp" />
+                android:text="1. 选择年级" android:textColor="#666666" android:layout_marginBottom="8dp" />
             <GridLayout
                 android:id="@+id/gridGrades"
                 android:layout_width="match_parent" android:layout_height="wrap_content"
@@ -151,26 +152,50 @@
                 <CheckBox android:id="@+id/cbG9" android:text="初三" android:textColor="#333333" />
             </GridLayout>
 
+            <!-- 2. 学科范围 (动态生成) -->
             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" 
-                android:text="学科范围" android:textColor="@color/text_secondary" android:layout_marginBottom="8dp" />
+                android:text="2. 选择学科（随年级变化）" android:textColor="#666666" android:layout_marginBottom="8dp" />
             <GridLayout
                 android:id="@+id/gridSubjects"
                 android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:columnCount="3" android:layout_marginBottom="16dp">
-                <!-- 修改点：把 @color/text_primary 改成 #333333 -->
-                <CheckBox android:id="@+id/cbChinese" android:text="语文" android:textColor="#333333" />
-                <CheckBox android:id="@+id/cbMath" android:text="数学" android:textColor="#333333" />
-                <CheckBox android:id="@+id/cbEnglish" android:text="英语" android:textColor="#333333" />
-                <CheckBox android:id="@+id/cbLife" android:text="生活安全" android:textColor="#333333" />
             </GridLayout>
 
+            <!-- 3. 独立生活安全板块 -->
             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" 
-                android:text="难度与学期" android:textColor="@color/text_secondary" android:layout_marginBottom="8dp" />
-            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginBottom="20dp">
-                <Spinner android:id="@+id/spinnerDifficulty" android:layout_width="0dp" android:layout_weight="1" android:layout_height="40dp" android:background="#F0F0F0" />
-                <Spinner android:id="@+id/spinnerSemester" android:layout_width="0dp" android:layout_weight="1" android:layout_height="40dp" android:layout_marginStart="8dp" android:background="#F0F0F0" />
+                android:text="3. 独立生活安全板块" android:textColor="#666666" android:layout_marginBottom="8dp" />
+            <CheckBox 
+                android:id="@+id/cbLifeSafety"
+                android:layout_width="wrap_content" 
+                android:layout_height="wrap_content"
+                android:text="包含生活安全题库（用电/急救/饮食等）" 
+                android:textColor="#333333"
+                android:layout_marginBottom="16dp" />
+
+            <!-- 4. 学期与难度 -->
+            <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" 
+                android:text="4. 学期与难度" android:textColor="#666666" android:layout_marginBottom="8dp" />
+            <LinearLayout 
+                android:layout_width="match_parent" 
+                android:layout_height="wrap_content" 
+                android:orientation="horizontal" 
+                android:layout_marginBottom="20dp">
+                <Spinner 
+                    android:id="@+id/spinnerSemester" 
+                    android:layout_width="0dp" 
+                    android:layout_weight="1" 
+                    android:layout_height="45dp" 
+                    android:background="#F0F0F0" />
+                <Spinner 
+                    android:id="@+id/spinnerDifficulty" 
+                    android:layout_width="0dp" 
+                    android:layout_weight="1" 
+                    android:layout_height="45dp" 
+                    android:layout_marginStart="8dp" 
+                    android:background="#F0F0F0" />
             </LinearLayout>
 
+            <!-- 同步按钮 -->
             <Button
                 android:id="@+id/btnSyncBank"
                 android:layout_width="match_parent"
@@ -239,10 +264,10 @@
                 android:gravity="center_vertical">
                 
                 <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
-                    android:text="自定义(分钟)：" android:textColor="@color/text_primary" android:textSize="16sp" />
+                    android:text="自定义(分钟)：" android:textColor="#333333" android:textSize="16sp" />
                     
                 <EditText android:id="@+id/etCustomInterval" android:layout_width="80dp" android:layout_height="50dp"
-                    android:inputType="number" android:gravity="center" android:textColor="@color/text_primary"
+                    android:inputType="number" android:gravity="center" android:textColor="#333333"
                     android:background="@drawable/btn_settings_bg" android:padding="8dp" />
                     
                 <Button android:id="@+id/btnApplyCustomInterval" android:layout_width="wrap_content" android:layout_height="50dp"
