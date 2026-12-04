@@ -76,7 +76,7 @@
                             android:layout_weight="1"
                             android:layout_height="50dp"
                             android:layout_marginEnd="8dp"
-                            android:text="立即购买"
+                            android:text="获取激活码"
                             android:textColor="#FFFFFF"
                             android:textSize="16sp"
                             android:backgroundTint="#1E5A46" />
