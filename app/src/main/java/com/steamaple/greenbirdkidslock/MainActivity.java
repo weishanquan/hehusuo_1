@@ -5,6 +5,7 @@ import android.app.admin.DevicePolicyManager;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -15,6 +16,9 @@ import android.provider.Settings;
 import android.util.Log;
 import android.view.Gravity;
 import android.view.View;
+import android.view.ViewGroup;
+import android.widget.AdapterView;
+import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.EditText;
@@ -48,7 +52,7 @@ public class MainActivity extends AppCompatActivity {
     private boolean launchedGate = false;
 
     private TextView tvStatus, tvRemaining, tvMode, tvInterval, tvUnlockCount, tvOverlayHint;
-    private TextView tvVipTitle, tvVipSubtitle, tvAdminHint, tvFilterPreview;
+    private TextView tvVipTitle, tvVipSubtitle, tvAdminHint;
     private Button btnEnableChild, btnEnableParent, btnAdminProtect;
     private Button btnBuyVip, btnInputVip;
     
@@ -59,8 +63,8 @@ public class MainActivity extends AppCompatActivity {
     private int currentGrade = 1;
     private final String[] gradeStrings = {"", "一年级", "二年级", "三年级", "四年级", "五年级", "六年级", "初一", "初二", "初三"};
     
-    // 下拉框数据源
-    private final String[] diffs = {"简单 (easy)", "中等 (medium)", "困难 (hard)", "不限难度"};
+    // 纯中文展示
+    private final String[] diffs = {"简单", "中等", "困难", "不限难度"};
     private final String[] sems = {"上学期", "下学期", "不限学期"};
     
     private boolean permissionPromptShown = false;
@@ -232,7 +236,6 @@ public class MainActivity extends AppCompatActivity {
             }
         });
         
-        // 绑定“从云端同步”按钮
         findViewById(R.id.btnSyncBank).setOnClickListener(v -> syncBankFromCloud());
     }
 
@@ -245,20 +248,33 @@ public class MainActivity extends AppCompatActivity {
         spinnerSemester = findViewById(R.id.spinnerSemester);
         spinnerDifficulty = findViewById(R.id.spinnerDifficulty);
 
-        // 初始化学期和难度的 Spinner
-        spinnerSemester.setAdapter(new android.widget.ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, sems));
-        spinnerDifficulty.setAdapter(new android.widget.ArrayAdapter<>(this, android.R.layout.simple_spinner_dropdown_item, diffs));
+        // 自定义 ArrayAdapter，强制下拉框文字为深灰色
+        ArrayAdapter<String> semAdapter = new ArrayAdapter<String>(this, android.R.layout.simple_spinner_dropdown_item, sems) {
+            @Override
+            public View getView(int position, View convertView, ViewGroup parent) {
+                TextView v = (TextView) super.getView(position, convertView, parent);
+                v.setTextColor(Color.parseColor("#333333"));
+                return v;
+            }
+        };
+        ArrayAdapter<String> diffAdapter = new ArrayAdapter<String>(this, android.R.layout.simple_spinner_dropdown_item, diffs) {
+            @Override
+            public View getView(int position, View convertView, ViewGroup parent) {
+                TextView v = (TextView) super.getView(position, convertView, parent);
+                v.setTextColor(Color.parseColor("#333333"));
+                return v;
+            }
+        };
+        spinnerSemester.setAdapter(semAdapter);
+        spinnerDifficulty.setAdapter(diffAdapter);
 
-        // 年级 CheckBox ID 数组
         int[] gradeIds = {R.id.cbG1, R.id.cbG2, R.id.cbG3, R.id.cbG4, R.id.cbG5, R.id.cbG6, R.id.cbG7, R.id.cbG8, R.id.cbG9};
 
-        // 年级互斥监听器
         for (int i = 0; i < gradeIds.length; i++) {
             final int grade = i + 1;
             CheckBox cb = findViewById(gradeIds[i]);
             cb.setOnCheckedChangeListener((buttonView, isChecked) -> {
                 if (isChecked) {
-                    // 取消勾选其他年级
                     for (int id : gradeIds) {
                         if (id != gradeIds[grade - 1]) {
                             ((CheckBox) findViewById(id)).setChecked(false);
@@ -270,7 +286,6 @@ public class MainActivity extends AppCompatActivity {
             });
         }
 
-        // 默认勾选一年级并加载
         ((CheckBox) findViewById(R.id.cbG1)).setChecked(true);
         updateSubjectsForGrade(1);
     }
@@ -282,7 +297,6 @@ public class MainActivity extends AppCompatActivity {
         gridSubjects.removeAllViews();
         String[] subjects;
 
-        // 依据你的 JSON 题库数据，分配学科
         if (grade >= 1 && grade <= 6) {
             subjects = new String[]{"语文", "数学", "英语", "科学"};
         } else if (grade == 7) {
@@ -293,13 +307,13 @@ public class MainActivity extends AppCompatActivity {
             subjects = new String[]{"语文", "数学", "英语", "历史", "物理", "化学", "道法"};
         }
 
-        // 动态添加 CheckBox 到 GridLayout
         for (String subject : subjects) {
             CheckBox cb = new CheckBox(this);
             cb.setText(subject);
-            cb.setTextColor(android.graphics.Color.parseColor("#333333"));
+            cb.setTextColor(Color.parseColor("#333333"));
+            // 默认把该年级的学科全部勾上
+            cb.setChecked(true);
             
-            // 使用完全安全的 GridLayout.LayoutParams
             GridLayout.LayoutParams params = new GridLayout.LayoutParams();
             params.columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f);
             params.setMargins(0, 0, 0, 16);
@@ -313,11 +327,9 @@ public class MainActivity extends AppCompatActivity {
      * 同步云端题库（带筛选参数）
      */
     private void syncBankFromCloud() {
-        // 收集勾选的年级
         List<String> selectedGrades = new ArrayList<>();
         selectedGrades.add(gradeStrings[currentGrade]);
 
-        // 收集勾选的学科
         List<String> selectedSubjects = new ArrayList<>();
         for (int i = 0; i < gridSubjects.getChildCount(); i++) {
             CheckBox cb = (CheckBox) gridSubjects.getChildAt(i);
@@ -325,7 +337,7 @@ public class MainActivity extends AppCompatActivity {
                 selectedSubjects.add(cb.getText().toString());
             }
         }
-        // 独立生活安全
+        
         if (cbLifeSafety.isChecked()) {
             selectedSubjects.add("生活安全");
         }
@@ -335,9 +347,8 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
 
-        // 获取学期和难度代号
-        String selectedSemester = String.valueOf(spinnerSemester.getSelectedItemPosition() + 1); // 1=上，2=下，3=不限
-        if (spinnerSemester.getSelectedItemPosition() == 2) selectedSemester = "0"; // 后端约定 0 为不限
+        String selectedSemester = String.valueOf(spinnerSemester.getSelectedItemPosition() + 1);
+        if (spinnerSemester.getSelectedItemPosition() == 2) selectedSemester = "0";
 
         String selectedDiff = "easy";
         if (spinnerDifficulty.getSelectedItemPosition() == 0) selectedDiff = "easy";
