@@ -157,10 +157,11 @@
                 android:id="@+id/gridSubjects"
                 android:layout_width="match_parent" android:layout_height="wrap_content"
                 android:columnCount="3" android:layout_marginBottom="16dp">
-                <CheckBox android:id="@+id/cbChinese" android:text="语文" android:textColor="@color/text_primary" />
-                <CheckBox android:id="@+id/cbMath" android:text="数学" android:textColor="@color/text_primary" />
-                <CheckBox android:id="@+id/cbEnglish" android:text="英语" android:textColor="@color/text_primary" />
-                <CheckBox android:id="@+id/cbLife" android:text="生活安全" android:textColor="@color/text_primary" />
+                <!-- 修改点：把 @color/text_primary 改成 #333333 -->
+                <CheckBox android:id="@+id/cbChinese" android:text="语文" android:textColor="#333333" />
+                <CheckBox android:id="@+id/cbMath" android:text="数学" android:textColor="#333333" />
+                <CheckBox android:id="@+id/cbEnglish" android:text="英语" android:textColor="#333333" />
+                <CheckBox android:id="@+id/cbLife" android:text="生活安全" android:textColor="#333333" />
             </GridLayout>
 
             <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" 
