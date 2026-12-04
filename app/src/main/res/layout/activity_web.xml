@@ -7,7 +7,7 @@
     android:layout_marginStart="2dp"
     android:layout_marginEnd="2dp"
     android:layout_marginTop="2dp"    
-    android:layout_marginBottom="20dp" 
+    android:layout_marginBottom="20dp">
 
     <!-- 顶部标题栏 + 关闭按钮 -->
     <RelativeLayout
