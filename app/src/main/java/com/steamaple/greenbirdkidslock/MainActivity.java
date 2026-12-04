@@ -73,7 +73,8 @@ public class MainActivity extends AppCompatActivity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        pref = new PrefManager(this);
+         setContentView(R.layout.activity_main);
+    /*     pref = new PrefManager(this);
 
         try {
             bank = QuestionBank.loadFromAssets(this);
@@ -102,11 +103,11 @@ public class MainActivity extends AppCompatActivity {
 
         setContentView(R.layout.activity_main);
         initViews();
-        setupListeners();
+        setupListeners();   */
         updateStatus();
         promptPermissionsIfNeeded();
         launchedGate = true;
-    }
+    }  
 
     @Override
     protected void onResume() {
