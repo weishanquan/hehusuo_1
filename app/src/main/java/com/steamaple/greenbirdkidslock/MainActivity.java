@@ -17,7 +17,7 @@ import android.view.Gravity;
 import android.widget.Button;
 import android.widget.CheckBox;
 import android.widget.EditText;
-import android.widget.GridLayout;
+import android.widget.LinearLayout;
 import android.widget.LinearLayout;
 import android.widget.RadioButton;
 import android.widget.RadioGroup;
@@ -51,7 +51,7 @@ public class MainActivity extends AppCompatActivity {
     private TextView tvVipTitle, tvVipSubtitle, tvAdminHint, tvFilterPreview;
     private Button btnEnableChild, btnEnableParent, btnAdminProtect;
     private Button btnBuyVip, btnInputVip;
-    private GridLayout gridSubjects;
+    private LinearLayout gridSubjects;
     private CheckBox cbLifeSafety;
     private Spinner spinnerDifficulty, spinnerSemester;
     private int currentGrade = 1;
@@ -238,13 +238,13 @@ if (subjects != null) {
     for (String subject : subjects) {
         CheckBox cb = new CheckBox(this);
         cb.setText(subject);
-        cb.setTextColor(getResources().getColor(R.color.text_primary)); 
+        cb.setTextColor(getResources().getColor(R.color.text_primary));
         
-        // 使用 LinearLayout.LayoutParams 代替 GridLayout.LayoutParams，防止强转崩溃
-        android.widget.LinearLayout.LayoutParams params = new android.widget.LinearLayout.LayoutParams(
-                android.widget.LinearLayout.LayoutParams.WRAP_CONTENT,
-                android.widget.LinearLayout.LayoutParams.WRAP_CONTENT);
-        params.setMargins(0, 0, dp(16), dp(8)); // 右间距16，下间距8
+        // 这里只设置 Padding 和 Margin，千万不要强转 GridLayout/LayoutParams
+        LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, 
+                LinearLayout.LayoutParams.WRAP_CONTENT);
+        params.setMargins(0, 0, dp(16), 0); // 右侧留点空隙
         cb.setLayoutParams(params);
         
         cb.setOnCheckedChangeListener((buttonView, isChecked) -> updatePreview.run());
