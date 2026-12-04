@@ -233,20 +233,24 @@ public class MainActivity extends AppCompatActivity {
             else if (checkedId == R.id.rbG9) currentGrade = 9;
 
             gridSubjects.removeAllViews();
-            String[] subjects = gradeSubjectsMap.get(currentGrade);
-            if (subjects != null) {
-                for (String subject : subjects) {
-                    CheckBox cb = new CheckBox(this);
-                    cb.setText(subject);
-                    cb.setTextColor(android.graphics.Color.parseColor("#333333")); // >>> 建议改为 getResources().getColor(R.color.text_primary)
-                    GridLayout.LayoutParams params = new GridLayout.LayoutParams();
-                    params.columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f);
-                    params.setMargins(0, 0, 0, dp(16));
-                    cb.setLayoutParams(params);
-                    cb.setOnCheckedChangeListener((buttonView, isChecked) -> updatePreview.run());
-                    gridSubjects.addView(cb);
-                }
-            }
+String[] subjects = gradeSubjectsMap.get(currentGrade);
+if (subjects != null) {
+    for (String subject : subjects) {
+        CheckBox cb = new CheckBox(this);
+        cb.setText(subject);
+        cb.setTextColor(getResources().getColor(R.color.text_primary)); 
+        
+        // 使用 LinearLayout.LayoutParams 代替 GridLayout.LayoutParams，防止强转崩溃
+        android.widget.LinearLayout.LayoutParams params = new android.widget.LinearLayout.LayoutParams(
+                android.widget.LinearLayout.LayoutParams.WRAP_CONTENT,
+                android.widget.LinearLayout.LayoutParams.WRAP_CONTENT);
+        params.setMargins(0, 0, dp(16), dp(8)); // 右间距16，下间距8
+        cb.setLayoutParams(params);
+        
+        cb.setOnCheckedChangeListener((buttonView, isChecked) -> updatePreview.run());
+        gridSubjects.addView(cb);
+    }
+}
             if (gridSubjects.getChildCount() > 0) {
                 ((CheckBox) gridSubjects.getChildAt(0)).setChecked(true);
             }
