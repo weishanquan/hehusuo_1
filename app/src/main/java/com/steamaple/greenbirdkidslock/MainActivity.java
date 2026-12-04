@@ -12,7 +12,6 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.PowerManager;
 import android.provider.Settings;
-import android.text.InputType;
 import android.util.Log;
 import android.view.Gravity;
 import android.widget.Button;
@@ -46,7 +45,6 @@ public class MainActivity extends AppCompatActivity {
     private QuestionBank bank;
     private final Handler handler = new Handler(Looper.getMainLooper());
 
-    // 新增：闸门标志，防止视图未初始化就执行定时更新导致空指针
     private boolean launchedGate = false;
 
     private TextView tvStatus, tvRemaining, tvMode, tvInterval, tvUnlockCount, tvOverlayHint;
@@ -77,7 +75,6 @@ public class MainActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         pref = new PrefManager(this);
 
-        // 捕获题库加载异常，防止assets缺失闪退
         try {
             bank = QuestionBank.loadFromAssets(this);
         } catch (Exception e) {
@@ -86,6 +83,7 @@ public class MainActivity extends AppCompatActivity {
         }
 
         if (pref.isLocked()) {
+            launchedGate = false; // >>> 修正：明确不启动轮询
             Intent lockIntent = new Intent(this, LockScreenActivity.class);
             lockIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
             startActivity(lockIntent);
@@ -93,6 +91,7 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
         if (pref.isChildMode()) {
+            launchedGate = false; // >>> 修正
             Intent gate = new Intent(this, LockScreenActivity.class);
             gate.putExtra(LockScreenActivity.EXTRA_PARENT_GATE, true);
             gate.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
@@ -106,15 +105,12 @@ public class MainActivity extends AppCompatActivity {
         setupListeners();
         updateStatus();
         promptPermissionsIfNeeded();
-
-        // 全部视图初始化完毕，放行handler定时刷新
         launchedGate = true;
     }
 
     @Override
     protected void onResume() {
         super.onResume();
-        // 闸门打开才启动轮询，避免控件还没初始化就回调
         if (launchedGate) {
             handler.post(updateRunnable);
         }
@@ -156,8 +152,6 @@ public class MainActivity extends AppCompatActivity {
         tvFilterPreview = findViewById(R.id.tvFilterPreview);
         spinnerDifficulty = findViewById(R.id.spinnerDifficulty);
         spinnerSemester = findViewById(R.id.spinnerSemester);
-
-        // 已删除原先动态GradientDrawable覆盖按钮背景的崩溃代码
 
         if (pref.isVipValid()) {
             long remainDays = (pref.getVipExpireTime() - System.currentTimeMillis()) / (1000 * 60 * 60 * 24);
@@ -244,7 +238,7 @@ public class MainActivity extends AppCompatActivity {
                 for (String subject : subjects) {
                     CheckBox cb = new CheckBox(this);
                     cb.setText(subject);
-                    cb.setTextColor(android.graphics.Color.parseColor("#333333"));
+                    cb.setTextColor(android.graphics.Color.parseColor("#333333")); // >>> 建议改为 getResources().getColor(R.color.text_primary)
                     GridLayout.LayoutParams params = new GridLayout.LayoutParams();
                     params.columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f);
                     params.setMargins(0, 0, 0, dp(16));
@@ -382,8 +376,8 @@ public class MainActivity extends AppCompatActivity {
                     runOnUiThread(() -> {
                         try {
                             bank = QuestionBank.loadFromAssets(this);
-                        }catch (Exception e){
-                            Log.e(TAG,"刷新题库失败",e);
+                        } catch (Exception e) {
+                            Log.e(TAG, "刷新题库失败", e);
                         }
                         toast("题库同步成功！锁屏将使用最新题库。");
                     });
@@ -564,7 +558,6 @@ public class MainActivity extends AppCompatActivity {
         Button b = new Button(this);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(56));
-        // 修复：setMargins 4个参数 left top right bottom
         lp.setMargins(dp(4), dp(4), dp(4), dp(4));
         b.setLayoutParams(lp);
         b.setText(text);
@@ -779,7 +772,6 @@ public class MainActivity extends AppCompatActivity {
     private Button pinPadButton(String text) {
         Button b = new Button(this);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(76), dp(56));
-        // 修复：setMargins 4个参数 left top right bottom
         lp.setMargins(dp(4), dp(4), dp(4), dp(4));
         b.setLayoutParams(lp);
         b.setText(text);
@@ -917,7 +909,6 @@ public class MainActivity extends AppCompatActivity {
         dialog.show();
     }
 
-    // updateStatus：增加全部控件判空兜底，规避handler时序导致空指针闪退
     private void updateStatus() {
         if (tvMode == null || tvStatus == null || tvRemaining == null
                 || tvOverlayHint == null || tvInterval == null
