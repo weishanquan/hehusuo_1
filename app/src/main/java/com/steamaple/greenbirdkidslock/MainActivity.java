@@ -17,7 +17,6 @@ import android.util.Log;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
-import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.CheckBox;
@@ -113,6 +112,7 @@ public class MainActivity extends AppCompatActivity {
         initViews();
         setupListeners();
         setupFilters(); // 初始化筛选联动
+        setupBottomNav(); // 初始化底部导航栏
         updateStatus();
         promptPermissionsIfNeeded();
         launchedGate = true;
@@ -236,12 +236,68 @@ public class MainActivity extends AppCompatActivity {
             }
         });
         
+        // 题库同步按钮
         findViewById(R.id.btnSyncBank).setOnClickListener(v -> syncBankFromCloud());
     }
 
-    /**
-     * 初始化题库筛选（年级、学科、学期、难度）
-     */
+    // ================= 底部导航栏逻辑 =================
+    private void setupBottomNav() {
+        TextView navHome = findViewById(R.id.navHome);
+        TextView navSettings = findViewById(R.id.navSettings);
+        TextView navStats = findViewById(R.id.navStats);
+        TextView navMine = findViewById(R.id.navMine);
+
+        View layoutHome = findViewById(R.id.layoutHomeContainer);
+        View layoutSettings = findViewById(R.id.layoutSettingsContainer);
+        View layoutStats = findViewById(R.id.layoutStatsContainer);
+        View layoutMine = findViewById(R.id.layoutMineContainer);
+
+        navHome.setOnClickListener(v -> {
+            layoutHome.setVisibility(View.VISIBLE);
+            layoutSettings.setVisibility(View.GONE);
+            layoutStats.setVisibility(View.GONE);
+            layoutMine.setVisibility(View.GONE);
+            updateNavTextColor(navHome);
+        });
+
+        navSettings.setOnClickListener(v -> {
+            layoutHome.setVisibility(View.GONE);
+            layoutSettings.setVisibility(View.VISIBLE);
+            layoutStats.setVisibility(View.GONE);
+            layoutMine.setVisibility(View.GONE);
+            updateNavTextColor(navSettings);
+        });
+
+        navStats.setOnClickListener(v -> {
+            layoutHome.setVisibility(View.GONE);
+            layoutSettings.setVisibility(View.GONE);
+            layoutStats.setVisibility(View.VISIBLE);
+            layoutMine.setVisibility(View.GONE);
+            updateNavTextColor(navStats);
+        });
+
+        navMine.setOnClickListener(v -> {
+            layoutHome.setVisibility(View.GONE);
+            layoutSettings.setVisibility(View.GONE);
+            layoutStats.setVisibility(View.GONE);
+            layoutMine.setVisibility(View.VISIBLE);
+            updateNavTextColor(navMine);
+        });
+    }
+
+    private void updateNavTextColor(TextView activeNav) {
+        int activeColor = Color.parseColor("#4CAF50"); // 绿色
+        int inactiveColor = Color.parseColor("#999999"); // 灰色
+
+        ((TextView) findViewById(R.id.navHome)).setTextColor(inactiveColor);
+        ((TextView) findViewById(R.id.navSettings)).setTextColor(inactiveColor);
+        ((TextView) findViewById(R.id.navStats)).setTextColor(inactiveColor);
+        ((TextView) findViewById(R.id.navMine)).setTextColor(inactiveColor);
+
+        activeNav.setTextColor(activeColor);
+    }
+
+    // ================= 题库联动逻辑 =================
     private void setupFilters() {
         gridSubjects = findViewById(R.id.gridSubjects);
         cbLifeSafety = findViewById(R.id.cbLifeSafety);
@@ -290,9 +346,6 @@ public class MainActivity extends AppCompatActivity {
         updateSubjectsForGrade(1);
     }
 
-    /**
-     * 动态根据年级生成学科 CheckBox
-     */
     private void updateSubjectsForGrade(int grade) {
         gridSubjects.removeAllViews();
         String[] subjects;
@@ -311,8 +364,7 @@ public class MainActivity extends AppCompatActivity {
             CheckBox cb = new CheckBox(this);
             cb.setText(subject);
             cb.setTextColor(Color.parseColor("#333333"));
-            // 默认把该年级的学科全部勾上
-            cb.setChecked(true);
+            cb.setChecked(true); // 默认全选
             
             GridLayout.LayoutParams params = new GridLayout.LayoutParams();
             params.columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f);
@@ -323,9 +375,6 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
-    /**
-     * 同步云端题库（带筛选参数）
-     */
     private void syncBankFromCloud() {
         List<String> selectedGrades = new ArrayList<>();
         selectedGrades.add(gradeStrings[currentGrade]);
@@ -411,6 +460,7 @@ public class MainActivity extends AppCompatActivity {
         }).start();
     }
 
+    // ================= 其他业务逻辑 =================
     private void showVipInputDialog() {
         EditText input = new EditText(this);
         input.setHint("请输入激活码 (例如 VIPX-XXXX-XXXX)");
