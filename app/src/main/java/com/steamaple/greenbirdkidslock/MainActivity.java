@@ -564,8 +564,11 @@ public class MainActivity extends AppCompatActivity {
                         Log.e(TAG, "解析云端返回的 JSON 失败", e);
                     }
 
-                    if (!isValidBank) {
-                        runOnUiThread(() -> toast("同步失败：云端数据格式错误或题库为空，请检查服务器"));
+                         if (!isValidBank) {
+                        // 👇 临时加这一行，把服务器返回的原话打印出来看看！
+                        final String debugMsg = jsonStr.length() > 100 ? jsonStr.substring(0, 100) + "..." : jsonStr;
+                        runOnUiThread(() -> toast("同步失败，返回内容：" + debugMsg));
+                        Log.e("SERVER_DEBUG", "服务器返回了: " + jsonStr);
                         conn.disconnect();
                         return; // 拦截错误数据，不覆盖本地
                     }
