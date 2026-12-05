@@ -1,83 +1,48 @@
 package com.steamaple.greenbirdkidslock;
 
+import android.annotation.SuppressLint;
 import android.os.Bundle;
-import android.view.View;
-import android.webkit.WebSettings;
+import android.view.KeyEvent;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
-import android.webkit.WebChromeClient;
-import android.widget.ProgressBar;
+import android.widget.ImageView;
 import androidx.appcompat.app.AppCompatActivity;
 
 public class WebActivity extends AppCompatActivity {
-    public static final String EXTRA_URL = "url";
-    private WebView webView;
-    private ProgressBar progressBar;
 
+    public static final String EXTRA_URL = "extra_url";
+    private WebView webView;
+
+    @SuppressLint("SetJavaScriptEnabled")
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_web);
 
         webView = findViewById(R.id.webView);
-        progressBar = findViewById(R.id.progressBar);
+        ImageView ivClose = findViewById(R.id.ivClose);
 
-        View btnClose = findViewById(R.id.ivClose);
-        if (btnClose != null) {
-            btnClose.setOnClickListener(v -> finish());
-        }
-
-        WebSettings settings = webView.getSettings();
-        settings.setJavaScriptEnabled(true);
-        settings.setDomStorageEnabled(true);
-        // 让网页自动缩放适应屏幕宽度
-        settings.setUseWideViewPort(true);
-        settings.setLoadWithOverviewMode(true);
-        settings.setLoadsImagesAutomatically(true);
-        settings.setMixedContentMode(WebSettings.MIXED_CONTENT_ALWAYS_ALLOW);
-
-        webView.setWebViewClient(new WebViewClient() {
-            @Override
-            public boolean shouldOverrideUrlLoading(WebView view, android.webkit.WebResourceRequest request) {
-                view.loadUrl(request.getUrl().toString());
-                return true;
-            }
-        });
-
-        webView.setWebChromeClient(new WebChromeClient() {
-            @Override
-            public void onProgressChanged(WebView view, int newProgress) {
-                if (progressBar != null) {
-                    if (newProgress < 100) {
-                        progressBar.setVisibility(View.VISIBLE);
-                        progressBar.setProgress(newProgress);
-                    } else {
-                        progressBar.setVisibility(View.GONE);
-                    }
-                }
-            }
-        });
+        webView.getSettings().setJavaScriptEnabled(true);
+        
+        // 确保网页内的链接在 WebView 内部跳转，而不是弹到浏览器
+        webView.setWebViewClient(new WebViewClient());
 
         String url = getIntent().getStringExtra(EXTRA_URL);
         if (url != null) {
             webView.loadUrl(url);
         }
+
+        // 修复关闭按钮：点击后平滑退出，回到主界面
+        ivClose.setOnClickListener(v -> finish());
     }
 
+    // 拦截物理返回键和手势返回，优先让网页后退
     @Override
-    public void onBackPressed() {
-        if (webView != null && webView.canGoBack()) {
-            webView.goBack();
-        } else {
-            finish();
+    public boolean onKeyDown(int keyCode, KeyEvent event) {
+        if (keyCode == KeyEvent.KEYCODE_BACK && webView.canGoBack()) {
+            webView.goBack(); // 网页可以后退就后退
+            return true;
         }
-    }
-
-    // 🔴 核心新增：当网页关闭时，解除锁屏的封锁状态
-    @Override
-    protected void onDestroy() {
-        super.onDestroy();
-        // 告诉 LockScreenActivity：网页关了，你可以恢复防绕过机制了！
-        LockScreenActivity.isShowingWeb = false;
+        return super.onKeyDown(keyCode, event);
     }
 }
