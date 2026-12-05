@@ -49,7 +49,7 @@ public class MainActivity extends AppCompatActivity {
     private final Handler handler = new Handler(Looper.getMainLooper());
 
     private boolean launchedGate = false;
-    private AlertDialog vipDialog; // 记录 VIP 弹窗，用于防白屏拦截
+    private AlertDialog vipDialog;
 
     private TextView tvStatus, tvRemaining, tvMode, tvInterval, tvUnlockCount, tvOverlayHint;
     private TextView tvVipTitle, tvVipSubtitle, tvAdminHint;
@@ -63,7 +63,6 @@ public class MainActivity extends AppCompatActivity {
     private int currentGrade = 1;
     private final String[] gradeStrings = {"", "一年级", "二年级", "三年级", "四年级", "五年级", "六年级", "初一", "初二", "初三"};
     
-    // 纯中文展示
     private final String[] diffs = {"简单", "中等", "困难", "不限难度"};
     private final String[] sems = {"上学期", "下学期", "不限学期"};
     
@@ -112,8 +111,8 @@ public class MainActivity extends AppCompatActivity {
         setContentView(R.layout.activity_main);
         initViews();
         setupListeners();
-        setupFilters(); // 初始化筛选联动
-        setupBottomNav(); // 初始化底部导航栏
+        setupFilters(); 
+        setupBottomNav(); 
         updateStatus();
         promptPermissionsIfNeeded();
         launchedGate = true;
@@ -124,7 +123,7 @@ public class MainActivity extends AppCompatActivity {
         super.onResume();
         if (launchedGate) {
             handler.post(updateRunnable);
-            refreshMainUI(); // 强制重绘，防止从网页退回时白屏
+            refreshMainUI(); 
         }
         if (batterySettingsAttempted) {
             batterySettingsAttempted = false;
@@ -142,25 +141,21 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     public void onBackPressed() {
-        // 1. 如果 VIP 弹窗开着，按返回键先关弹窗，并强制刷新底层
         if (vipDialog != null && vipDialog.isShowing()) {
             vipDialog.dismiss();
             refreshMainUI();
             return;
         }
 
-        // 2. 如果不在首页，按返回键切回首页
         View layoutHome = findViewById(R.id.layoutHomeContainer);
         if (layoutHome != null && layoutHome.getVisibility() != View.VISIBLE) {
             findViewById(R.id.navHome).performClick(); 
         } else {
-            // 在首页则正常退出
             super.onBackPressed(); 
         }
     }
     
     private void refreshMainUI() {
-        // 延迟 10 毫秒重绘，避开弹窗或 Activity 关闭的动画冲突
         new Handler(Looper.getMainLooper()).postDelayed(() -> {
             View layoutHome = findViewById(R.id.layoutHomeContainer);
             if (layoutHome != null) {
@@ -191,7 +186,6 @@ public class MainActivity extends AppCompatActivity {
         btnBuyVip = findViewById(R.id.btnBuyVip);
         btnInputVip = findViewById(R.id.btnInputVip);
 
-        // VIP 状态显示逻辑
         if (pref.isVipValid()) {
             long remainDays = (pref.getVipExpireTime() - System.currentTimeMillis()) / (1000 * 60 * 60 * 24);
             tvVipTitle.setText("VIP 会员生效中");
@@ -269,7 +263,6 @@ public class MainActivity extends AppCompatActivity {
             }
         });
         
-        // 题库同步按钮
         findViewById(R.id.btnSyncBank).setOnClickListener(v -> syncBankFromCloud());
     }
 
@@ -307,6 +300,7 @@ public class MainActivity extends AppCompatActivity {
             layoutStats.setVisibility(View.VISIBLE);
             layoutMine.setVisibility(View.GONE);
             updateNavTextColor(navStats);
+            loadStatistics(); // 加载统计数据
         });
 
         navMine.setOnClickListener(v -> {
@@ -319,8 +313,8 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void updateNavTextColor(TextView activeNav) {
-        int activeColor = Color.parseColor("#4CAF50"); // 绿色
-        int inactiveColor = Color.parseColor("#999999"); // 灰色
+        int activeColor = Color.parseColor("#4CAF50");
+        int inactiveColor = Color.parseColor("#999999");
 
         ((TextView) findViewById(R.id.navHome)).setTextColor(inactiveColor);
         ((TextView) findViewById(R.id.navSettings)).setTextColor(inactiveColor);
@@ -328,6 +322,91 @@ public class MainActivity extends AppCompatActivity {
         ((TextView) findViewById(R.id.navMine)).setTextColor(inactiveColor);
 
         activeNav.setTextColor(activeColor);
+    }
+
+    // ================= 统计页面逻辑 =================
+    public static class StatDetail {
+        public String subject;
+        public int count = 0;
+        public int correct = 0;
+        public String getAccuracy() {
+            return count == 0 ? "0%" : Math.round((correct * 100.0f) / count) + "%";
+        }
+        public String getAnalysis() {
+            if (count == 0) return "暂无数据";
+            float acc = (correct * 100.0f) / count;
+            if (acc >= 90) return "优秀，继续保持！";
+            if (acc >= 80) return "良好，还有提升空间。";
+            if (acc >= 60) return "及格，需加强练习。";
+            return "薄弱，建议重点攻克。";
+        }
+    }
+
+    private void loadStatistics() {
+        int totalCount = pref.getTotalAnswered();
+        int totalCorrect = pref.getTotalCorrect();
+        int accuracy = totalCount == 0 ? 0 : Math.round((totalCorrect * 100.0f) / totalCount);
+
+        TextView tvTotalCount = findViewById(R.id.tvStatTotalCount);
+        TextView tvAccuracy = findViewById(R.id.tvStatAccuracy);
+        if (tvTotalCount != null) tvTotalCount.setText(totalCount + " 题");
+        if (tvAccuracy != null) tvAccuracy.setText(accuracy + "%");
+
+        renderPeriodStats(findViewById(R.id.llStat7Days));
+        renderPeriodStats(findViewById(R.id.llStat10Days));
+        renderPeriodStats(findViewById(R.id.llStat30Days));
+
+        renderWrongQuestions();
+    }
+
+    private void renderPeriodStats(LinearLayout container) {
+        if (container == null) return;
+        container.removeAllViews();
+        
+        // 模拟获取当前选择的学科。真实业务中，这里应该根据时间周期查数据库。
+        String[] subjects = {"语文", "数学", "英语", "科学", "生活安全"};
+        
+        for (String sub : subjects) {
+            if (sub.equals("生活安全") && !pref.getFilterSubjects().contains("生活安全")) {
+                continue;
+            }
+
+            StatDetail detail = new StatDetail();
+            detail.subject = sub;
+            // 以下为占位假数据，对接真实答题记录时请替换
+            detail.count = 10; 
+            detail.correct = 8; 
+            if (sub.equals("数学")) { detail.correct = 9; }
+            if (sub.equals("生活安全")) { detail.correct = 5; }
+
+            View item = getLayoutInflater().inflate(android.R.layout.simple_list_item_2, null);
+            TextView text1 = item.findViewById(android.R.id.text1);
+            TextView text2 = item.findViewById(android.R.id.text2);
+            
+            text1.setText(detail.subject + "：" + detail.count + "题 | 正确率 " + detail.getAccuracy());
+            text1.setTextColor(Color.parseColor("#333333"));
+            text2.setText("成绩分析：" + detail.getAnalysis());
+            text2.setTextColor(Color.parseColor("#666666"));
+
+            container.addView(item);
+        }
+    }
+
+    private void renderWrongQuestions() {
+        LinearLayout wrongContainer = findViewById(R.id.llStatWrongQuestions);
+        TextView wrongOverview = findViewById(R.id.tvStatWrongOverview);
+        if (wrongContainer == null || wrongOverview == null) return;
+
+        wrongContainer.removeAllViews();
+        // 假数据占位
+        for (int i = 1; i <= 5; i++) {
+            TextView tv = new TextView(this);
+            tv.setText(i + ". 下列哪一个是声母？ (答错 " + (11 - i) + " 次)");
+            tv.setTextColor(Color.parseColor("#333333"));
+            tv.setPadding(0, 8, 0, 8);
+            wrongContainer.addView(tv);
+        }
+        wrongOverview.setText("累计错题：12 道。");
     }
 
     // ================= 题库联动逻辑 =================
@@ -396,7 +475,7 @@ public class MainActivity extends AppCompatActivity {
             CheckBox cb = new CheckBox(this);
             cb.setText(subject);
             cb.setTextColor(Color.parseColor("#333333"));
-            cb.setChecked(true); // 默认全选
+            cb.setChecked(true); 
             
             GridLayout.LayoutParams params = new GridLayout.LayoutParams();
             params.columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f);
@@ -493,7 +572,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void showVipInputDialog() {
-        if (vipDialog != null && vipDialog.isShowing()) return; // 防止重复弹出
+        if (vipDialog != null && vipDialog.isShowing()) return;
         
         EditText input = new EditText(this);
         input.setHint("请输入激活码 (例如 VIP1-XXXX-XXXX)");
@@ -514,9 +593,7 @@ public class MainActivity extends AppCompatActivity {
                 .setCancelable(true)
                 .create();
                 
-        // 核心修复：监听弹窗的消失，一旦消失，强制刷新底层页面
         vipDialog.setOnDismissListener(dialog -> refreshMainUI());
-        
         vipDialog.show();
     }
 
@@ -668,9 +745,7 @@ public class MainActivity extends AppCompatActivity {
         AlertDialog dialog = new AlertDialog.Builder(this).setView(box).create();
         holder[0] = dialog;
         
-        // 给权限引导弹窗也加上防白屏监听
         dialog.setOnDismissListener(d -> refreshMainUI());
-        
         dialog.show();
     }
 
@@ -1071,14 +1146,12 @@ public class MainActivity extends AppCompatActivity {
         tvOverlayHint.setGravity(Gravity.START);
         StringBuilder sb = new StringBuilder();
         
-        // 悬浮窗权限
         if (canOverlay) {
             sb.append("✅「悬浮窗」权限：已开启\n开启孩子模式后会正常弹出答题面页，答对设定的题数会自动解锁，而且孩子按HOME也不能绕过锁屏。\n\n");
         } else {
             sb.append("❌「悬浮窗」权限：未开启\n从 Android 10 开始，系统会拦截后台自动弹出答题界面。开启后，到点会用全屏悬浮窗挡住屏幕，点击即可答题；不开启时，按 HOME 可能绕过锁屏。\n\n");
         }
 
-        // 电池白名单
         if (canBattery) {
             sb.append("✅「电池白名单」：已开启\n系统不会为了省电而强行杀掉锁屏服务，确保到点能准时弹题。\n\n");
         } else {
