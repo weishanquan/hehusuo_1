@@ -2,7 +2,6 @@ package com.steamaple.greenbirdkidslock;
 
 import android.annotation.SuppressLint;
 import android.os.Bundle;
-import android.view.KeyEvent;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.ImageView;
@@ -22,9 +21,10 @@ public class WebActivity extends AppCompatActivity {
         webView = findViewById(R.id.webView);
         ImageView ivClose = findViewById(R.id.ivClose);
 
+        // 开启 JS 支持
         webView.getSettings().setJavaScriptEnabled(true);
         
-        // 确保网页内的链接在 WebView 内部跳转，而不是弹到浏览器
+        // 确保网页内的链接在 WebView 内部跳转，而不是弹到外部浏览器
         webView.setWebViewClient(new WebViewClient());
 
         String url = getIntent().getStringExtra(EXTRA_URL);
@@ -36,13 +36,27 @@ public class WebActivity extends AppCompatActivity {
         ivClose.setOnClickListener(v -> finish());
     }
 
-    // 拦截物理返回键和手势返回，优先让网页后退
+    // 👇【核心修复】拦截物理返回键和全面屏手势返回
     @Override
-    public boolean onKeyDown(int keyCode, KeyEvent event) {
-        if (keyCode == KeyEvent.KEYCODE_BACK && webView.canGoBack()) {
-            webView.goBack(); // 网页可以后退就后退
-            return true;
+    public void onBackPressed() {
+        // 如果网页还能后退，就让它后退
+        if (webView != null && webView.canGoBack()) {
+            webView.goBack(); 
+        } else {
+            // 网页退到底了，直接销毁当前页面
+            finish();
         }
-        return super.onKeyDown(keyCode, event);
+    }
+
+    // 安全释放 WebView 内存，防止内存泄漏导致底层白屏
+    @Override
+    protected void onDestroy() {
+        if (webView != null) {
+            webView.loadDataWithBaseURL(null, "", "text/html", "utf-8", null);
+            webView.clearHistory();
+            webView.destroy();
+            webView = null;
+        }
+        super.onDestroy();
     }
 }
