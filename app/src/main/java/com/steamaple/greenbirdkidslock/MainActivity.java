@@ -1123,3 +1123,15 @@ public class MainActivity extends AppCompatActivity {
         Toast.makeText(this, msg, Toast.LENGTH_SHORT).show();
     }
 }
+   @Override
+    public void onBackPressed() {
+        // 如果当前不在“首页”，按返回键先切回首页，而不是直接退出
+        View layoutHome = findViewById(R.id.layoutHomeContainer);
+        if (layoutHome.getVisibility() != View.VISIBLE) {
+            // 模拟点击首页按钮
+            findViewById(R.id.navHome).performClick(); 
+        } else {
+            // 在首页按返回键，正常退出
+            super.onBackPressed();
+        }
+    }
