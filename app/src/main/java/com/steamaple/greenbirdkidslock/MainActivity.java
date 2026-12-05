@@ -486,7 +486,7 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
-    private void syncBankFromCloud() {
+        private void syncBankFromCloud() {
         List<String> selectedGrades = new ArrayList<>();
         selectedGrades.add(gradeStrings[currentGrade]);
 
@@ -549,24 +549,47 @@ public class MainActivity extends AppCompatActivity {
                     }
                     reader.close();
 
+                    // 校验云端返回的数据是否合法
+                    String jsonStr = response.toString();
+                    boolean isValidBank = false;
+                    try {
+                        JSONObject json = new JSONObject(jsonStr);
+                        if (json.has("items")) {
+                            JSONArray items = json.getJSONArray("items");
+                            if (items.length() > 0) {
+                                isValidBank = true;
+                            }
+                        }
+                    } catch (Exception e) {
+                        Log.e(TAG, "解析云端返回的 JSON 失败", e);
+                    }
+
+                    if (!isValidBank) {
+                        runOnUiThread(() -> toast("同步失败：云端数据格式错误或题库为空，请检查服务器"));
+                        conn.disconnect();
+                        return; // 拦截错误数据，不覆盖本地
+                    }
+
+                    // 只有数据合法，才写入本地
                     try (java.io.FileOutputStream fos = openFileOutput("questions_cache.json", MODE_PRIVATE)) {
-                        fos.write(response.toString().getBytes());
+                        fos.write(jsonStr.getBytes());
                     }
 
                     runOnUiThread(() -> {
                         try {
                             bank = QuestionBank.loadFromAssets(this);
+                            toast("题库同步成功！锁屏将使用最新题库。");
                         } catch (Exception e) {
                             Log.e(TAG, "刷新题库失败", e);
+                            toast("题库已下载，但解析失败");
                         }
-                        toast("题库同步成功！锁屏将使用最新题库。");
                     });
                 } else {
-                    runOnUiThread(() -> toast("同步失败，错误码：" + responseCode));
+                    runOnUiThread(() -> toast("同步失败，服务器错误码：" + responseCode));
                 }
                 conn.disconnect();
             } catch (Exception e) {
-                runOnUiThread(() -> toast("网络错误，同步失败"));
+                runOnUiThread(() -> toast("网络错误，同步失败，请检查网络或服务器地址"));
             }
         }).start();
     }
