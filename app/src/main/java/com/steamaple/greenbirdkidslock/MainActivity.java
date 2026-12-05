@@ -49,6 +49,7 @@ public class MainActivity extends AppCompatActivity {
     private final Handler handler = new Handler(Looper.getMainLooper());
 
     private boolean launchedGate = false;
+    private AlertDialog vipDialog; // 记录 VIP 弹窗，用于防白屏拦截
 
     private TextView tvStatus, tvRemaining, tvMode, tvInterval, tvUnlockCount, tvOverlayHint;
     private TextView tvVipTitle, tvVipSubtitle, tvAdminHint;
@@ -123,6 +124,7 @@ public class MainActivity extends AppCompatActivity {
         super.onResume();
         if (launchedGate) {
             handler.post(updateRunnable);
+            refreshMainUI(); // 强制重绘，防止从网页退回时白屏
         }
         if (batterySettingsAttempted) {
             batterySettingsAttempted = false;
@@ -138,15 +140,35 @@ public class MainActivity extends AppCompatActivity {
         handler.removeCallbacks(updateRunnable);
     }
 
-    // 修复返回键变深绿色空白页的问题
     @Override
     public void onBackPressed() {
-        View layoutHome = findViewById(R.id.layoutHomeContainer);
-        if (layoutHome.getVisibility() != View.VISIBLE) {
-            findViewById(R.id.navHome).performClick(); // 切回首页
-        } else {
-            super.onBackPressed(); // 在首页则正常退出
+        // 1. 如果 VIP 弹窗开着，按返回键先关弹窗，并强制刷新底层
+        if (vipDialog != null && vipDialog.isShowing()) {
+            vipDialog.dismiss();
+            refreshMainUI();
+            return;
         }
+
+        // 2. 如果不在首页，按返回键切回首页
+        View layoutHome = findViewById(R.id.layoutHomeContainer);
+        if (layoutHome != null && layoutHome.getVisibility() != View.VISIBLE) {
+            findViewById(R.id.navHome).performClick(); 
+        } else {
+            // 在首页则正常退出
+            super.onBackPressed(); 
+        }
+    }
+    
+    private void refreshMainUI() {
+        // 延迟 10 毫秒重绘，避开弹窗或 Activity 关闭的动画冲突
+        new Handler(Looper.getMainLooper()).postDelayed(() -> {
+            View layoutHome = findViewById(R.id.layoutHomeContainer);
+            if (layoutHome != null) {
+                layoutHome.requestLayout();
+                layoutHome.invalidate();
+            }
+            updateStatus();
+        }, 10);
     }
 
     private void initViews() {
@@ -471,11 +493,13 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void showVipInputDialog() {
+        if (vipDialog != null && vipDialog.isShowing()) return; // 防止重复弹出
+        
         EditText input = new EditText(this);
         input.setHint("请输入激活码 (例如 VIP1-XXXX-XXXX)");
         input.setSingleLine(true);
         
-        new AlertDialog.Builder(this)
+        vipDialog = new AlertDialog.Builder(this)
                 .setTitle("激活 VIP")
                 .setView(input)
                 .setPositiveButton("激活", (dialog, which) -> {
@@ -488,7 +512,12 @@ public class MainActivity extends AppCompatActivity {
                 })
                 .setNegativeButton("取消", (dialog, which) -> dialog.dismiss())
                 .setCancelable(true)
-                .show();
+                .create();
+                
+        // 核心修复：监听弹窗的消失，一旦消失，强制刷新底层页面
+        vipDialog.setOnDismissListener(dialog -> refreshMainUI());
+        
+        vipDialog.show();
     }
 
     private void verifyVipCode(String code) {
@@ -638,6 +667,10 @@ public class MainActivity extends AppCompatActivity {
         
         AlertDialog dialog = new AlertDialog.Builder(this).setView(box).create();
         holder[0] = dialog;
+        
+        // 给权限引导弹窗也加上防白屏监听
+        dialog.setOnDismissListener(d -> refreshMainUI());
+        
         dialog.show();
     }
 
@@ -863,6 +896,8 @@ public class MainActivity extends AppCompatActivity {
                 .setView(box)
                 .create();
         holder[0] = dialog;
+        
+        dialog.setOnDismissListener(d -> refreshMainUI());
         dialog.show();
     }
 
@@ -1014,6 +1049,8 @@ public class MainActivity extends AppCompatActivity {
                 .setView(box)
                 .create();
         holder[0] = dialog;
+        
+        dialog.setOnDismissListener(d -> refreshMainUI());
         dialog.show();
     }
 
