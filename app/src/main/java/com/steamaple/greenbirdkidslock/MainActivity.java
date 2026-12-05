@@ -461,9 +461,11 @@ public class MainActivity extends AppCompatActivity {
     }
 
     // ================= 其他业务逻辑 =================
-    private void showVipInputDialog() {
+        private void showVipInputDialog() {
         EditText input = new EditText(this);
-        input.setHint("请输入激活码 (例如 VIPX-XXXX-XXXX)");
+        input.setHint("请输入激活码 (例如 VIP1-XXXX-XXXX)");
+        input.setSingleLine(true);
+        
         new AlertDialog.Builder(this)
                 .setTitle("激活 VIP")
                 .setView(input)
@@ -475,7 +477,8 @@ public class MainActivity extends AppCompatActivity {
                     }
                     verifyVipCode(code);
                 })
-                .setNegativeButton("取消", null)
+                .setNegativeButton("取消", (dialog, which) -> dialog.dismiss()) // 安全关闭
+                .setCancelable(true)
                 .show();
     }
 
