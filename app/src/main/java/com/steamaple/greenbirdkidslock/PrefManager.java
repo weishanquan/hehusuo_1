@@ -46,6 +46,10 @@ public class PrefManager {
     private static final String KEY_FILTER_DIFFS = "filter_difficulties";
     private static final String KEY_FILTER_SUBJECTS = "filter_subjects";
 
+    // 统计新增 Keys
+    private static final String KEY_TOTAL_ANSWERED = "total_answered";
+    private static final String KEY_TOTAL_CORRECT = "total_correct";
+
     // Defaults
     private static final boolean DEFAULT_AUTO_START = true;
     private static final int DEFAULT_INTERVAL_MIN = 10;
@@ -121,6 +125,23 @@ public class PrefManager {
     }
     public String getFilterSubjects() { 
         return prefs.getString(KEY_FILTER_SUBJECTS, "语文,数学"); 
+    }
+
+    // --- 统计相关 ---
+    public int getTotalAnswered() {
+        return prefs.getInt(KEY_TOTAL_ANSWERED, 0);
+    }
+
+    public void addTotalAnswered() {
+        prefs.edit().putInt(KEY_TOTAL_ANSWERED, getTotalAnswered() + 1).apply();
+    }
+
+    public int getTotalCorrect() {
+        return prefs.getInt(KEY_TOTAL_CORRECT, 0);
+    }
+
+    public void addTotalCorrect() {
+        prefs.edit().putInt(KEY_TOTAL_CORRECT, getTotalCorrect() + 1).apply();
     }
 
     // --- Interval (自由观看窗口：秒) ---
@@ -322,7 +343,8 @@ public class PrefManager {
         long first = getFirstLaunchTime();
         long now = System.currentTimeMillis();
         long diffDays = (now - first) / (1000 * 60 * 60 * 24);
-        return diffDays >= 0; // 注意：如果是正式版应该是 >= 7，测试时你可以临时改成 >= 0
+        // 【修复】之前这里写错了，判断逻辑反了。正常试用期是7天，如果超过7天则过期
+        return diffDays >= 7; 
     }
 
     public long getVipExpireTime() {
