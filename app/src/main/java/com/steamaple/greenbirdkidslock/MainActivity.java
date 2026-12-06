@@ -485,11 +485,7 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
-    private void syncBankFromCloud() {
-        List<String> selectedGrades = new ArrayList<>();
-        selectedGrades.add(gradeStrings[currentGrade]);
-
-        List<String> selectedSubjects = new ArrayList<>();
+    List<String> selectedSubjects = new ArrayList<>();
         for (int i = 0; i < gridSubjects.getChildCount(); i++) {
             CheckBox cb = (CheckBox) gridSubjects.getChildAt(i);
             if (cb.isChecked()) {
@@ -497,13 +493,23 @@ public class MainActivity extends AppCompatActivity {
             }
         }
         
-        // 独立生活安全判断
         boolean includeLifeSafety = cbLifeSafety.isChecked();
 
         if (selectedSubjects.isEmpty() && !includeLifeSafety) {
             toast("请至少选择一个学科或生活安全");
             return;
         }
+
+        // 🔴 核心修改：把“生活安全”的勾选状态保存到本地，供锁屏页读取
+        if (includeLifeSafety) {
+            selectedSubjects.add("生活安全");
+        }
+        // 保存下来，不管同步成不成功，本地逻辑都要认
+        pref.saveFilterSettings(
+            gradeStrings[currentGrade], 
+            selectedDiff, 
+            String.join(",", selectedSubjects)
+        );
 
         String selectedSemester = "0";
         int semPos = spinnerSemester.getSelectedItemPosition();
