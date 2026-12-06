@@ -300,7 +300,7 @@ public class MainActivity extends AppCompatActivity {
             layoutStats.setVisibility(View.VISIBLE);
             layoutMine.setVisibility(View.GONE);
             updateNavTextColor(navStats);
-            loadStatistics(); // 加载统计数据
+            loadStatistics(); 
         });
 
         navMine.setOnClickListener(v -> {
@@ -372,7 +372,6 @@ public class MainActivity extends AppCompatActivity {
 
             StatDetail detail = new StatDetail();
             detail.subject = sub;
-            // 占位假数据，后续根据真实答题记录动态渲染
             detail.count = 10; 
             detail.correct = 8; 
             if (sub.equals("数学")) { detail.correct = 9; }
@@ -397,7 +396,6 @@ public class MainActivity extends AppCompatActivity {
         if (wrongContainer == null || wrongOverview == null) return;
 
         wrongContainer.removeAllViews();
-        // 占位假数据
         for (int i = 1; i <= 5; i++) {
             TextView tv = new TextView(this);
             tv.setText(i + ". 下列哪一个是声母？ (答错 " + (11 - i) + " 次)");
@@ -485,7 +483,11 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
-    List<String> selectedSubjects = new ArrayList<>();
+    private void syncBankFromCloud() {
+        List<String> selectedGrades = new ArrayList<>();
+        selectedGrades.add(gradeStrings[currentGrade]);
+
+        List<String> selectedSubjects = new ArrayList<>();
         for (int i = 0; i < gridSubjects.getChildCount(); i++) {
             CheckBox cb = (CheckBox) gridSubjects.getChildAt(i);
             if (cb.isChecked()) {
@@ -504,12 +506,6 @@ public class MainActivity extends AppCompatActivity {
         if (includeLifeSafety) {
             selectedSubjects.add("生活安全");
         }
-        // 保存下来，不管同步成不成功，本地逻辑都要认
-        pref.saveFilterSettings(
-            gradeStrings[currentGrade], 
-            selectedDiff, 
-            String.join(",", selectedSubjects)
-        );
 
         String selectedSemester = "0";
         int semPos = spinnerSemester.getSelectedItemPosition();
@@ -528,6 +524,13 @@ public class MainActivity extends AppCompatActivity {
         else if (diffPos == 2) selectedDiff = "hard";
         else if (diffPos == 3) selectedDiff = "all";
 
+        // 保存过滤条件到本地
+        pref.saveFilterSettings(
+            gradeStrings[currentGrade], 
+            selectedDiff, 
+            String.join(",", selectedSubjects)
+        );
+
         toast("正在从云端同步题库...");
         final String finalSemester = selectedSemester;
         final String finalDiff = selectedDiff;
@@ -545,7 +548,7 @@ public class MainActivity extends AppCompatActivity {
                 postData.put("subjects", new JSONArray(selectedSubjects));
                 postData.put("semester", finalSemester);
                 postData.put("difficulties", new JSONArray().put(finalDiff));
-                postData.put("include_life", includeLifeSafety); // 传独立生活安全标记
+                postData.put("include_life", includeLifeSafety);
 
                 try (OutputStream os = conn.getOutputStream()) {
                     os.write(postData.toString().getBytes("UTF-8"));
@@ -562,7 +565,6 @@ public class MainActivity extends AppCompatActivity {
                     }
                     reader.close();
 
-                    // 安全校验：检查云端返回的数据是否合法
                     String jsonStr = response.toString();
                     boolean isValidBank = false;
                     try {
@@ -582,10 +584,9 @@ public class MainActivity extends AppCompatActivity {
                         runOnUiThread(() -> toast("同步失败，返回内容：" + debugMsg));
                         Log.e("SERVER_DEBUG", "服务器返回了: " + jsonStr);
                         conn.disconnect();
-                        return; // 拦截错误数据，不覆盖本地
+                        return; 
                     }
 
-                    // 只有数据合法，才写入本地
                     try (java.io.FileOutputStream fos = openFileOutput("questions_cache.json", MODE_PRIVATE)) {
                         fos.write(jsonStr.getBytes());
                     }
