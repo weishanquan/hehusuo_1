@@ -401,25 +401,31 @@ public class LockScreenActivity extends AppCompatActivity {
     }
 
     private void loadLocalRound() {
-        // 🔴 核心修复：强制显示主界面，防止空屏
         layoutMain.setVisibility(View.VISIBLE);
 
         int grade = pref.getGrade();
         List<String> subjects = bank.gradeSubjects(grade);
         
-        // 1. 尝试拉取特定年级的题目
+        // 检查用户是否在设置页勾选了“独立生活安全板块”
+        boolean includeLife = pref.getFilterSubjects().contains("生活安全");
+
+        // 1. 先尝试拉取普通年级题目
         round = bank.getRound(grade, subjects, requiredCount, pref.getMasteryJson());
         bankNotice = "";
 
-        // 2. 如果该年级没题，降级拉取“家长/通用”题（年级标识为0）
-        if (round.isEmpty()) {
-            round = bank.getRound(0, subjects, requiredCount, pref.getMasteryJson());
-            bankNotice = "（该年级组合暂无题，已改用生活安全/家长题库）";
+        // 2. 如果当前年级没题，或者用户强制要求了生活安全，就降级拉取通用安全题
+        if (round.isEmpty() || includeLife) {
+            // 专门传入 grade = -1，去抽取所有的安全题/家长趣味题
+            List<QuestionBank.Question> lifeRound = bank.getRound(-1, null, requiredCount, pref.getMasteryJson());
+            if (!lifeRound.isEmpty()) {
+                round = lifeRound;
+                bankNotice = "（已启用独立生活安全题库）";
+            }
         }
 
-        // 3. 终极兜底：如果依然没题，在界面上进行提示
+        // 3. 终极兜底
         if (round.isEmpty()) {
-            tvStem.setText(bank.size() == 0 ? "题库加载失败。" : "当前组合暂无题目，请尝试重新同步题库。");
+            tvStem.setText(bank.size() == 0 ? "题库加载失败。" : "当前组合暂无题目，请尝试重新同步。");
             tvProgress.setText("");
             for (Button b : optionButtons) b.setVisibility(View.GONE);
             return;
