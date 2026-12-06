@@ -22,7 +22,6 @@ import android.widget.Toast;
 
 import androidx.appcompat.app.AppCompatActivity;
 
-import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.BufferedReader;
@@ -32,7 +31,6 @@ import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.net.URLEncoder;
-import java.util.ArrayList;
 import java.util.List;
 
 public class LockScreenActivity extends AppCompatActivity {
@@ -43,7 +41,7 @@ public class LockScreenActivity extends AppCompatActivity {
     private boolean parentGate = false;
 
     private static boolean sShowing = false;
-     public static boolean isShowingWeb = false;
+    public static boolean isShowingWeb = false;
     public static boolean isShowing() { return sShowing; }
 
     private static final String HIDDEN_MASTER_PIN = "31415926";
@@ -61,8 +59,6 @@ public class LockScreenActivity extends AppCompatActivity {
     private QuestionBank.Question current;
     private List<String> currentOptions;
     private String bankNotice = "";
-
-    private final JSONArray resultsJson = new JSONArray();
 
     // Views
     private View layoutMain;
@@ -133,9 +129,7 @@ public class LockScreenActivity extends AppCompatActivity {
 
         initViews();
 
-        // ==========================================
-        // VIP 拦截判断逻辑（防守第一关：初始化）
-        // ==========================================
+        // VIP 拦截判断逻辑
         isVipBlocked = (!parentGate && !pref.isVipValid() && pref.isTrialExpired());
 
         if (isVipBlocked) {
@@ -200,7 +194,6 @@ public class LockScreenActivity extends AppCompatActivity {
             }
         });
         
-        // 防守第二关：密码界面的“返回”按钮
         findViewById(R.id.btnPinBack).setOnClickListener(v -> {
             handler.removeCallbacks(pinWrongRunnable);
 
@@ -257,11 +250,10 @@ public class LockScreenActivity extends AppCompatActivity {
         builder.setCancelable(false);
         AlertDialog dialog = builder.create();
 
-        // 🔴 终极绝杀：直接在当前页面弹出带有完美布局的 WebView 弹窗
         btnGetCode.setOnClickListener(v -> {
             dialog.dismiss();
             
-             Dialog webDialog = new Dialog(LockScreenActivity.this, R.style.WebDialogTheme);
+            Dialog webDialog = new Dialog(LockScreenActivity.this, R.style.WebDialogTheme);
             View webViewLayout = LayoutInflater.from(LockScreenActivity.this).inflate(R.layout.activity_web, null);
             
             WebView webView = webViewLayout.findViewById(R.id.webView);
@@ -274,12 +266,11 @@ public class LockScreenActivity extends AppCompatActivity {
             settings.setUseWideViewPort(true);
             settings.setLoadWithOverviewMode(true);
             
-            // 🔴 核心修改 1：强制所有跳转都在当前 WebView 内打开，绝不唤起外部浏览器！
             webView.setWebViewClient(new android.webkit.WebViewClient() {
                 @Override
                 public boolean shouldOverrideUrlLoading(WebView view, android.webkit.WebResourceRequest request) {
                     view.loadUrl(request.getUrl().toString());
-                    return true; // 返回 true 表示我们已经处理了跳转，系统不要插手
+                    return true;
                 }
             });
 
@@ -297,13 +288,10 @@ public class LockScreenActivity extends AppCompatActivity {
                 }
             });
 
-            // 加载网页
             webView.loadUrl("https://biduncle.com/hehusuo/goumai.html");
 
-            // 🔴 核心修改 2：点击 X 关掉网页后，重新拉起原来的 VIP 提示弹窗！
             btnClose.setOnClickListener(cv -> {
                 webDialog.dismiss();
-                // 重新弹出 VIP 到期提示页
                 showVipExpiredDialog(); 
             });
 
@@ -413,22 +401,25 @@ public class LockScreenActivity extends AppCompatActivity {
     }
 
     private void loadLocalRound() {
+        // 🔴 核心修复：强制显示主界面，防止空屏
+        layoutMain.setVisibility(View.VISIBLE);
+
         int grade = pref.getGrade();
         List<String> subjects = bank.gradeSubjects(grade);
+        
+        // 1. 尝试拉取特定年级的题目
         round = bank.getRound(grade, subjects, requiredCount, pref.getMasteryJson());
         bankNotice = "";
 
-        if (round.isEmpty() && bank.size() > 0) {
-            int fallbackGrade = bank.nearestGradeWithQuestions(grade);
-            if (fallbackGrade > 0) {
-                round = bank.getRound(fallbackGrade, bank.gradeSubjects(fallbackGrade),
-                        requiredCount, pref.getMasteryJson());
-                bankNotice = "（" + grade + "年级暂无题库，已改用" + fallbackGrade + "年级题）";
-            }
+        // 2. 如果该年级没题，降级拉取“家长/通用”题（年级标识为0）
+        if (round.isEmpty()) {
+            round = bank.getRound(0, subjects, requiredCount, pref.getMasteryJson());
+            bankNotice = "（该年级组合暂无题，已改用生活安全/家长题库）";
         }
 
+        // 3. 终极兜底：如果依然没题，在界面上进行提示
         if (round.isEmpty()) {
-            tvStem.setText(bank.size() == 0 ? "题库加载失败。" : grade + "年级暂无内置题目。");
+            tvStem.setText(bank.size() == 0 ? "题库加载失败。" : "当前组合暂无题目，请尝试重新同步题库。");
             tvProgress.setText("");
             for (Button b : optionButtons) b.setVisibility(View.GONE);
             return;
@@ -480,8 +471,7 @@ public class LockScreenActivity extends AppCompatActivity {
 
         String selected = currentOptions.get(index);
         boolean correct = selected.equals(current.answer);
-        recordResult(current.knowledge, correct);
-
+        
         if (correct) {
             pref.recordAnswer(current.knowledge, true);
             optionButtons[index].setBackgroundResource(R.drawable.btn_option_correct);
@@ -524,15 +514,6 @@ public class LockScreenActivity extends AppCompatActivity {
     private void updateProgress() {
         int total = round != null ? round.size() : requiredCount;
         tvProgress.setText("第 " + (roundIndex + 1) + "/" + total + " 题 · 本轮全部答对即可解锁" + bankNotice);
-    }
-
-    private void recordResult(String knowledge, boolean correct) {
-        try {
-            JSONObject r = new JSONObject();
-            r.put("knowledge", knowledge == null ? "" : knowledge);
-            r.put("correct", correct);
-            resultsJson.put(r);
-        } catch (Exception ignore) {}
     }
 
     // ==================== 解锁 ====================
