@@ -363,7 +363,6 @@ public class MainActivity extends AppCompatActivity {
         if (container == null) return;
         container.removeAllViews();
         
-        // 模拟获取当前选择的学科。真实业务中，这里应该根据时间周期查数据库。
         String[] subjects = {"语文", "数学", "英语", "科学", "生活安全"};
         
         for (String sub : subjects) {
@@ -373,7 +372,7 @@ public class MainActivity extends AppCompatActivity {
 
             StatDetail detail = new StatDetail();
             detail.subject = sub;
-            // 以下为占位假数据，对接真实答题记录时请替换
+            // 占位假数据，后续根据真实答题记录动态渲染
             detail.count = 10; 
             detail.correct = 8; 
             if (sub.equals("数学")) { detail.correct = 9; }
@@ -398,7 +397,7 @@ public class MainActivity extends AppCompatActivity {
         if (wrongContainer == null || wrongOverview == null) return;
 
         wrongContainer.removeAllViews();
-        // 假数据占位
+        // 占位假数据
         for (int i = 1; i <= 5; i++) {
             TextView tv = new TextView(this);
             tv.setText(i + ". 下列哪一个是声母？ (答错 " + (11 - i) + " 次)");
@@ -486,7 +485,7 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
-        private void syncBankFromCloud() {
+    private void syncBankFromCloud() {
         List<String> selectedGrades = new ArrayList<>();
         selectedGrades.add(gradeStrings[currentGrade]);
 
@@ -507,14 +506,22 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
 
-        String selectedSemester = String.valueOf(spinnerSemester.getSelectedItemPosition() + 1);
-        if (spinnerSemester.getSelectedItemPosition() == 2) selectedSemester = "0";
+        String selectedSemester = "0";
+        int semPos = spinnerSemester.getSelectedItemPosition();
+        if (semPos == 0) {
+            selectedSemester = "1"; // 上学期
+        } else if (semPos == 1) {
+            selectedSemester = "2"; // 下学期
+        } else if (semPos == 2) {
+            selectedSemester = "0"; // 不限
+        }
 
-        String selectedDiff = "easy";
-        if (spinnerDifficulty.getSelectedItemPosition() == 0) selectedDiff = "easy";
-        else if (spinnerDifficulty.getSelectedItemPosition() == 1) selectedDiff = "medium";
-        else if (spinnerDifficulty.getSelectedItemPosition() == 2) selectedDiff = "hard";
-        else if (spinnerDifficulty.getSelectedItemPosition() == 3) selectedDiff = "all";
+        String selectedDiff = "all";
+        int diffPos = spinnerDifficulty.getSelectedItemPosition();
+        if (diffPos == 0) selectedDiff = "easy";
+        else if (diffPos == 1) selectedDiff = "medium";
+        else if (diffPos == 2) selectedDiff = "hard";
+        else if (diffPos == 3) selectedDiff = "all";
 
         toast("正在从云端同步题库...");
         final String finalSemester = selectedSemester;
@@ -532,7 +539,7 @@ public class MainActivity extends AppCompatActivity {
                 postData.put("grades", new JSONArray(selectedGrades));
                 postData.put("subjects", new JSONArray(selectedSubjects));
                 postData.put("semester", finalSemester);
-                postData.put("difficulty", finalDiff);
+                postData.put("difficulties", new JSONArray().put(finalDiff));
 
                 try (OutputStream os = conn.getOutputStream()) {
                     os.write(postData.toString().getBytes("UTF-8"));
@@ -549,7 +556,7 @@ public class MainActivity extends AppCompatActivity {
                     }
                     reader.close();
 
-                    // 校验云端返回的数据是否合法
+                    // 安全校验：检查云端返回的数据是否合法
                     String jsonStr = response.toString();
                     boolean isValidBank = false;
                     try {
@@ -564,8 +571,7 @@ public class MainActivity extends AppCompatActivity {
                         Log.e(TAG, "解析云端返回的 JSON 失败", e);
                     }
 
-                         if (!isValidBank) {
-                        // 👇 临时加这一行，把服务器返回的原话打印出来看看！
+                    if (!isValidBank) {
                         final String debugMsg = jsonStr.length() > 100 ? jsonStr.substring(0, 100) + "..." : jsonStr;
                         runOnUiThread(() -> toast("同步失败，返回内容：" + debugMsg));
                         Log.e("SERVER_DEBUG", "服务器返回了: " + jsonStr);
