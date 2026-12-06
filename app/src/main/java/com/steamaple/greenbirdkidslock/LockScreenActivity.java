@@ -31,7 +31,7 @@ import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.net.URLEncoder;
-import java.util.ArrayList;
+import java.util.ArrayList; // 🔴 必须加上这一行
 import java.util.List;
 
 public class LockScreenActivity extends AppCompatActivity {
@@ -401,13 +401,13 @@ public class LockScreenActivity extends AppCompatActivity {
         loadLocalRound();
     }
 
-     private void loadLocalRound() {
+    private void loadLocalRound() {
         layoutMain.setVisibility(View.VISIBLE);
 
         int grade = pref.getGrade();
-        // 读取勾选的普通学科
         String filterSubjectsStr = pref.getFilterSubjects();
         List<String> subjects = new ArrayList<>();
+        
         if (filterSubjectsStr != null && !filterSubjectsStr.isEmpty()) {
             for (String s : filterSubjectsStr.split(",")) {
                 if (!s.trim().isEmpty() && !s.equals("生活安全")) {
@@ -418,16 +418,15 @@ public class LockScreenActivity extends AppCompatActivity {
             subjects = bank.gradeSubjects(grade);
         }
 
-        // 判断是否勾选了“生活安全”
+        // 检查是否勾选了独立生活安全板块
         boolean includeLife = filterSubjectsStr != null && filterSubjectsStr.contains("生活安全");
 
-        // 1. 优先尝试拉取【普通年级+普通学科】题
+        // 1. 尝试拉取普通年级+普通学科题
         round = bank.getRound(grade, subjects, requiredCount, pref.getMasteryJson());
         bankNotice = "";
 
-        // 2. 如果普通题没拉够，或者用户强制要求了生活安全
+        // 2. 如果普通题没拉够，或者用户强制要求了生活安全，加入安全题
         if (round.size() < requiredCount && includeLife) {
-            // 专门去拉生活安全题（传入特殊标识 -1）
             List<QuestionBank.Question> lifeRound = bank.getRound(-1, null, requiredCount - round.size(), pref.getMasteryJson());
             if (!lifeRound.isEmpty()) {
                 round.addAll(lifeRound);
@@ -435,7 +434,7 @@ public class LockScreenActivity extends AppCompatActivity {
             }
         }
 
-        // 3. 如果依然没题，进行年级降级兜底（去借用别的年级题）
+        // 3. 降级兜底：借用相近年级题目
         if (round.isEmpty() && bank.size() > 0) {
             int fallbackGrade = bank.nearestGradeWithQuestions(grade);
             if (fallbackGrade > 0) {
@@ -498,7 +497,10 @@ public class LockScreenActivity extends AppCompatActivity {
 
         String selected = currentOptions.get(index);
         boolean correct = selected.equals(current.answer);
-        
+
+        // 🔴 核心修复：记录真实的答题数据用于统计页面
+        pref.recordAnswerStats(current.subject, correct);
+
         if (correct) {
             pref.recordAnswer(current.knowledge, true);
             optionButtons[index].setBackgroundResource(R.drawable.btn_option_correct);
