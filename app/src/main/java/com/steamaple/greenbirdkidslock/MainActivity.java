@@ -497,11 +497,10 @@ public class MainActivity extends AppCompatActivity {
             }
         }
         
-        if (cbLifeSafety.isChecked()) {
-            selectedSubjects.add("生活安全");
-        }
+        // 独立生活安全判断
+        boolean includeLifeSafety = cbLifeSafety.isChecked();
 
-        if (selectedSubjects.isEmpty()) {
+        if (selectedSubjects.isEmpty() && !includeLifeSafety) {
             toast("请至少选择一个学科或生活安全");
             return;
         }
@@ -540,6 +539,7 @@ public class MainActivity extends AppCompatActivity {
                 postData.put("subjects", new JSONArray(selectedSubjects));
                 postData.put("semester", finalSemester);
                 postData.put("difficulties", new JSONArray().put(finalDiff));
+                postData.put("include_life", includeLifeSafety); // 传独立生活安全标记
 
                 try (OutputStream os = conn.getOutputStream()) {
                     os.write(postData.toString().getBytes("UTF-8"));
