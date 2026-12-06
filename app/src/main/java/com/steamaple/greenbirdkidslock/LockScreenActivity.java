@@ -400,30 +400,50 @@ public class LockScreenActivity extends AppCompatActivity {
         loadLocalRound();
     }
 
-    private void loadLocalRound() {
+     private void loadLocalRound() {
         layoutMain.setVisibility(View.VISIBLE);
 
         int grade = pref.getGrade();
-        List<String> subjects = bank.gradeSubjects(grade);
-        
-        // 检查用户是否在设置页勾选了“独立生活安全板块”
-        boolean includeLife = pref.getFilterSubjects().contains("生活安全");
+        // 读取勾选的普通学科
+        String filterSubjectsStr = pref.getFilterSubjects();
+        List<String> subjects = new ArrayList<>();
+        if (filterSubjectsStr != null && !filterSubjectsStr.isEmpty()) {
+            for (String s : filterSubjectsStr.split(",")) {
+                if (!s.trim().isEmpty() && !s.equals("生活安全")) {
+                    subjects.add(s.trim());
+                }
+            }
+        } else {
+            subjects = bank.gradeSubjects(grade);
+        }
 
-        // 1. 先尝试拉取普通年级题目
+        // 判断是否勾选了“生活安全”
+        boolean includeLife = filterSubjectsStr != null && filterSubjectsStr.contains("生活安全");
+
+        // 1. 优先尝试拉取【普通年级+普通学科】题
         round = bank.getRound(grade, subjects, requiredCount, pref.getMasteryJson());
         bankNotice = "";
 
-        // 2. 如果当前年级没题，或者用户强制要求了生活安全，就降级拉取通用安全题
-        if (round.isEmpty() || includeLife) {
-            // 专门传入 grade = -1，去抽取所有的安全题/家长趣味题
-            List<QuestionBank.Question> lifeRound = bank.getRound(-1, null, requiredCount, pref.getMasteryJson());
+        // 2. 如果普通题没拉够，或者用户强制要求了生活安全
+        if (round.size() < requiredCount && includeLife) {
+            // 专门去拉生活安全题（传入特殊标识 -1）
+            List<QuestionBank.Question> lifeRound = bank.getRound(-1, null, requiredCount - round.size(), pref.getMasteryJson());
             if (!lifeRound.isEmpty()) {
-                round = lifeRound;
-                bankNotice = "（已启用独立生活安全题库）";
+                round.addAll(lifeRound);
+                bankNotice = "（已包含独立生活安全题库）";
             }
         }
 
-        // 3. 终极兜底
+        // 3. 如果依然没题，进行年级降级兜底（去借用别的年级题）
+        if (round.isEmpty() && bank.size() > 0) {
+            int fallbackGrade = bank.nearestGradeWithQuestions(grade);
+            if (fallbackGrade > 0) {
+                round = bank.getRound(fallbackGrade, bank.gradeSubjects(fallbackGrade),
+                        requiredCount, pref.getMasteryJson());
+                bankNotice = "（该年级暂缺题，已改用相近年级题目）";
+            }
+        }
+
         if (round.isEmpty()) {
             tvStem.setText(bank.size() == 0 ? "题库加载失败。" : "当前组合暂无题目，请尝试重新同步。");
             tvProgress.setText("");
