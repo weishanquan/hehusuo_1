@@ -9,7 +9,6 @@ import org.json.JSONObject;
 import java.io.BufferedReader;
 import java.io.File;
 import java.io.FileInputStream;
-import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
@@ -118,7 +117,8 @@ public class QuestionBank {
         else if (gradeStr.contains("七") || gradeStr.contains("初一")) q.grade = 7;
         else if (gradeStr.contains("八") || gradeStr.contains("初二")) q.grade = 8;
         else if (gradeStr.contains("九") || gradeStr.contains("初三")) q.grade = 9;
-        else if (gradeStr.equals("家长")) q.grade = 0; // 家长趣味题不绑定年级
+        // 家长题/通用题（包括你数据库里的"家长"和"通用"）统一设为 0，代表不绑定年级
+        else if (gradeStr.equals("家长") || gradeStr.equals("通用")) q.grade = 0; 
         else q.grade = 1; // 默认
 
         q.unit = o.optString("scopeTextbook", "通用");
@@ -156,10 +156,36 @@ public class QuestionBank {
     private List<Question> filter(int grade, List<String> subjects) {
         List<Question> out = new ArrayList<>();
         for (Question q : all) {
-            // 家长趣味题（年级为0）不受年级限制，只要选中了“家长趣味”就行
+            // 1. 年级过滤：通用题(grade=0)不受年级限制
             if (q.grade != 0 && grade != 0 && q.grade != grade) continue;
-            if (subjects != null && !subjects.contains(q.subject)) continue;
-            out.add(q);
+            
+            // 2. 学科过滤
+            boolean matchSubject = false;
+            if (subjects != null) {
+                for (String s : subjects) {
+                    if (q.subject.contains(s) || s.contains(q.subject)) {
+                        matchSubject = true;
+                        break;
+                    }
+                }
+            } else {
+                matchSubject = true;
+            }
+
+            // 如果是找通用题（grade=0），并且科目是安全类的，也算匹配
+            if (!matchSubject && grade == 0) {
+                if (q.subject.contains("安全") || q.subject.contains("急救") || 
+                    q.subject.contains("饮食") || q.subject.contains("健康") || 
+                    q.subject.contains("睡眠") || q.subject.contains("亲子") || 
+                    q.subject.contains("洗晒") || q.subject.contains("收纳") || 
+                    q.subject.contains("维修")) {
+                    matchSubject = true;
+                }
+            }
+
+            if (matchSubject) {
+                out.add(q);
+            }
         }
         return out;
     }
