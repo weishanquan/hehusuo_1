@@ -127,21 +127,48 @@ public class PrefManager {
         return prefs.getString(KEY_FILTER_SUBJECTS, "语文,数学"); 
     }
 
-    // --- 统计相关 ---
+    // ==================== 统计真实数据 ====================
     public int getTotalAnswered() {
         return prefs.getInt(KEY_TOTAL_ANSWERED, 0);
-    }
-
-    public void addTotalAnswered() {
-        prefs.edit().putInt(KEY_TOTAL_ANSWERED, getTotalAnswered() + 1).apply();
     }
 
     public int getTotalCorrect() {
         return prefs.getInt(KEY_TOTAL_CORRECT, 0);
     }
 
-    public void addTotalCorrect() {
-        prefs.edit().putInt(KEY_TOTAL_CORRECT, getTotalCorrect() + 1).apply();
+    // 每次答题后调用此方法记录数据
+    public void recordAnswerStats(String subject, boolean isCorrect) {
+        // 1. 累加总答题数
+        int total = prefs.getInt(KEY_TOTAL_ANSWERED, 0) + 1;
+        prefs.edit().putInt(KEY_TOTAL_ANSWERED, total).apply();
+
+        // 2. 累加总正确数
+        if (isCorrect) {
+            int correct = prefs.getInt(KEY_TOTAL_CORRECT, 0) + 1;
+            prefs.edit().putInt(KEY_TOTAL_CORRECT, correct).apply();
+        }
+
+        // 3. 按学科累加
+        if (subject != null && !subject.isEmpty()) {
+            String keyCount = "sub_" + subject + "_count";
+            String keyCorrect = "sub_" + subject + "_correct";
+            
+            int subCount = prefs.getInt(keyCount, 0) + 1;
+            prefs.edit().putInt(keyCount, subCount).apply();
+            
+            if (isCorrect) {
+                int subCorrect = prefs.getInt(keyCorrect, 0) + 1;
+                prefs.edit().putInt(keyCorrect, subCorrect).apply();
+            }
+        }
+    }
+
+    public int getSubCount(String subject) {
+        return prefs.getInt("sub_" + subject + "_count", 0);
+    }
+    
+    public int getSubCorrect(String subject) {
+        return prefs.getInt("sub_" + subject + "_correct", 0);
     }
 
     // --- Interval (自由观看窗口：秒) ---
@@ -343,7 +370,7 @@ public class PrefManager {
         long first = getFirstLaunchTime();
         long now = System.currentTimeMillis();
         long diffDays = (now - first) / (1000 * 60 * 60 * 24);
-        // 【修复】之前这里写错了，判断逻辑反了。正常试用期是7天，如果超过7天则过期
+        // 正常试用期是7天，如果超过7天则过期
         return diffDays >= 7; 
     }
 
