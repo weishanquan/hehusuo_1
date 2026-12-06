@@ -324,24 +324,7 @@ public class MainActivity extends AppCompatActivity {
         activeNav.setTextColor(activeColor);
     }
 
-    // ================= 统计页面逻辑 =================
-    public static class StatDetail {
-        public String subject;
-        public int count = 0;
-        public int correct = 0;
-        public String getAccuracy() {
-            return count == 0 ? "0%" : Math.round((correct * 100.0f) / count) + "%";
-        }
-        public String getAnalysis() {
-            if (count == 0) return "暂无数据";
-            float acc = (correct * 100.0f) / count;
-            if (acc >= 90) return "优秀，继续保持！";
-            if (acc >= 80) return "良好，还有提升空间。";
-            if (acc >= 60) return "及格，需加强练习。";
-            return "薄弱，建议重点攻克。";
-        }
-    }
-
+    // ================= 统计页面真实数据逻辑 =================
     private void loadStatistics() {
         int totalCount = pref.getTotalAnswered();
         int totalCorrect = pref.getTotalCorrect();
@@ -362,28 +345,48 @@ public class MainActivity extends AppCompatActivity {
     private void renderPeriodStats(LinearLayout container) {
         if (container == null) return;
         container.removeAllViews();
-        
-        String[] subjects = {"语文", "数学", "英语", "科学", "生活安全"};
-        
-        for (String sub : subjects) {
-            if (sub.equals("生活安全") && !pref.getFilterSubjects().contains("生活安全")) {
-                continue;
-            }
 
-            StatDetail detail = new StatDetail();
-            detail.subject = sub;
-            detail.count = 10; 
-            detail.correct = 8; 
-            if (sub.equals("数学")) { detail.correct = 9; }
-            if (sub.equals("生活安全")) { detail.correct = 5; }
+        String filterStr = pref.getFilterSubjects();
+        List<String> selectedSubjects = new ArrayList<>();
+        
+        if (filterStr != null && !filterStr.isEmpty()) {
+            for (String s : filterStr.split(",")) {
+                if (!s.trim().isEmpty()) {
+                    selectedSubjects.add(s.trim());
+                }
+            }
+        } else {
+            TextView tv = new TextView(this);
+            tv.setText("尚未配置学科，请前往「设置」选择。");
+            tv.setTextColor(Color.parseColor("#999999"));
+            container.addView(tv);
+            return;
+        }
+
+        for (String sub : selectedSubjects) {
+            int count = pref.getSubCount(sub);
+            int correct = pref.getSubCorrect(sub);
+            
+            String accuracyStr = count == 0 ? "0%" : Math.round((correct * 100.0f) / count) + "%";
+            
+            String analysis;
+            if (count == 0) {
+                analysis = "暂无数据，无法分析。";
+            } else {
+                float acc = (correct * 100.0f) / count;
+                if (acc >= 90) analysis = "优秀，继续保持！";
+                else if (acc >= 80) analysis = "良好，还有提升空间。";
+                else if (acc >= 60) analysis = "及格，需加强练习。";
+                else analysis = "薄弱，建议重点攻克。";
+            }
 
             View item = getLayoutInflater().inflate(android.R.layout.simple_list_item_2, null);
             TextView text1 = item.findViewById(android.R.id.text1);
             TextView text2 = item.findViewById(android.R.id.text2);
             
-            text1.setText(detail.subject + "：" + detail.count + "题 | 正确率 " + detail.getAccuracy());
+            text1.setText(sub + "：" + count + "题 | 正确率 " + accuracyStr);
             text1.setTextColor(Color.parseColor("#333333"));
-            text2.setText("成绩分析：" + detail.getAnalysis());
+            text2.setText("成绩分析：" + analysis);
             text2.setTextColor(Color.parseColor("#666666"));
 
             container.addView(item);
@@ -396,14 +399,24 @@ public class MainActivity extends AppCompatActivity {
         if (wrongContainer == null || wrongOverview == null) return;
 
         wrongContainer.removeAllViews();
-        for (int i = 1; i <= 5; i++) {
+        
+        int totalWrong = pref.getTotalAnswered() - pref.getTotalCorrect();
+        
+        if (totalWrong <= 0) {
             TextView tv = new TextView(this);
-            tv.setText(i + ". 下列哪一个是声母？ (答错 " + (11 - i) + " 次)");
-            tv.setTextColor(Color.parseColor("#333333"));
-            tv.setPadding(0, 8, 0, 8);
+            tv.setText("暂无数据。");
+            tv.setTextColor(Color.parseColor("#999999"));
+            tv.setPadding(0, 16, 0, 16);
             wrongContainer.addView(tv);
+            wrongOverview.setText("累计错题：0 道。");
+        } else {
+            TextView tv = new TextView(this);
+            tv.setText("暂无具体排行，请答题后查看。");
+            tv.setTextColor(Color.parseColor("#999999"));
+            tv.setPadding(0, 16, 0, 16);
+            wrongContainer.addView(tv);
+            wrongOverview.setText("累计错题：" + totalWrong + " 道。");
         }
-        wrongOverview.setText("累计错题：12 道。");
     }
 
     // ================= 题库联动逻辑 =================
@@ -502,7 +515,7 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
 
-        // 🔴 核心修改：把“生活安全”的勾选状态保存到本地，供锁屏页读取
+        // 🔴 把“生活安全”的勾选状态保存到本地
         if (includeLifeSafety) {
             selectedSubjects.add("生活安全");
         }
@@ -510,11 +523,11 @@ public class MainActivity extends AppCompatActivity {
         String selectedSemester = "0";
         int semPos = spinnerSemester.getSelectedItemPosition();
         if (semPos == 0) {
-            selectedSemester = "1"; // 上学期
+            selectedSemester = "1"; 
         } else if (semPos == 1) {
-            selectedSemester = "2"; // 下学期
+            selectedSemester = "2"; 
         } else if (semPos == 2) {
-            selectedSemester = "0"; // 不限
+            selectedSemester = "0"; 
         }
 
         String selectedDiff = "all";
@@ -524,7 +537,7 @@ public class MainActivity extends AppCompatActivity {
         else if (diffPos == 2) selectedDiff = "hard";
         else if (diffPos == 3) selectedDiff = "all";
 
-        // 保存过滤条件到本地
+        // 保存过滤条件到本地，统计页要读取
         pref.saveFilterSettings(
             gradeStrings[currentGrade], 
             selectedDiff, 
