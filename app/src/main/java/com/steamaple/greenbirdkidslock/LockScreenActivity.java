@@ -404,8 +404,8 @@ public class LockScreenActivity extends AppCompatActivity {
     private void loadLocalRound() {
         layoutMain.setVisibility(View.VISIBLE);
 
+        // 1. 获取当前家长设置的年级和学科
         int grade = pref.getGrade();
-        Toast.makeText(this, "当前App读取的年级是：" + grade, Toast.LENGTH_SHORT).show();
         String filterSubjectsStr = pref.getFilterSubjects();
         List<String> subjects = new ArrayList<>();
         
@@ -421,11 +421,11 @@ public class LockScreenActivity extends AppCompatActivity {
 
         boolean includeLife = filterSubjectsStr != null && filterSubjectsStr.contains("生活安全");
 
-        // 尝试拉取普通年级+普通学科题
+        // 2. 尝试拉取普通年级+普通学科题（内部 filter 会严格比对数字）
         round = bank.getRound(grade, subjects, requiredCount, pref.getMasteryJson());
         bankNotice = "";
 
-        // 如果没拉够，且勾选了生活安全，加入安全题
+        // 3. 如果没拉够（说明这个年级题不够），且勾选了生活安全，加入生活安全题
         if (round.size() < requiredCount && includeLife) {
             List<QuestionBank.Question> lifeRound = bank.getRound(-1, null, requiredCount - round.size(), pref.getMasteryJson());
             if (!lifeRound.isEmpty()) {
@@ -434,13 +434,20 @@ public class LockScreenActivity extends AppCompatActivity {
             }
         }
 
-        // 🔴 彻底删掉了去其他年级借题目的逻辑！没题就直接告诉家长！
+        // 4. 🔴 重点：彻底删除了去其他年级借题目的逻辑！
+        // 如果严格筛选后依然没有题，就直接告诉家长，绝不乱出题
         if (round.isEmpty()) {
-            tvStem.setText(bank.size() == 0 ? "题库加载失败，请检查网络或去设置页同步。" : "当前年级（" + grade + "年级）暂无题库，请去设置页勾选「生活安全」或联系管理员。");
+            String errorMsg = bank.size() == 0 
+                ? "题库加载失败，请检查网络或去设置页同步。" 
+                : "当前年级（" + grade + "年级）暂无题库，请去设置页勾选「生活安全」或联系管理员。";
+            
+            tvStem.setText(errorMsg);
             tvProgress.setText("");
             for (Button b : optionButtons) b.setVisibility(View.GONE);
             return;
         }
+        
+        // 5. 正常出题
         roundIndex = 0;
         loadCurrent();
     }
