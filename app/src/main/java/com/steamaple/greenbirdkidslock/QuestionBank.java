@@ -105,9 +105,9 @@ public class QuestionBank {
         q.subject = o.optString("subject", "语文");
         if (q.subject.isEmpty() || q.subject.equals("综合")) q.subject = "语文";
 
-        // 🔴 核心修改：使用精准提取，彻底封杀“初一变一年级”的 Bug
+                // 精准提取年级数字，彻底封杀“初一变一年级”的 Bug
         String gradeStr = o.optString("grade", "");
-        q.grade = 1; 
+        q.grade = 1; // 默认一年级
 
         if (gradeStr.contains("一年级") || gradeStr.equals("一")) q.grade = 1;
         else if (gradeStr.contains("二年级") || gradeStr.equals("二")) q.grade = 2;
@@ -169,32 +169,30 @@ public class QuestionBank {
         }
     }
 
-    private List<Question> filter(int grade, List<String> subjects) {
+        private List<Question> filter(int grade, List<String> subjects) {
         List<Question> out = new ArrayList<>();
         for (Question q : all) {
-            boolean isLifeSafety = q.subject.contains("安全") || q.subject.contains("急救") || 
-                                   q.subject.contains("饮食") || q.subject.contains("健康") || 
-                                   q.subject.contains("睡眠") || q.subject.contains("亲子") || 
-                                   q.subject.contains("洗晒") || q.subject.contains("收纳") || 
-                                   q.subject.contains("维修") || q.subject.equals("家长趣味");
-            
-            // 🔴 独立抽取：如果 grade 传了 -1，无视一切，只抽安全题
-            if (grade == -1) { 
+            // 1. 如果是独立抽取生活安全题
+            if (grade == -1) {
+                boolean isLifeSafety = q.subject.contains("安全") || q.subject.contains("急救") || 
+                                       q.subject.contains("饮食") || q.subject.contains("健康") || 
+                                       q.subject.contains("睡眠") || q.subject.contains("亲子") || 
+                                       q.subject.contains("洗晒") || q.subject.contains("收纳") || 
+                                       q.subject.contains("维修") || q.subject.equals("家长趣味");
                 if (isLifeSafety) out.add(q);
                 continue;
             }
-            
-            // 🔴 严格匹配年级：如果题目绑定了年级，且不等于当前选中的年级，直接跳过（绝不借用别的年级）
-            if (q.grade != 0 && grade != 0 && q.grade != grade) continue;
-            
-            // 🔴 严格匹配学科：如果勾选了特定学科，且题目的学科不在勾选范围内
+
+            // 2. 严格匹配年级：如果是 5 年级，必须出 5 年级（或通用 0 年级）的题，其他年级的一概不要！
+            if (q.grade != 0 && q.grade != grade) {
+                continue; 
+            }
+
+            // 3. 严格匹配学科
             if (subjects != null && !subjects.contains(q.subject)) {
-                // 如果是生活安全题，放行
-                if (isLifeSafety) {
-                    out.add(q);
-                }
                 continue;
             }
+
             out.add(q);
         }
         return out;
