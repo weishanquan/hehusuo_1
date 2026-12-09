@@ -420,7 +420,7 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
-    // ================= 题库联动逻辑 =================
+    // ================= 题库联动与预览逻辑 =================
     private void setupFilters() {
         gridSubjects = findViewById(R.id.gridSubjects);
         cbLifeSafety = findViewById(R.id.cbLifeSafety);
@@ -465,7 +465,6 @@ public class MainActivity extends AppCompatActivity {
             });
         }
 
-        // 监听学期、难度、生活安全的变化，实时更新预览
         cbLifeSafety.setOnCheckedChangeListener((buttonView, isChecked) -> updateBankPreview());
         
         spinnerSemester.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
@@ -507,7 +506,6 @@ public class MainActivity extends AppCompatActivity {
             params.setMargins(0, 0, 0, 16);
             cb.setLayoutParams(params);
             
-            // 监听学科勾选变化
             cb.setOnCheckedChangeListener((buttonView, isChecked) -> updateBankPreview());
             
             gridSubjects.addView(cb);
@@ -544,7 +542,7 @@ public class MainActivity extends AppCompatActivity {
         }
 
         tvPreview.setText(sb.toString());
-        tvPreview.setTextColor(Color.parseColor("#1E5A46")); // 变成深绿色
+        tvPreview.setTextColor(Color.parseColor("#1E5A46"));
     }
 
     private void syncBankFromCloud() {
@@ -607,6 +605,7 @@ public class MainActivity extends AppCompatActivity {
             String.join(",", selectedSubjects)
         );
         
+        // 🔴 核心修复：把当前选中的数字年级保存进本地，防止锁屏页死认5年级
         pref.setGrade(currentGrade);
 
         toast("正在从云端同步题库...");
@@ -673,6 +672,7 @@ public class MainActivity extends AppCompatActivity {
                         try {
                             bank = QuestionBank.loadFromAssets(this);
                             toast("题库同步成功！锁屏将使用最新题库。");
+                            
                             TextView tvPreview = findViewById(R.id.tvBankPreview);
                             if (tvPreview != null) {
                                 tvPreview.setText("✅ 已同步 -> " + tvPreview.getText().toString().replace("当前配置：", ""));
@@ -691,6 +691,9 @@ public class MainActivity extends AppCompatActivity {
             }
         }).start();
     }
+
+    // ================= 剩余代码（VIP、权限、PIN、设备管理器、UI更新） =================
+    // (以下为之前版本完整保留的内容，确保没有缺少任何功能)
 
     private void showVipInputDialog() {
         if (vipDialog != null && vipDialog.isShowing()) return;
