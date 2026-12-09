@@ -107,18 +107,22 @@ public class QuestionBank {
 
                 // 精准提取年级数字，彻底封杀“初一变一年级”的 Bug
         String gradeStr = o.optString("grade", "");
-        q.grade = 1; // 默认一年级
+q.grade = 1; // 默认兜底
 
-        if (gradeStr.contains("一年级") || gradeStr.equals("一")) q.grade = 1;
-        else if (gradeStr.contains("二年级") || gradeStr.equals("二")) q.grade = 2;
-        else if (gradeStr.contains("三年级") || gradeStr.equals("三")) q.grade = 3;
-        else if (gradeStr.contains("四年级") || gradeStr.equals("四")) q.grade = 4;
-        else if (gradeStr.contains("五年级") || gradeStr.equals("五")) q.grade = 5;
-        else if (gradeStr.contains("六年级") || gradeStr.equals("六")) q.grade = 6;
-        else if (gradeStr.contains("初一") || gradeStr.contains("七年级")) q.grade = 7;
-        else if (gradeStr.contains("初二") || gradeStr.contains("八年级")) q.grade = 8;
-        else if (gradeStr.contains("初三") || gradeStr.contains("九年级")) q.grade = 9;
-        else if (gradeStr.contains("家长") || gradeStr.contains("通用")) q.grade = 0;
+// 使用完整的年级名称进行匹配，优先级：初中 > 小学
+if (gradeStr.contains("一年级") || gradeStr.contains("小学一")) q.grade = 1;
+else if (gradeStr.contains("二年级") || gradeStr.contains("小学二")) q.grade = 2;
+else if (gradeStr.contains("三年级") || gradeStr.contains("小学三")) q.grade = 3;
+else if (gradeStr.contains("四年级") || gradeStr.contains("小学四")) q.grade = 4;
+else if (gradeStr.contains("五年级") || gradeStr.contains("小学五")) q.grade = 5;
+else if (gradeStr.contains("六年级") || gradeStr.contains("小学六")) q.grade = 6;
+else if (gradeStr.contains("初一") || gradeStr.contains("七年级") || gradeStr.contains("初中一")) q.grade = 7;
+else if (gradeStr.contains("初二") || gradeStr.contains("八年级") || gradeStr.contains("初中二")) q.grade = 8;
+else if (gradeStr.contains("初三") || gradeStr.contains("九年级") || gradeStr.contains("初中三")) q.grade = 9;
+else if (gradeStr.contains("家长") || gradeStr.contains("通用") || gradeStr.contains("全年级")) q.grade = 0;
+
+// 🔴 关键调试：每次解析都打印，方便在 Logcat 中查看
+Log.d("QuestionBank", "解析年级字符串: '" + gradeStr + "' -> 最终数字: " + q.grade);
 
         q.unit = o.optString("scopeTextbook", "通用");
 
