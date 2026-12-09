@@ -557,6 +557,7 @@ public class MainActivity extends AppCompatActivity {
             selectedDiff, 
             String.join(",", selectedSubjects)
         );
+        pref.setGrade(currentGrade);
 
         toast("正在从云端同步题库...");
         final String finalSemester = selectedSemester;
