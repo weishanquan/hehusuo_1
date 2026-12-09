@@ -82,7 +82,15 @@ public class QuestionBank {
         }
         if (arr != null) {
             for (int i = 0; i < arr.length(); i++) {
-                all.add(parseQuestion(arr.getJSONObject(i)));
+                try {
+                    JSONObject obj = arr.getJSONObject(i);
+                    Question q = parseQuestion(obj);
+                    if (q != null && q.options != null && q.options.size() > 0) {
+                        all.add(q);
+                    }
+                } catch (Exception e) {
+                    Log.e(TAG, "解析第 " + i + " 题时发生错误，已跳过", e);
+                }
             }
         }
     }
@@ -97,26 +105,23 @@ public class QuestionBank {
         q.subject = o.optString("subject", "语文");
         if (q.subject.isEmpty() || q.subject.equals("综合")) q.subject = "语文";
 
-        // 年级解析：兼容各种中文字段
-        // 年级解析：使用正则表达式精准抓取，杜绝“初一”被认成“一年级”
+        // 🔴 核心修改：使用精准提取，彻底封杀“初一变一年级”的 Bug
         String gradeStr = o.optString("grade", "");
-        q.grade = 1; // 默认一年级
+        q.grade = 1; 
 
-        if (gradeStr.matches(".*(一年级|1年级|小学一).*")) q.grade = 1;
-        else if (gradeStr.matches(".*(二年级|2年级|小学二).*")) q.grade = 2;
-        else if (gradeStr.matches(".*(三年级|3年级|小学三).*")) q.grade = 3;
-        else if (gradeStr.matches(".*(四年级|4年级|小学四).*")) q.grade = 4;
-        else if (gradeStr.matches(".*(五年级|5年级|小学五).*")) q.grade = 5;
-        else if (gradeStr.matches(".*(六年级|6年级|小学六).*")) q.grade = 6;
-        else if (gradeStr.matches(".*(初一|七年级|初中一|7年级).*")) q.grade = 7;
-        else if (gradeStr.matches(".*(初二|八年级|初中二|8年级).*")) q.grade = 8;
-        else if (gradeStr.matches(".*(初三|九年级|初中三|9年级).*")) q.grade = 9;
+        if (gradeStr.contains("一年级") || gradeStr.equals("一")) q.grade = 1;
+        else if (gradeStr.contains("二年级") || gradeStr.equals("二")) q.grade = 2;
+        else if (gradeStr.contains("三年级") || gradeStr.equals("三")) q.grade = 3;
+        else if (gradeStr.contains("四年级") || gradeStr.equals("四")) q.grade = 4;
+        else if (gradeStr.contains("五年级") || gradeStr.equals("五")) q.grade = 5;
+        else if (gradeStr.contains("六年级") || gradeStr.equals("六")) q.grade = 6;
+        else if (gradeStr.contains("初一") || gradeStr.contains("七年级")) q.grade = 7;
+        else if (gradeStr.contains("初二") || gradeStr.contains("八年级")) q.grade = 8;
+        else if (gradeStr.contains("初三") || gradeStr.contains("九年级")) q.grade = 9;
         else if (gradeStr.contains("家长") || gradeStr.contains("通用")) q.grade = 0;
-        else q.grade = 1;
 
         q.unit = o.optString("scopeTextbook", "通用");
 
-        // 选项解析：兼容数组和对象格式
         JSONArray optsArray = o.optJSONArray("options");
         if (optsArray != null) {
             for (int j = 0; j < optsArray.length(); j++) {
@@ -134,7 +139,6 @@ public class QuestionBank {
             }
         }
 
-        // 答案解析：兼容字母 A/B/C 和索引 0/1/2
         String answerStr = o.optString("answer", ""); 
         int answerIdx = o.optInt("answerIndex", -1);
         
@@ -168,24 +172,24 @@ public class QuestionBank {
     private List<Question> filter(int grade, List<String> subjects) {
         List<Question> out = new ArrayList<>();
         for (Question q : all) {
-            // 判断是不是生活安全题
             boolean isLifeSafety = q.subject.contains("安全") || q.subject.contains("急救") || 
                                    q.subject.contains("饮食") || q.subject.contains("健康") || 
                                    q.subject.contains("睡眠") || q.subject.contains("亲子") || 
                                    q.subject.contains("洗晒") || q.subject.contains("收纳") || 
                                    q.subject.contains("维修") || q.subject.equals("家长趣味");
             
-            // 独立抽取：如果 grade 传了 -1，无视一切，只抽安全题
+            // 🔴 独立抽取：如果 grade 传了 -1，无视一切，只抽安全题
             if (grade == -1) { 
                 if (isLifeSafety) out.add(q);
                 continue;
             }
             
-            // 年级过滤（通用题 grade=0 不受限制）
+            // 🔴 严格匹配年级：如果题目绑定了年级，且不等于当前选中的年级，直接跳过（绝不借用别的年级）
             if (q.grade != 0 && grade != 0 && q.grade != grade) continue;
             
-            // 学科过滤
+            // 🔴 严格匹配学科：如果勾选了特定学科，且题目的学科不在勾选范围内
             if (subjects != null && !subjects.contains(q.subject)) {
+                // 如果是生活安全题，放行
                 if (isLifeSafety) {
                     out.add(q);
                 }
