@@ -436,11 +436,18 @@ public class LockScreenActivity extends AppCompatActivity {
 
         // 4. 🔴 重点：彻底删除了去其他年级借题目的逻辑！
         // 如果严格筛选后依然没有题，就直接告诉家长，绝不乱出题
-       if (round.isEmpty()) {
-            // 把真实的题库底细扒出来！
+        if (round.isEmpty()) {
             String debugStats = bank.getDebugStats();
+            String errorMsg = "";
             
-            tvStem.setText("找不到" + grade + "年级的题。\n\n" + debugStats + "\n\n请检查服务器数据。");
+            // 如果当前选的年级不在题库的统计范围内，说明是忘了点同步
+            if (!debugStats.contains(String.valueOf(grade))) {
+                errorMsg = "题库中缺少" + grade + "年级的题！\n请去【设置】页勾选" + grade + "年级，并点击“从云端同步题库”。\n\n当前题库详情：\n" + debugStats;
+            } else {
+                errorMsg = "当前年级题库异常，请联系管理员。\n" + debugStats;
+            }
+
+            tvStem.setText(errorMsg);
             tvProgress.setText("");
             for (Button b : optionButtons) b.setVisibility(View.GONE);
             return;
