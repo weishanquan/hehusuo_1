@@ -621,10 +621,11 @@ public class MainActivity extends AppCompatActivity {
                     runOnUiThread(() -> {
                         try {
                             bank = QuestionBank.loadFromAssets(this);
-                            toast("题库同步成功！锁屏将使用最新题库。");
+                            // 🔴 把这个 Toast 发出来！
+                            toast("解析成功！共解析到 " + bank.size() + " 道题。");
                         } catch (Exception e) {
                             Log.e(TAG, "刷新题库失败", e);
-                            toast("题库已下载，但解析失败");
+                            toast("题库已下载，但解析崩溃了");
                         }
                     });
                 } else {
