@@ -710,11 +710,15 @@ public class MainActivity extends AppCompatActivity {
                     runOnUiThread(() -> {
                         try {
                             bank = QuestionBank.loadFromAssets(this);
-                            // 🔴 把这个 Toast 发出来！
-                            toast("解析成功！共解析到 " + bank.size() + " 道题。");
+                            toast("题库同步成功！锁屏将使用最新题库。");
+                            // 🔴 同步成功后，把预览字的提示改成已同步
+                            TextView tvPreview = findViewById(R.id.tvBankPreview);
+                            if (tvPreview != null) {
+                                tvPreview.setText("✅ 已同步 -> " + tvPreview.getText().toString().replace("当前配置：", ""));
+                            }
                         } catch (Exception e) {
                             Log.e(TAG, "刷新题库失败", e);
-                            toast("题库已下载，但解析崩溃了");
+                            toast("题库已下载，但解析失败");
                         }
                     });
                 } else {
