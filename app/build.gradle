@@ -71,6 +71,19 @@ android {
             universalApk true
         }
     }
+
+    // 🔴 核心新增：自定义打包生成的 APK 名称
+    applicationVariants.all { variant ->
+        variant.outputs.all { output ->
+            def buildType = variant.buildType.name
+            // 判断是不是 universal 包（通用包没有 ABI 过滤）
+            if (output.getFilter(com.android.build.OutputFile.ABI) == null) {
+                outputFileName = "hehusuo-${buildType}.apk"
+            } else {
+                outputFileName = "hehusuo-${buildType}-${output.getFilter(com.android.build.OutputFile.ABI)}.apk"
+            }
+        }
+    }
 }
 
 dependencies {
