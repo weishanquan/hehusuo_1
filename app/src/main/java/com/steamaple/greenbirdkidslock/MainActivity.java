@@ -420,6 +420,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     // ================= 题库联动逻辑 =================
+    // ================= 题库联动逻辑 =================
     private void setupFilters() {
         gridSubjects = findViewById(R.id.gridSubjects);
         cbLifeSafety = findViewById(R.id.cbLifeSafety);
@@ -459,12 +460,99 @@ public class MainActivity extends AppCompatActivity {
                     }
                     currentGrade = grade;
                     updateSubjectsForGrade(grade);
+                    updateBankPreview(); // 🔴 年级切换时更新预览
                 }
             });
         }
 
+        // 🔴 监听学期、难度、生活安全的变化，实时更新预览
+        cbLifeSafety.setOnCheckedChangeListener((buttonView, isChecked) -> updateBankPreview());
+        
+        spinnerSemester.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
+            @Override public void onItemSelected(android.widget.AdapterView<?> parent, View view, int position, long id) { updateBankPreview(); }
+            @Override public void onNothingSelected(android.widget.AdapterView<?> parent) {}
+        });
+        spinnerDifficulty.setOnItemSelectedListener(new android.widget.AdapterView.OnItemSelectedListener() {
+            @Override public void onItemSelected(android.widget.AdapterView<?> parent, View view, int position, long id) { updateBankPreview(); }
+            @Override public void onNothingSelected(android.widget.AdapterView<?> parent) {}
+        });
+
         ((CheckBox) findViewById(R.id.cbG1)).setChecked(true);
         updateSubjectsForGrade(1);
+        updateBankPreview(); // 初始化刷新
+    }
+
+    // 🔴 新增：动态生成学科时，也要加上监听刷新
+    private void updateSubjectsForGrade(int grade) {
+        gridSubjects.removeAllViews();
+        String[] subjects;
+
+        if (grade >= 1 && grade <= 6) {
+            subjects = new String[]{"语文", "数学", "英语", "科学"};
+        } else if (grade == 7) {
+            subjects = new String[]{"语文", "数学", "英语", "历史", "地理", "生物", "道法"};
+        } else if (grade == 8) {
+            subjects = new String[]{"语文", "数学", "英语", "历史", "地理", "生物", "物理", "道法"};
+        } else {
+            subjects = new String[]{"语文", "数学", "英语", "历史", "物理", "化学", "道法"};
+        }
+
+        for (String subject : subjects) {
+            CheckBox cb = new CheckBox(this);
+            cb.setText(subject);
+            cb.setTextColor(Color.parseColor("#333333"));
+            cb.setChecked(true); 
+            
+            GridLayout.LayoutParams params = new GridLayout.LayoutParams();
+            params.columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f);
+            params.setMargins(0, 0, 0, 16);
+            cb.setLayoutParams(params);
+            
+            // 🔴 监听学科勾选变化
+            cb.setOnCheckedChangeListener((buttonView, isChecked) -> updateBankPreview());
+            
+            gridSubjects.addView(cb);
+        }
+    }
+
+    // 🔴 新增：拼接预览字符串的方法
+    private void updateBankPreview() {
+        TextView tvPreview = findViewById(R.id.tvBankPreview);
+        if (tvPreview == null) return;
+
+        StringBuilder sb = new StringBuilder("当前配置：");
+        
+        // 1. 年级
+        sb.append(gradeStrings[currentGrade]).append(" / ");
+
+        // 2. 学科
+        List<String> selectedSubjects = new ArrayList<>();
+        for (int i = 0; i < gridSubjects.getChildCount(); i++) {
+            CheckBox cb = (CheckBox) gridSubjects.getChildAt(i);
+            if (cb.isChecked()) {
+                selectedSubjects.add(cb.getText().toString());
+            }
+        }
+        if (selectedSubjects.isEmpty()) {
+            sb.append("未选学科");
+        } else {
+            sb.append(String.join("、", selectedSubjects));
+        }
+        sb.append(" / ");
+
+        // 3. 学期
+        sb.append(sems[spinnerSemester.getSelectedItemPosition()]).append(" / ");
+
+        // 4. 难度
+        sb.append(diffs[spinnerDifficulty.getSelectedItemPosition()]);
+
+        // 5. 生活安全
+        if (cbLifeSafety.isChecked()) {
+            sb.append(" / 生活安全");
+        }
+
+        tvPreview.setText(sb.toString());
+        tvPreview.setTextColor(Color.parseColor("#1E5A46")); // 变成深绿色
     }
 
     private void updateSubjectsForGrade(int grade) {
