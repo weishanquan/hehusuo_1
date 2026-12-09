@@ -422,6 +422,73 @@ public class MainActivity extends AppCompatActivity {
 
     // ================= 题库联动与预览逻辑 =================
     private void setupFilters() {
+        gridSubjects = findViewById(R.id.gridSubjects);
+        cbLifeSafety = findViewById(R.id.cbLifeSafety);
+        spinnerSemester = findViewById(R.id.spinnerSemester);
+        spinnerDifficulty = findViewById(R.id.spinnerDifficulty);
+
+        ArrayAdapter<String> semAdapter = new ArrayAdapter<String>(this, android.R.layout.simple_spinner_dropdown_item, sems) {
+            @Override
+            public View getView(int position, View convertView, ViewGroup parent) {
+                TextView v = (TextView) super.getView(position, convertView, parent);
+                v.setTextColor(Color.parseColor("#333333"));
+                return v;
+            }
+        };
+        ArrayAdapter<String> diffAdapter = new ArrayAdapter<String>(this, android.R.layout.simple_spinner_dropdown_item, diffs) {
+            @Override
+            public View getView(int position, View convertView, ViewGroup parent) {
+                TextView v = (TextView) super.getView(position, convertView, parent);
+                v.setTextColor(Color.parseColor("#333333"));
+                return v;
+            }
+        };
+        spinnerSemester.setAdapter(semAdapter);
+        spinnerDifficulty.setAdapter(diffAdapter);
+
+        int[] gradeIds = {R.id.cbG1, R.id.cbG2, R.id.cbG3, R.id.cbG4, R.id.cbG5, R.id.cbG6, R.id.cbG7, R.id.cbG8, R.id.cbG9};
+
+        for (int i = 0; i < gradeIds.length; i++) {
+            final int grade = i + 1;
+            CheckBox cb = findViewById(gradeIds[i]);
+            cb.setOnCheckedChangeListener((buttonView, isChecked) -> {
+                if (isChecked) {
+                    for (int id : gradeIds) {
+                        if (id != gradeIds[grade - 1]) {
+                            ((CheckBox) findViewById(id)).setChecked(false);
+                        }
+                    }
+                    currentGrade = grade;
+                    updateSubjectsForGrade(grade);
+                    updateBankPreview(); 
+                    pref.setGrade(currentGrade);
+                }
+            });
+        }
+
+        cbLifeSafety.setOnCheckedChangeListener((buttonView, isChecked) -> updateBankPreview());
+        
+        spinnerSemester.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override public void onItemSelected(AdapterView<?> parent, View view, int position, long id) { updateBankPreview(); }
+            @Override public void onNothingSelected(AdapterView<?> parent) {}
+        });
+        spinnerDifficulty.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override public void onItemSelected(AdapterView<?> parent, View view, int position, long id) { updateBankPreview(); }
+            @Override public void onNothingSelected(AdapterView<?> parent) {}
+        });
+
+        int savedGrade = pref.getGrade();
+        if (savedGrade >= 1 && savedGrade <= 9) {
+            currentGrade = savedGrade;
+            ((CheckBox) findViewById(gradeIds[currentGrade - 1])).setChecked(true);
+            updateSubjectsForGrade(currentGrade);
+        } else {
+            ((CheckBox) findViewById(R.id.cbG1)).setChecked(true);
+            updateSubjectsForGrade(1);
+        }
+        
+        updateBankPreview(); 
+    }
 
     private void updateSubjectsForGrade(int grade) {
         gridSubjects.removeAllViews();
@@ -437,7 +504,6 @@ public class MainActivity extends AppCompatActivity {
             subjects = new String[]{"语文", "数学", "英语", "历史", "物理", "化学", "道法"};
         }
 
-        // 获取上次保存的学科列表
         String savedSubjectsStr = pref.getFilterSubjects();
         
         for (String subject : subjects) {
@@ -445,7 +511,6 @@ public class MainActivity extends AppCompatActivity {
             cb.setText(subject);
             cb.setTextColor(Color.parseColor("#333333"));
             
-            // 🔴 核心修复：如果本地保存的字符串里包含这个学科，就勾选；如果没保存过，默认全选。
             if (savedSubjectsStr == null || savedSubjectsStr.isEmpty()) {
                 cb.setChecked(true);
             } else {
@@ -556,7 +621,6 @@ public class MainActivity extends AppCompatActivity {
             String.join(",", selectedSubjects)
         );
         
-        // 🔴 核心修复：把当前选中的数字年级保存进本地，防止锁屏页死认5年级
         pref.setGrade(currentGrade);
 
         toast("正在从云端同步题库...");
@@ -623,7 +687,6 @@ public class MainActivity extends AppCompatActivity {
                         try {
                             bank = QuestionBank.loadFromAssets(this);
                             toast("题库同步成功！锁屏将使用最新题库。");
-                            
                             TextView tvPreview = findViewById(R.id.tvBankPreview);
                             if (tvPreview != null) {
                                 tvPreview.setText("✅ 已同步 -> " + tvPreview.getText().toString().replace("当前配置：", ""));
@@ -644,8 +707,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     // ================= 剩余代码（VIP、权限、PIN、设备管理器、UI更新） =================
-    // (以下为之前版本完整保留的内容，确保没有缺少任何功能)
-
+    
     private void showVipInputDialog() {
         if (vipDialog != null && vipDialog.isShowing()) return;
         
