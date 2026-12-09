@@ -498,7 +498,22 @@ public class MainActivity extends AppCompatActivity {
 
     private void syncBankFromCloud() {
         List<String> selectedGrades = new ArrayList<>();
-        selectedGrades.add(gradeStrings[currentGrade]);
+        
+        // 🔴 核心修改：暗中把 App 界面上的名字，翻译成数据库真实的名字
+        String uiGradeStr = gradeStrings[currentGrade]; // 比如拿到"一年级"
+        String dbGradeStr = uiGradeStr;
+        
+        if (currentGrade >= 1 && currentGrade <= 6) {
+            dbGradeStr = "小学" + uiGradeStr; // 拼成 "小学一年级"
+        } else if (currentGrade == 7) {
+            dbGradeStr = "初中一年级";
+        } else if (currentGrade == 8) {
+            dbGradeStr = "初中二年级";
+        } else if (currentGrade == 9) {
+            dbGradeStr = "初中三年级";
+        }
+        
+        selectedGrades.add(dbGradeStr); // 发送给服务器的是正确的名字
 
         List<String> selectedSubjects = new ArrayList<>();
         for (int i = 0; i < gridSubjects.getChildCount(); i++) {
@@ -515,7 +530,6 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
 
-        // 🔴 把“生活安全”的勾选状态保存到本地
         if (includeLifeSafety) {
             selectedSubjects.add("生活安全");
         }
@@ -537,9 +551,9 @@ public class MainActivity extends AppCompatActivity {
         else if (diffPos == 2) selectedDiff = "hard";
         else if (diffPos == 3) selectedDiff = "all";
 
-        // 保存过滤条件到本地，统计页要读取
+        // 保存给服务器用的名字
         pref.saveFilterSettings(
-            gradeStrings[currentGrade], 
+            dbGradeStr, 
             selectedDiff, 
             String.join(",", selectedSubjects)
         );
