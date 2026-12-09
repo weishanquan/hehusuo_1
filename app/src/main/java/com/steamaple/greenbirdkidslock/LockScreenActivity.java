@@ -436,12 +436,11 @@ public class LockScreenActivity extends AppCompatActivity {
 
         // 4. 🔴 重点：彻底删除了去其他年级借题目的逻辑！
         // 如果严格筛选后依然没有题，就直接告诉家长，绝不乱出题
-        if (round.isEmpty()) {
-            String errorMsg = bank.size() == 0 
-                ? "题库加载失败，请检查网络或去设置页同步。" 
-                : "当前年级（" + grade + "年级）暂无题库，请去设置页勾选「生活安全」或联系管理员。";
+       if (round.isEmpty()) {
+            // 把真实的题库底细扒出来！
+            String debugStats = bank.getDebugStats();
             
-            tvStem.setText(errorMsg);
+            tvStem.setText("找不到" + grade + "年级的题。\n\n" + debugStats + "\n\n请检查服务器数据。");
             tvProgress.setText("");
             for (Button b : optionButtons) b.setVisibility(View.GONE);
             return;
