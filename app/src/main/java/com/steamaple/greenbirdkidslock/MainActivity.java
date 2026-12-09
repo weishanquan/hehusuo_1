@@ -422,64 +422,6 @@ public class MainActivity extends AppCompatActivity {
 
     // ================= 题库联动与预览逻辑 =================
     private void setupFilters() {
-        gridSubjects = findViewById(R.id.gridSubjects);
-        cbLifeSafety = findViewById(R.id.cbLifeSafety);
-        spinnerSemester = findViewById(R.id.spinnerSemester);
-        spinnerDifficulty = findViewById(R.id.spinnerDifficulty);
-
-        ArrayAdapter<String> semAdapter = new ArrayAdapter<String>(this, android.R.layout.simple_spinner_dropdown_item, sems) {
-            @Override
-            public View getView(int position, View convertView, ViewGroup parent) {
-                TextView v = (TextView) super.getView(position, convertView, parent);
-                v.setTextColor(Color.parseColor("#333333"));
-                return v;
-            }
-        };
-        ArrayAdapter<String> diffAdapter = new ArrayAdapter<String>(this, android.R.layout.simple_spinner_dropdown_item, diffs) {
-            @Override
-            public View getView(int position, View convertView, ViewGroup parent) {
-                TextView v = (TextView) super.getView(position, convertView, parent);
-                v.setTextColor(Color.parseColor("#333333"));
-                return v;
-            }
-        };
-        spinnerSemester.setAdapter(semAdapter);
-        spinnerDifficulty.setAdapter(diffAdapter);
-
-        int[] gradeIds = {R.id.cbG1, R.id.cbG2, R.id.cbG3, R.id.cbG4, R.id.cbG5, R.id.cbG6, R.id.cbG7, R.id.cbG8, R.id.cbG9};
-
-        for (int i = 0; i < gradeIds.length; i++) {
-            final int grade = i + 1;
-            CheckBox cb = findViewById(gradeIds[i]);
-            cb.setOnCheckedChangeListener((buttonView, isChecked) -> {
-                if (isChecked) {
-                    for (int id : gradeIds) {
-                        if (id != gradeIds[grade - 1]) {
-                            ((CheckBox) findViewById(id)).setChecked(false);
-                        }
-                    }
-                    currentGrade = grade;
-                    updateSubjectsForGrade(grade);
-                    updateBankPreview(); // 年级切换时更新预览
-                }
-            });
-        }
-
-        cbLifeSafety.setOnCheckedChangeListener((buttonView, isChecked) -> updateBankPreview());
-        
-        spinnerSemester.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
-            @Override public void onItemSelected(AdapterView<?> parent, View view, int position, long id) { updateBankPreview(); }
-            @Override public void onNothingSelected(AdapterView<?> parent) {}
-        });
-        spinnerDifficulty.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
-            @Override public void onItemSelected(AdapterView<?> parent, View view, int position, long id) { updateBankPreview(); }
-            @Override public void onNothingSelected(AdapterView<?> parent) {}
-        });
-
-        ((CheckBox) findViewById(R.id.cbG1)).setChecked(true);
-        updateSubjectsForGrade(1);
-        updateBankPreview(); // 初始化刷新
-    }
 
     private void updateSubjectsForGrade(int grade) {
         gridSubjects.removeAllViews();
@@ -495,11 +437,20 @@ public class MainActivity extends AppCompatActivity {
             subjects = new String[]{"语文", "数学", "英语", "历史", "物理", "化学", "道法"};
         }
 
+        // 获取上次保存的学科列表
+        String savedSubjectsStr = pref.getFilterSubjects();
+        
         for (String subject : subjects) {
             CheckBox cb = new CheckBox(this);
             cb.setText(subject);
             cb.setTextColor(Color.parseColor("#333333"));
-            cb.setChecked(true); 
+            
+            // 🔴 核心修复：如果本地保存的字符串里包含这个学科，就勾选；如果没保存过，默认全选。
+            if (savedSubjectsStr == null || savedSubjectsStr.isEmpty()) {
+                cb.setChecked(true);
+            } else {
+                cb.setChecked(savedSubjectsStr.contains(subject));
+            }
             
             GridLayout.LayoutParams params = new GridLayout.LayoutParams();
             params.columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f);
