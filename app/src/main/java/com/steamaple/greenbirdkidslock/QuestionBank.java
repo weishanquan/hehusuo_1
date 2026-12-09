@@ -228,8 +228,7 @@ Log.d("QuestionBank", "解析年级字符串: '" + gradeStr + "' -> 最终数字
         // 🔴 核心修改：绝不再去借用其他年级的题目，直接返回 -1
         return -1;
     }
-}
-    // 🔴 核心透视：统计题库里真实的年级和学科分布
+      // 🔴 核心透视：统计题库里真实的年级和学科分布
     public String getDebugStats() {
         if (all.isEmpty()) return "题库为空(0题)";
         
@@ -242,3 +241,5 @@ Log.d("QuestionBank", "解析年级字符串: '" + gradeStr + "' -> 最终数字
         }
         return "真实年级分布: " + gradeCounts.toString() + "\n真实学科分布: " + subjectCounts.toString();
     }
+}
+  
