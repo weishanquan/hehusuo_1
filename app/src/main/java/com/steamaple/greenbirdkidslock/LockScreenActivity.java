@@ -405,6 +405,7 @@ public class LockScreenActivity extends AppCompatActivity {
         layoutMain.setVisibility(View.VISIBLE);
 
         int grade = pref.getGrade();
+        Toast.makeText(this, "当前App读取的年级是：" + grade, Toast.LENGTH_SHORT).show();
         String filterSubjectsStr = pref.getFilterSubjects();
         List<String> subjects = new ArrayList<>();
         
