@@ -488,7 +488,7 @@ public class LockScreenActivity extends AppCompatActivity {
         String selected = currentOptions.get(index);
         boolean correct = selected.equals(current.answer);
 
-        // 🔴 记录真实的答题数据用于统计页面
+        // 记录真实的答题数据用于统计页面
         pref.recordAnswerStats(current.subject, correct);
 
         if (correct) {
