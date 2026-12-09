@@ -31,7 +31,7 @@ import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.net.URLEncoder;
-import java.util.ArrayList; // 🔴 必须加上这一行
+import java.util.ArrayList;
 import java.util.List;
 
 public class LockScreenActivity extends AppCompatActivity {
@@ -418,14 +418,13 @@ public class LockScreenActivity extends AppCompatActivity {
             subjects = bank.gradeSubjects(grade);
         }
 
-        // 检查是否勾选了独立生活安全板块
         boolean includeLife = filterSubjectsStr != null && filterSubjectsStr.contains("生活安全");
 
-        // 1. 尝试拉取普通年级+普通学科题
+        // 尝试拉取普通年级+普通学科题
         round = bank.getRound(grade, subjects, requiredCount, pref.getMasteryJson());
         bankNotice = "";
 
-        // 2. 如果普通题没拉够，或者用户强制要求了生活安全，加入安全题
+        // 如果没拉够，且勾选了生活安全，加入安全题
         if (round.size() < requiredCount && includeLife) {
             List<QuestionBank.Question> lifeRound = bank.getRound(-1, null, requiredCount - round.size(), pref.getMasteryJson());
             if (!lifeRound.isEmpty()) {
@@ -434,18 +433,9 @@ public class LockScreenActivity extends AppCompatActivity {
             }
         }
 
-        // 3. 降级兜底：借用相近年级题目
-        if (round.isEmpty() && bank.size() > 0) {
-            int fallbackGrade = bank.nearestGradeWithQuestions(grade);
-            if (fallbackGrade > 0) {
-                round = bank.getRound(fallbackGrade, bank.gradeSubjects(fallbackGrade),
-                        requiredCount, pref.getMasteryJson());
-                bankNotice = "（该年级暂缺题，已改用相近年级题目）";
-            }
-        }
-
+        // 🔴 彻底删掉了去其他年级借题目的逻辑！没题就直接告诉家长！
         if (round.isEmpty()) {
-            tvStem.setText(bank.size() == 0 ? "题库加载失败。" : "当前组合暂无题目，请尝试重新同步。");
+            tvStem.setText(bank.size() == 0 ? "题库加载失败，请检查网络或去设置页同步。" : "当前年级（" + grade + "年级）暂无题库，请去设置页勾选「生活安全」或联系管理员。");
             tvProgress.setText("");
             for (Button b : optionButtons) b.setVisibility(View.GONE);
             return;
@@ -498,7 +488,7 @@ public class LockScreenActivity extends AppCompatActivity {
         String selected = currentOptions.get(index);
         boolean correct = selected.equals(current.answer);
 
-        // 🔴 核心修复：记录真实的答题数据用于统计页面
+        // 🔴 记录真实的答题数据用于统计页面
         pref.recordAnswerStats(current.subject, correct);
 
         if (correct) {
