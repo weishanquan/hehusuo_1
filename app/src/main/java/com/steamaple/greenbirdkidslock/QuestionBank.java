@@ -98,17 +98,20 @@ public class QuestionBank {
         if (q.subject.isEmpty() || q.subject.equals("综合")) q.subject = "语文";
 
         // 年级解析：兼容各种中文字段
+        // 年级解析：使用正则表达式精准抓取，杜绝“初一”被认成“一年级”
         String gradeStr = o.optString("grade", "");
-        if (gradeStr.contains("一") || gradeStr.contains("1")) q.grade = 1;
-        else if (gradeStr.contains("二") || gradeStr.contains("2")) q.grade = 2;
-        else if (gradeStr.contains("三") || gradeStr.contains("3")) q.grade = 3;
-        else if (gradeStr.contains("四") || gradeStr.contains("4")) q.grade = 4;
-        else if (gradeStr.contains("五") || gradeStr.contains("5")) q.grade = 5;
-        else if (gradeStr.contains("六") || gradeStr.contains("6")) q.grade = 6;
-        else if (gradeStr.contains("七") || gradeStr.contains("初一") || gradeStr.contains("7")) q.grade = 7;
-        else if (gradeStr.contains("八") || gradeStr.contains("初二") || gradeStr.contains("8")) q.grade = 8;
-        else if (gradeStr.contains("九") || gradeStr.contains("初三") || gradeStr.contains("9")) q.grade = 9;
-        else if (gradeStr.equals("家长") || gradeStr.equals("通用")) q.grade = 0; 
+        q.grade = 1; // 默认一年级
+
+        if (gradeStr.matches(".*(一年级|1年级|小学一).*")) q.grade = 1;
+        else if (gradeStr.matches(".*(二年级|2年级|小学二).*")) q.grade = 2;
+        else if (gradeStr.matches(".*(三年级|3年级|小学三).*")) q.grade = 3;
+        else if (gradeStr.matches(".*(四年级|4年级|小学四).*")) q.grade = 4;
+        else if (gradeStr.matches(".*(五年级|5年级|小学五).*")) q.grade = 5;
+        else if (gradeStr.matches(".*(六年级|6年级|小学六).*")) q.grade = 6;
+        else if (gradeStr.matches(".*(初一|七年级|初中一|7年级).*")) q.grade = 7;
+        else if (gradeStr.matches(".*(初二|八年级|初中二|8年级).*")) q.grade = 8;
+        else if (gradeStr.matches(".*(初三|九年级|初中三|9年级).*")) q.grade = 9;
+        else if (gradeStr.contains("家长") || gradeStr.contains("通用")) q.grade = 0;
         else q.grade = 1;
 
         q.unit = o.optString("scopeTextbook", "通用");
