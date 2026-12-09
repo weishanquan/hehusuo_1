@@ -22,7 +22,6 @@ public class QuestionBank {
 
     private static final String TAG = "QuestionBank";
 
-    // 更新了你的学科列表，加上“综合”兜底
     private static final List<String> PRIMARY_SUBJECTS = Arrays.asList("语文", "数学", "英语", "科学", "家长趣味");
     private static final List<String> JUNIOR_G7 = Arrays.asList("语文", "数学", "英语", "历史", "地理", "生物", "道德与法治", "家长趣味");
     private static final List<String> JUNIOR_G8 = Arrays.asList("语文", "数学", "英语", "历史", "地理", "生物", "物理", "道德与法治", "家长趣味");
@@ -91,17 +90,14 @@ public class QuestionBank {
     private static Question parseQuestion(JSONObject o) throws Exception {
         Question q = new Question();
         
-        // 1. 精准提取 ID 和 题干
         q.id = o.optString("questionId", o.optString("id", String.valueOf(System.currentTimeMillis())));
-        // 🔴 你的服务器返回的是 "question"，内置的是 "prompt"，这里完美兼容
         q.stem = o.optString("prompt", o.optString("question", o.optString("stem", "")));
         q.explanation = o.optString("explanation", "");
         
-        // 2. 精准提取科目（解决显示“综合”的问题）
-        q.subject = o.optString("subject", "语文"); // 如果服务器没传，默认语文而不是综合
+        q.subject = o.optString("subject", "语文");
         if (q.subject.isEmpty() || q.subject.equals("综合")) q.subject = "语文";
 
-        // 3. 年级解析
+        // 年级解析：兼容各种中文字段
         String gradeStr = o.optString("grade", "");
         if (gradeStr.contains("一") || gradeStr.contains("1")) q.grade = 1;
         else if (gradeStr.contains("二") || gradeStr.contains("2")) q.grade = 2;
@@ -117,10 +113,9 @@ public class QuestionBank {
 
         q.unit = o.optString("scopeTextbook", "通用");
 
-        // 4. 完美解析选项：兼容服务器返回的 {"A":"...","B":"..."} 格式
+        // 选项解析：兼容数组和对象格式
         JSONArray optsArray = o.optJSONArray("options");
         if (optsArray != null) {
-            // 兼容老的 ["A","B"] 数组格式
             for (int j = 0; j < optsArray.length(); j++) {
                 q.options.add(optsArray.getString(j));
             }
@@ -136,7 +131,7 @@ public class QuestionBank {
             }
         }
 
-        // 5. 完美解析答案：把字母 "A" 转换成对应的选项文本
+        // 答案解析：兼容字母 A/B/C 和索引 0/1/2
         String answerStr = o.optString("answer", ""); 
         int answerIdx = o.optInt("answerIndex", -1);
         
@@ -167,27 +162,27 @@ public class QuestionBank {
         }
     }
 
-        private List<Question> filter(int grade, List<String> subjects) {
+    private List<Question> filter(int grade, List<String> subjects) {
         List<Question> out = new ArrayList<>();
         for (Question q : all) {
-            // 1. 如果当前是在专门提取“生活安全/家长”题，直接放行
+            // 判断是不是生活安全题
             boolean isLifeSafety = q.subject.contains("安全") || q.subject.contains("急救") || 
                                    q.subject.contains("饮食") || q.subject.contains("健康") || 
                                    q.subject.contains("睡眠") || q.subject.contains("亲子") || 
                                    q.subject.contains("洗晒") || q.subject.contains("收纳") || 
                                    q.subject.contains("维修") || q.subject.equals("家长趣味");
             
+            // 独立抽取：如果 grade 传了 -1，无视一切，只抽安全题
             if (grade == -1) { 
-                // grade == -1 代表专门抽生活安全题
                 if (isLifeSafety) out.add(q);
                 continue;
             }
             
-            // 2. 普通年级抽题：如果选了这个科目，或者这个题本身就是通用安全题
+            // 年级过滤（通用题 grade=0 不受限制）
             if (q.grade != 0 && grade != 0 && q.grade != grade) continue;
             
+            // 学科过滤
             if (subjects != null && !subjects.contains(q.subject)) {
-                // 虽然没在学科里勾选，但如果是通用安全题，也顺便放进去
                 if (isLifeSafety) {
                     out.add(q);
                 }
@@ -221,16 +216,7 @@ public class QuestionBank {
     }
 
     public int nearestGradeWithQuestions(int grade) {
-        int best = -1;
-        int bestDiff = Integer.MAX_VALUE;
-        for (Question q : all) {
-            if (q.grade == 0) continue;
-            int diff = Math.abs(q.grade - grade);
-            if (diff < bestDiff) {
-                bestDiff = diff;
-                best = q.grade;
-            }
-        }
-        return best;
+        // 🔴 核心修改：绝不再去借用其他年级的题目，直接返回 -1
+        return -1;
     }
 }
