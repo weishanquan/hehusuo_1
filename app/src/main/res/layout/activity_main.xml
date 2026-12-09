@@ -108,7 +108,7 @@
                     android:layout_marginBottom="16dp"
                     android:elevation="4dp" />
 
-                <!-- 3. 🔴 全新合并：状态、模式与操作卡片 -->
+                <!-- 3. 状态、模式与操作卡片 -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -179,31 +179,6 @@
                         android:textSize="18sp"
                         android:background="@drawable/btn_settings_bg"
                         android:textColor="@color/btn_text" />
-
-                    <View
-                        android:layout_width="match_parent"
-                        android:layout_height="1dp"
-                        android:background="#E0E0E0"
-                        android:layout_marginBottom="16dp" />
-
-                    <!-- 防卸载保护 -->
-                    <Button
-                        android:id="@+id/btnAdminProtect"
-                        android:layout_width="match_parent"
-                        android:layout_height="50dp"
-                        android:layout_marginBottom="12dp"
-                        android:text="开启防卸载保护（设备管理器）"
-                        android:textSize="16sp"
-                        android:background="@drawable/btn_settings_bg"
-                        android:textColor="@color/btn_text" />
-                    
-                    <TextView
-                        android:id="@+id/tvAdminHint"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="14sp"
-                        android:gravity="center" />
 
                 </LinearLayout>
             </LinearLayout>
@@ -397,7 +372,7 @@
                     android:orientation="vertical"
                     android:background="@drawable/card_round"
                     android:padding="20dp"
-                    android:layout_marginBottom="24dp"
+                    android:layout_marginBottom="16dp"
                     android:elevation="4dp">
 
                     <TextView
@@ -429,16 +404,74 @@
                     </LinearLayout>
                 </LinearLayout>
 
-                <!-- 家长 PIN 和安全设置 -->
-                <Button android:id="@+id/btnSetPin" android:layout_width="match_parent" android:layout_height="50dp"
-                    android:layout_marginBottom="12dp" android:text="修改家长 PIN 码" android:textSize="18sp"
-                    android:background="@drawable/btn_settings_bg" android:textColor="@color/btn_text" />
-                <Button android:id="@+id/btnSetSecurity" android:layout_width="match_parent" android:layout_height="50dp"
-                    android:layout_marginBottom="12dp" android:text="设置解锁问题（忘记PIN时用）" android:textSize="18sp"
-                    android:background="@drawable/btn_settings_bg" android:textColor="@color/btn_text" />
-                <TextView android:id="@+id/tvSecurityHint" android:layout_width="match_parent" android:layout_height="wrap_content"
-                    android:text="默认 PIN：1234｜默认答案：母亲 1975、父亲 1976，建议修改" android:textColor="@color/text_secondary"
-                    android:textSize="14sp" android:gravity="center" android:layout_marginBottom="24dp" />
+                <!-- 8. 防卸载保护卡片 (移到设置页) -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:background="@drawable/card_round"
+                    android:padding="20dp"
+                    android:layout_marginBottom="16dp"
+                    android:elevation="4dp">
+
+                    <TextView
+                        android:id="@+id/tvAdminHint"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="16sp"
+                        android:layout_marginBottom="16dp" />
+
+                    <Button
+                        android:id="@+id/btnAdminProtect"
+                        android:layout_width="match_parent"
+                        android:layout_height="50dp"
+                        android:text="开启防卸载保护（设备管理器）"
+                        android:textSize="16sp"
+                        android:background="@drawable/btn_settings_bg"
+                        android:textColor="@color/btn_text" />
+                </LinearLayout>
+
+                <!-- 9. 家长验证与密码卡片 (合并) -->
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:background="@drawable/card_round"
+                    android:padding="20dp"
+                    android:layout_marginBottom="24dp"
+                    android:elevation="4dp">
+
+                    <Button
+                        android:id="@+id/btnSetPin"
+                        android:layout_width="match_parent"
+                        android:layout_height="50dp"
+                        android:layout_marginBottom="16dp"
+                        android:text="修改家长 PIN 码"
+                        android:textSize="18sp"
+                        android:background="@drawable/btn_settings_bg"
+                        android:textColor="@color/btn_text" />
+
+                    <Button
+                        android:id="@+id/btnSetSecurity"
+                        android:layout_width="match_parent"
+                        android:layout_height="50dp"
+                        android:layout_marginBottom="16dp"
+                        android:text="设置解锁问题（忘记PIN时用）"
+                        android:textSize="18sp"
+                        android:background="@drawable/btn_settings_bg"
+                        android:textColor="@color/btn_text" />
+
+                    <TextView
+                        android:id="@+id/tvSecurityHint"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="默认 PIN：1234｜默认答案：母亲 1975、父亲 1976，建议修改"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="14sp"
+                        android:gravity="center" />
+                </LinearLayout>
+
             </LinearLayout>
 
             <!-- ================= 统计模块 (layoutStatsContainer) ================= -->
