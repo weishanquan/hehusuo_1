@@ -229,3 +229,16 @@ Log.d("QuestionBank", "解析年级字符串: '" + gradeStr + "' -> 最终数字
         return -1;
     }
 }
+    // 🔴 核心透视：统计题库里真实的年级和学科分布
+    public String getDebugStats() {
+        if (all.isEmpty()) return "题库为空(0题)";
+        
+        java.util.Map<Integer, Integer> gradeCounts = new java.util.HashMap<>();
+        java.util.Map<String, Integer> subjectCounts = new java.util.HashMap<>();
+        
+        for (Question q : all) {
+            gradeCounts.put(q.grade, gradeCounts.getOrDefault(q.grade, 0) + 1);
+            subjectCounts.put(q.subject, subjectCounts.getOrDefault(q.subject, 0) + 1);
+        }
+        return "真实年级分布: " + gradeCounts.toString() + "\n真实学科分布: " + subjectCounts.toString();
+    }
