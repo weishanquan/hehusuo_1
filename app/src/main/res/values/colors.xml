@@ -1,31 +1,40 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- 主色系 -->
-    <color name="bg_dark">#0D1B2A</color>
-    <color name="bg_surface">#1B263B</color>
-    <color name="bg_surface_light">#243447</color>
-    <color name="primary">#415A77</color>
-    <color name="accent">#E0E1DD</color>
-    <color name="highlight">#778DA9</color>
+    <!-- ========== 主色系（取自 biduncle.com/hehusuo/goumai.html 购买页） ========== -->
+    <!-- 主色调：琥珀橙/暖橘，页面按钮、标题强调色 -->
+    <color name="primary">#E67E22</color>
+    <!-- 强调色（高亮、选中、标签） -->
+    <color name="accent">#D35400</color>
+    <!-- 次要主色，卡片标题栏 -->
+    <color name="highlight">#F39C12</color>
 
-    <!-- 文字 -->
-    <color name="text_primary">#E0E1DD</color>
-    <color name="text_secondary">#778DA9</color>
+    <!-- ========== 文字颜色 ========== -->
+    <!-- 主要文字：深棕，正文大标题 -->
+    <color name="text_primary">#2C1A0E</color>
+    <!-- 次要文字：中灰棕，说明、提示、辅助文本 -->
+    <color name="text_secondary">#704C32</color>
 
-    <!-- 状态色 -->
-    <color name="correct_green">#2A9D5C</color>
-    <color name="wrong_red">#E63946</color>
-    <color name="warning_orange">#F4A261</color>
+    <!-- ========== 状态色 ========== -->
+    <!-- 成功/开通VIP绿色 -->
+    <color name="correct_green">#27AE60</color>
+    <!-- 错误、过期、警告红色 -->
+    <color name="wrong_red">#E74C3C</color>
+    <!-- 普通警告提示橙黄 -->
+    <color name="warning_orange">#F39C12</color>
 
-    <!-- 按钮 -->
-    <color name="btn_normal">#1B263B</color>
-    <color name="btn_focused">#415A77</color>
-    <color name="btn_focused_border">#778DA9</color>
-    <color name="btn_text">#E0E1DD</color>
+    <!-- ========== 按钮色系 ========== -->
+    <!-- 普通按钮：主橙色 -->
+    <color name="btn_normal">#E67E22</color>
+    <!-- 按钮按压/聚焦加深 -->
+    <color name="btn_focused">#D35400</color>
+    <!-- 按钮描边 -->
+    <color name="btn_focused_border">#F39C12</color>
+    <!-- 按钮文字：白色 -->
+    <color name="btn_text">#FFFFFF</color>
 
-    <!-- 背景 -->
-    <!-- 锁屏答题页背景：与主页一致 RGB(50, 68, 70) -->
-    <color name="lock_bg">#324446</color>
-    <!-- 主页（设置页）背景：RGB(50, 68, 70) -->
-    <color name="settings_bg">#324446</color>
+    <!-- ========== 锁屏答题页、设置页统一网页暖米黄背景 ========== -->
+    <!-- 锁屏答题页背景（与购买网页body底色一致） -->
+    <color name="lock_bg">#FFF9F0</color>
+    <!-- 设置主页背景 -->
+    <color name="settings_bg">#FFF9F0</color>
 </resources>
