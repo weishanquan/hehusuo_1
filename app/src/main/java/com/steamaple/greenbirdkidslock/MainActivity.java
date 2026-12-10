@@ -477,6 +477,7 @@ public class MainActivity extends AppCompatActivity {
             @Override public void onNothingSelected(AdapterView<?> parent) {}
         });
 
+        // 🔴 核心修复：从本地读取上次保存的年级，恢复现场！
         int savedGrade = pref.getGrade();
         if (savedGrade >= 1 && savedGrade <= 9) {
             currentGrade = savedGrade;
@@ -511,6 +512,7 @@ public class MainActivity extends AppCompatActivity {
             cb.setText(subject);
             cb.setTextColor(Color.parseColor("#333333"));
             
+            // 如果上次存过，就按上次的勾选状态来
             if (savedSubjectsStr == null || savedSubjectsStr.isEmpty()) {
                 cb.setChecked(true);
             } else {
@@ -621,6 +623,7 @@ public class MainActivity extends AppCompatActivity {
             String.join(",", selectedSubjects)
         );
         
+        // 🔴 核心修复：把当前选中的数字年级保存进本地，防止锁屏页死认5年级
         pref.setGrade(currentGrade);
 
         toast("正在从云端同步题库...");
@@ -687,6 +690,7 @@ public class MainActivity extends AppCompatActivity {
                         try {
                             bank = QuestionBank.loadFromAssets(this);
                             toast("题库同步成功！锁屏将使用最新题库。");
+                            
                             TextView tvPreview = findViewById(R.id.tvBankPreview);
                             if (tvPreview != null) {
                                 tvPreview.setText("✅ 已同步 -> " + tvPreview.getText().toString().replace("当前配置：", ""));
@@ -707,6 +711,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     // ================= 剩余代码（VIP、权限、PIN、设备管理器、UI更新） =================
+    // (以下为之前版本完整保留的内容，确保没有缺少任何功能)
     
     private void showVipInputDialog() {
         if (vipDialog != null && vipDialog.isShowing()) return;
