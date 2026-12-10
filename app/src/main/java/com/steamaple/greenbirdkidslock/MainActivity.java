@@ -361,7 +361,7 @@ public class MainActivity extends AppCompatActivity {
         int inviteCount = pref.getInviteCount();
         tvMineInviteProgress.setText("已邀请 " + inviteCount + " 人，还差 " + Math.max(0, 3 - (inviteCount % 3)) + " 人可 +3 个月");
 
-        tvMineDeviceId.setText(getDeviceId());
+        tvMineDeviceId.setText(getUniqueDeviceId());
 
         try {
             PackageInfo pInfo = getPackageManager().getPackageInfo(getPackageName(), 0);
@@ -430,7 +430,7 @@ public class MainActivity extends AppCompatActivity {
 
                 JSONObject postData = new JSONObject();
                 postData.put("invite_code", code);
-                postData.put("invitee_device", getDeviceId()); 
+                postData.put("invitee_device", getUniqueDeviceId()); 
 
                 try (OutputStream os = conn.getOutputStream()) {
                     os.write(postData.toString().getBytes("UTF-8"));
@@ -467,7 +467,7 @@ public class MainActivity extends AppCompatActivity {
         }).start();
     }
 
-    private String getDeviceId() {
+    private String getUniqueDeviceId() {
         String id = pref.getDeviceId();
         if (!id.isEmpty()) return id;
 
