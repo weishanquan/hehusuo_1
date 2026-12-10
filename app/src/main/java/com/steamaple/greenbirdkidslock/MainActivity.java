@@ -37,7 +37,6 @@ import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.BufferedReader;
-import java.io.FileInputStream;
 import java.io.InputStream;
 import java.io.InputStreamReader;
 import java.io.OutputStream;
@@ -89,12 +88,7 @@ public class MainActivity extends AppCompatActivity {
         pref = new PrefManager(this);
 
         try {
-            // 优先读取缓存题库
-            if (getFileStreamPath("questions_cache.json").exists()) {
-                bank = QuestionBank.loadFromFile(this);
-            } else {
-                bank = QuestionBank.loadFromAssets(this);
-            }
+            bank = QuestionBank.loadFromAssets(this);
         } catch (Exception e) {
             Log.e(TAG, "加载题库异常", e);
             bank = null;
@@ -199,18 +193,18 @@ public class MainActivity extends AppCompatActivity {
         if (pref.isVipValid()) {
             long remainDays = (pref.getVipExpireTime() - System.currentTimeMillis()) / (1000 * 60 * 60 * 24);
             tvVipTitle.setText("VIP 会员生效中");
-            tvVipTitle.setTextColor(getResources().getColor(android.R.color.holo_green_dark, getTheme()));
+            tvVipTitle.setTextColor(getResources().getColor(android.R.color.holo_green_dark));
             tvVipSubtitle.setText("剩余有效期：" + Math.max(1, remainDays) + " 天。感谢您的支持！");
             btnBuyVip.setText("续费");
         } else if (!pref.isTrialExpired()) {
             long diff = (System.currentTimeMillis() - pref.getFirstLaunchTime()) / (1000 * 60 * 60 * 24);
             long remainDays = 7 - diff;
             tvVipTitle.setText("试用期剩余 " + remainDays + " 天");
-            tvVipTitle.setTextColor(getResources().getColor(android.R.color.holo_red_dark, getTheme()));
+            tvVipTitle.setTextColor(getResources().getColor(android.R.color.holo_red_dark));
             tvVipSubtitle.setText("试用结束后，需要输入 VIP 激活码才能继续锁定应用。");
         } else {
             tvVipTitle.setText("试用已结束");
-            tvVipTitle.setTextColor(getResources().getColor(android.R.color.holo_red_dark, getTheme()));
+            tvVipTitle.setTextColor(getResources().getColor(android.R.color.holo_red_dark));
             tvVipSubtitle.setText("锁定功能已受限。请获取 VIP 激活码以继续使用。");
         }
 
@@ -828,8 +822,7 @@ public class MainActivity extends AppCompatActivity {
 
                     runOnUiThread(() -> {
                         try {
-                            // ✅ 修复：读取本地缓存文件，不是assets
-                            bank = QuestionBank.loadFromFile(this);
+                            bank = QuestionBank.loadFromAssets(this);
                             toast("题库同步成功！锁屏将使用最新题库。");
                             
                             TextView tvPreview = findViewById(R.id.tvBankPreview);
@@ -993,14 +986,14 @@ public class MainActivity extends AppCompatActivity {
         
         TextView title = new TextView(this);
         title.setText("开机自动锁屏还需要以下设置");
-        title.setTextColor(getResources().getColor(R.color.accent, getTheme()));
+        title.setTextColor(getResources().getColor(R.color.accent));
         title.setTextSize(22);
         title.setGravity(Gravity.CENTER);
         box.addView(title);
         
         TextView desc = new TextView(this);
         desc.setText("建议全部开启，否则关机重启或到点后可能无法自动弹题：");
-        desc.setTextColor(getResources().getColor(R.color.text_secondary, getTheme()));
+        desc.setTextColor(getResources().getColor(R.color.text_secondary));
         desc.setTextSize(16);
         desc.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams descLp = new LinearLayout.LayoutParams(
@@ -1039,7 +1032,7 @@ public class MainActivity extends AppCompatActivity {
         b.setLayoutParams(lp);
         b.setText(text);
         b.setTextSize(18);
-        b.setTextColor(getResources().getColor(R.color.btn_text, getTheme()));
+        b.setTextColor(getResources().getColor(R.color.btn_text));
         b.setBackgroundResource(R.drawable.btn_settings_bg);
         b.setFocusable(true);
         b.setClickable(true);
@@ -1154,3 +1147,369 @@ public class MainActivity extends AppCompatActivity {
                             toast("取消失败，请到系统设置 → 设备管理器中停用");
                         }
                         updateStatus();
+                    })
+                    .setNegativeButton("取消", null)
+                    .show();
+            return;
+        }
+        Intent intent = new Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN);
+        intent.putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, admin);
+        intent.putExtra(DevicePolicyManager.EXTRA_ADD_EXPLANATION,
+                "开启后，卸载本应用前必须先停用设备管理器，用于防止孩子误卸载。");
+        try {
+            startActivity(intent);
+        } catch (Exception e) {
+            toast("系统没有设备管理器页面，无法开启防卸载保护");
+        }
+    }
+
+    private void showPinDialog() {
+        final StringBuilder pin = new StringBuilder();
+        final AlertDialog[] holder = new AlertDialog[1];
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setGravity(Gravity.CENTER_HORIZONTAL);
+        box.setPadding(dp(32), dp(20), dp(32), dp(20));
+        box.setMinimumWidth(dp(380));
+        
+        TextView title = new TextView(this);
+        title.setText("设置家长PIN码（4位数字）");
+        title.setTextColor(getResources().getColor(R.color.accent));
+        title.setTextSize(24);
+        title.setGravity(Gravity.CENTER);
+        box.addView(title);
+        
+        final TextView display = new TextView(this);
+        display.setText("○  ○  ○  ○");
+        display.setTextColor(getResources().getColor(R.color.text_primary));
+        display.setTextSize(28);
+        display.setLetterSpacing(0.3f);
+        display.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams displayLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        displayLp.setMargins(dp(0), dp(16), dp(0), dp(16));
+        box.addView(display, displayLp);
+        
+        final Button save = pinPadButton("保存");
+        save.setEnabled(false);
+        save.setAlpha(0.5f);
+        save.setOnClickListener(v -> {
+            if (pin.length() != 4) return;
+            pref.setParentPin(pin.toString());
+            toast("PIN码已设置");
+            if (holder[0] != null) holder[0].dismiss();
+        });
+        
+        for (int row = 0; row < 3; row++) {
+            LinearLayout line = new LinearLayout(this);
+            line.setOrientation(LinearLayout.HORIZONTAL);
+            line.setGravity(Gravity.CENTER);
+            for (int col = 0; col < 3; col++) {
+                final int digit = row * 3 + col + 1;
+                Button b = pinPadButton(String.valueOf(digit));
+                b.setOnClickListener(v -> appendPinDigit(pin, digit, display, save));
+                line.addView(b);
+            }
+            box.addView(line);
+        }
+        
+        LinearLayout lastRow = new LinearLayout(this);
+        lastRow.setOrientation(LinearLayout.HORIZONTAL);
+        lastRow.setGravity(Gravity.CENTER);
+        
+        Button clear = pinPadButton("清除");
+        clear.setOnClickListener(v -> {
+            pin.setLength(0);
+            updatePinDots(display, 0);
+            save.setEnabled(false);
+            save.setAlpha(0.5f);
+        });
+        lastRow.addView(clear);
+        
+        Button zero = pinPadButton("0");
+        zero.setOnClickListener(v -> appendPinDigit(pin, 0, display, save));
+        lastRow.addView(zero);
+        
+        Button cancel = pinPadButton("取消");
+        cancel.setOnClickListener(v -> {
+            if (holder[0] != null) holder[0].dismiss();
+        });
+        lastRow.addView(cancel);
+        box.addView(lastRow);
+        
+        LinearLayout.LayoutParams saveLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(56));
+        saveLp.setMargins(dp(4), dp(12), dp(4), dp(4));
+        box.addView(save, saveLp);
+        
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setView(box)
+                .create();
+        holder[0] = dialog;
+        
+        dialog.setOnDismissListener(d -> refreshMainUI());
+        dialog.show();
+    }
+
+    private Button pinPadButton(String text) {
+        Button b = new Button(this);
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(76), dp(56));
+        lp.setMargins(dp(4), dp(4), dp(4), dp(4));
+        b.setLayoutParams(lp);
+        b.setText(text);
+        b.setTextSize(20);
+        b.setTextColor(getResources().getColor(R.color.btn_text));
+        b.setBackgroundResource(R.drawable.btn_pin_bg);
+        b.setFocusable(true);
+        b.setClickable(true);
+        b.setAllCaps(false);
+        return b;
+    }
+
+    private void appendPinDigit(StringBuilder pin, int digit, TextView display, Button save) {
+        if (pin.length() >= 4) return;
+        pin.append(digit);
+        updatePinDots(display, pin.length());
+        if (pin.length() == 4) {
+            save.setEnabled(true);
+            save.setAlpha(1f);
+            save.post(() -> save.requestFocus());
+        }
+    }
+
+    private void updatePinDots(TextView display, int filled) {
+        StringBuilder sb = new StringBuilder();
+        for (int i = 0; i < 4; i++) {
+            if (i > 0) sb.append("  ");
+            sb.append(i < filled ? "●" : "○");
+        }
+        display.setText(sb.toString());
+    }
+
+    private interface YearCallback {
+        void onYearEntered(int year);
+    }
+
+    private void showSecurityQuestionsDialog() {
+        showYearEntryDialog("解锁问题 1/2：母亲的出生年份", "下一步", motherYear ->
+                showYearEntryDialog("解锁问题 2/2：父亲的出生年份", "保存", fatherYear -> {
+                    pref.setSecurityAnswers(String.valueOf(motherYear), String.valueOf(fatherYear));
+                    toast("解锁问题已设置：母亲 " + motherYear + " 年，父亲 " + fatherYear + " 年");
+                }));
+    }
+
+    private void showYearEntryDialog(String titleText, String actionText, YearCallback callback) {
+        final StringBuilder year = new StringBuilder();
+        final AlertDialog[] holder = new AlertDialog[1];
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setGravity(Gravity.CENTER_HORIZONTAL);
+        box.setPadding(dp(32), dp(20), dp(32), dp(20));
+        box.setMinimumWidth(dp(380));
+        
+        TextView title = new TextView(this);
+        title.setText(titleText);
+        title.setTextColor(getResources().getColor(R.color.accent));
+        title.setTextSize(22);
+        title.setGravity(Gravity.CENTER);
+        box.addView(title);
+        
+        TextView hint = new TextView(this);
+        hint.setText("请输入 4 位出生年份，例如 1975");
+        hint.setTextColor(getResources().getColor(R.color.text_secondary));
+        hint.setTextSize(16);
+        hint.setGravity(Gravity.CENTER);
+        LinearLayout.LayoutParams hintLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        hintLp.setMargins(dp(0), dp(8), dp(0), dp(8));
+        box.addView(hint, hintLp);
+        
+        final TextView display = new TextView(this);
+        display.setTextColor(getResources().getColor(R.color.text_primary));
+        display.setTextSize(28);
+        display.setLetterSpacing(0.3f);
+        display.setGravity(Gravity.CENTER);
+        updatePinDots(display, 0);
+        LinearLayout.LayoutParams displayLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        displayLp.setMargins(dp(0), dp(8), dp(0), dp(12));
+        box.addView(display, displayLp);
+        
+        final Button action = pinPadButton(actionText);
+        action.setEnabled(false);
+        action.setAlpha(0.5f);
+        action.setOnClickListener(v -> {
+            if (year.length() != 4) return;
+            int value = Integer.parseInt(year.toString());
+            if (value < 1900 || value > 2099) {
+                toast("年份需在 1900–2099 之间");
+                year.setLength(0);
+                updatePinDots(display, 0);
+                action.setEnabled(false);
+                action.setAlpha(0.5f);
+                return;
+            }
+            if (holder[0] != null) holder[0].dismiss();
+            callback.onYearEntered(value);
+        });
+        
+        for (int row = 0; row < 3; row++) {
+            LinearLayout line = new LinearLayout(this);
+            line.setOrientation(LinearLayout.HORIZONTAL);
+            line.setGravity(Gravity.CENTER);
+            for (int col = 0; col < 3; col++) {
+                final int digit = row * 3 + col + 1;
+                Button b = pinPadButton(String.valueOf(digit));
+                b.setOnClickListener(v -> appendPinDigit(year, digit, display, action));
+                line.addView(b);
+            }
+            box.addView(line);
+        }
+        
+        LinearLayout lastRow = new LinearLayout(this);
+        lastRow.setOrientation(LinearLayout.HORIZONTAL);
+        lastRow.setGravity(Gravity.CENTER);
+        
+        Button clear = pinPadButton("清除");
+        clear.setOnClickListener(v -> {
+            year.setLength(0);
+            updatePinDots(display, 0);
+            action.setEnabled(false);
+            action.setAlpha(0.5f);
+        });
+        lastRow.addView(clear);
+        
+        Button zero = pinPadButton("0");
+        zero.setOnClickListener(v -> appendPinDigit(year, 0, display, action));
+        lastRow.addView(zero);
+        
+        Button cancel = pinPadButton("取消");
+        cancel.setOnClickListener(v -> {
+            if (holder[0] != null) holder[0].dismiss();
+        });
+        lastRow.addView(cancel);
+        box.addView(lastRow);
+        
+        LinearLayout.LayoutParams actionLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(56));
+        actionLp.setMargins(dp(4), dp(12), dp(4), dp(4));
+        box.addView(action, actionLp);
+        
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setView(box)
+                .create();
+        holder[0] = dialog;
+        
+        dialog.setOnDismissListener(d -> refreshMainUI());
+        dialog.show();
+    }
+
+    private void updateStatus() {
+        if (tvMode == null || tvStatus == null || tvRemaining == null
+                || tvOverlayHint == null || tvInterval == null
+                || tvUnlockCount == null || btnAdminProtect == null || tvAdminHint == null) {
+            return;
+        }
+
+        boolean child = pref.isChildMode();
+        tvMode.setText("当前模式：" + (child ? "孩子模式（答题解锁）" : "家长模式（不弹题）"));
+        
+        boolean canOverlay = Build.VERSION.SDK_INT < Build.VERSION_CODES.M
+                || Settings.canDrawOverlays(this);
+        boolean canBattery = isIgnoringBatteryOptimizations();
+
+        tvOverlayHint.setGravity(Gravity.START);
+        StringBuilder sb = new StringBuilder();
+        
+        if (canOverlay) {
+            sb.append("✅「悬浮窗」权限：已开启\n开启孩子模式后会正常弹出答题面页，答对设定的题数会自动解锁，而且孩子按HOME也不能绕过锁屏。\n\n");
+        } else {
+            sb.append("❌「悬浮窗」权限：未开启\n从 Android 10 开始，系统会拦截后台自动弹出答题界面。开启后，到点会用全屏悬浮窗挡住屏幕，点击即可答题；不开启时，按 HOME 可能绕过锁屏。\n\n");
+        }
+
+        if (canBattery) {
+            sb.append("✅「电池白名单」：已开启\n系统不会为了省电而强行杀掉锁屏服务，确保到点能准时弹题。\n\n");
+        } else {
+            sb.append("❌「电池白名单」：未开启\n系统为了省电可能会在后台杀掉本应用，导致到点不弹题或计时器失效。请加入白名单。\n\n");
+        }
+
+        sb.append("💡「开机自启动」：请手动确认\n若未开启，关机重启后可能无法自动恢复锁屏。请去系统安全中心/自启动管理中允许本应用。");
+
+        tvOverlayHint.setText(sb.toString());
+        
+        if (canOverlay && canBattery) {
+            tvOverlayHint.setTextColor(getResources().getColor(R.color.correct_green));
+        } else {
+            tvOverlayHint.setTextColor(getResources().getColor(R.color.wrong_red));
+        }
+
+        tvInterval.setText("出题间隔（自由观看）：" + formatInterval(pref.getIntervalSeconds()));
+        tvUnlockCount.setText("解锁题数：" + pref.getUnlockCount() + " 道连续答对");
+        
+        if (pref.isLocked()) {
+            tvStatus.setText("当前状态：已锁屏");
+            tvStatus.setTextColor(getResources().getColor(R.color.wrong_red));
+            tvRemaining.setText("请答题解锁");
+        } else if (pref.isTimerActive()) {
+            long remaining = pref.getRemainingMillis();
+            if (remaining <= 0) {
+                tvStatus.setText("当前状态：时间到");
+                tvStatus.setTextColor(getResources().getColor(R.color.wrong_red));
+            } else {
+                long totalSec = remaining / 1000;
+                tvStatus.setText("当前状态：自由观看中");
+                tvStatus.setTextColor(getResources().getColor(R.color.correct_green));
+                tvRemaining.setText("距下次答题：" + String.format("%02d:%02d", totalSec / 60, totalSec % 60));
+            }
+        } else {
+            tvStatus.setText("当前状态：待命");
+            tvStatus.setTextColor(getResources().getColor(R.color.text_secondary));
+            tvRemaining.setText("");
+        }
+
+        boolean adminActive = isAdminActive();
+        btnAdminProtect.setText(adminActive
+                ? "关闭防卸载保护（关闭后才能卸载）"
+                : "开启防卸载保护（设备管理器）");
+        tvAdminHint.setText(adminActive
+                ? "防卸载保护：已开启（卸载前需先在系统设置里停用设备管理器）"
+                : "防卸载保护：未开启（孩子可以直接卸载本应用）");
+        tvAdminHint.setTextColor(getResources().getColor(
+                adminActive ? R.color.correct_green : R.color.wrong_red));
+                
+        DevicePolicyManager dpm = (DevicePolicyManager) getSystemService(Context.DEVICE_POLICY_SERVICE);
+        try {
+            if (!adminActive) {
+                ownerUninstallBlocked = false;
+            } else if (!ownerUninstallBlocked && dpm != null
+                    && dpm.isDeviceOwnerApp(getPackageName())) {
+                dpm.setUninstallBlocked(adminComponent(), getPackageName(), true);
+                ownerUninstallBlocked = true;
+            }
+        } catch (Exception ignored) {
+        }
+    }
+
+    private int dp(int v) {
+        return (int) (v * getResources().getDisplayMetrics().density);
+    }
+
+    private void startLockService() {
+        Intent serviceIntent = new Intent(this, LockService.class);
+        serviceIntent.putExtra("action", "start_timer");
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            startForegroundService(serviceIntent);
+        } else {
+            startService(serviceIntent);
+        }
+    }
+
+    private static String formatInterval(int seconds) {
+        if (seconds < 60) return seconds + " 秒";
+        return (seconds / 60) + " 分钟";
+    }
+
+    private void toast(String msg) {
+        Toast.makeText(this, msg, Toast.LENGTH_SHORT).show();
+    }
+}
