@@ -8,6 +8,9 @@
     <!-- 次要主色，卡片标题栏 -->
     <color name="highlight">#F39C12</color>
 
+    <!-- 兼容旧代码引用，bg_dark已经废弃，指向新的米黄色，消除编译报错 -->
+    <color name="bg_dark">#FFF9F0</color>
+
     <!-- ========== 文字颜色 ========== -->
     <!-- 主要文字：深棕，正文大标题 -->
     <color name="text_primary">#2C1A0E</color>
@@ -33,8 +36,6 @@
     <color name="btn_text">#FFFFFF</color>
 
     <!-- ========== 锁屏答题页、设置页统一网页暖米黄背景 ========== -->
-    <!-- 锁屏答题页背景（与购买网页body底色一致） -->
     <color name="lock_bg">#FFF9F0</color>
-    <!-- 设置主页背景 -->
     <color name="settings_bg">#FFF9F0</color>
 </resources>
