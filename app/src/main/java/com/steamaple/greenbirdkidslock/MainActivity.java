@@ -315,7 +315,7 @@ public class MainActivity extends AppCompatActivity {
             layoutStats.setVisibility(View.GONE);
             layoutMine.setVisibility(View.VISIBLE);
             updateNavTextColor(navMine);
-            setupMinePage(); // 🔴 点击我的时，加载营销数据
+            setupMinePage();
         });
     }
 
@@ -351,7 +351,6 @@ public class MainActivity extends AppCompatActivity {
             tvMineVipDesc.setText("锁定数量降为 2 个。邀请 3 位好友可再得 3 个月。");
         }
 
-        // 生成并显示邀请码 (如果本地没有，就生成一个 6 位随机码)
         String inviteCode = pref.getInviteCode();
         if (inviteCode.isEmpty()) {
             inviteCode = UUID.randomUUID().toString().substring(0, 6).toUpperCase();
@@ -359,14 +358,11 @@ public class MainActivity extends AppCompatActivity {
         }
         tvMineInviteCode.setText(inviteCode);
 
-        // 获取并显示已邀请人数
         int inviteCount = pref.getInviteCount();
         tvMineInviteProgress.setText("已邀请 " + inviteCount + " 人，还差 " + Math.max(0, 3 - (inviteCount % 3)) + " 人可 +3 个月");
 
-        // 显示设备 ID
         tvMineDeviceId.setText(getDeviceId());
 
-        // 获取版本号
         try {
             PackageInfo pInfo = getPackageManager().getPackageInfo(getPackageName(), 0);
             tvMineVersion.setText(pInfo.versionName + " (版本号 " + pInfo.versionCode + ")");
@@ -374,7 +370,6 @@ public class MainActivity extends AppCompatActivity {
             tvMineVersion.setText("1.0.0");
         }
 
-        // 绑定按钮事件
         String finalInviteCode = inviteCode;
         findViewById(R.id.btnCopyCode).setOnClickListener(v -> {
             ClipboardManager clipboard = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
@@ -402,7 +397,7 @@ public class MainActivity extends AppCompatActivity {
 
     private void showInputInviteDialog() {
         EditText input = new EditText(this);
-        input.setHint("请输入 6 位邀请码");
+        input.setHint("请输入对方给你的 6 位邀请码");
         input.setSingleLine(true);
         
         new AlertDialog.Builder(this)
@@ -418,19 +413,60 @@ public class MainActivity extends AppCompatActivity {
                         toast("不能填写自己的邀请码");
                         return;
                     }
-                    
-                    // 这里在实际业务中，应该发请求给服务器记录。
-                    // 本地先做好防刷处理：
-                    pref.setHasUsedInviteCode(true);
-                    pref.addVipExpireTime(7); // 比如填了别人的，自己奖励 7 天
-                    toast("填写成功！您已获得 7 天 VIP 奖励！");
-                    setupMinePage();
+                    requestBindInviteCode(code); // 🔴 调用网络请求
                 })
                 .setNegativeButton("取消", null)
                 .show();
     }
 
-    // 获取设备唯一标识
+    private void requestBindInviteCode(String code) {
+        new Thread(() -> {
+            try {
+                String url = "https://biduncle.com/wp-json/quizlock/v1/invite/bind";
+                HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
+                conn.setRequestMethod("POST");
+                conn.setDoOutput(true);
+                conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
+
+                JSONObject postData = new JSONObject();
+                postData.put("invite_code", code);
+                postData.put("invitee_device", getDeviceId()); 
+
+                try (OutputStream os = conn.getOutputStream()) {
+                    os.write(postData.toString().getBytes("UTF-8"));
+                }
+
+                int responseCode = conn.getResponseCode();
+                if (responseCode == 200) {
+                    InputStream is = conn.getInputStream();
+                    BufferedReader reader = new BufferedReader(new InputStreamReader(is));
+                    StringBuilder response = new StringBuilder();
+                    String line;
+                    while ((line = reader.readLine()) != null) {
+                        response.append(line);
+                    }
+                    reader.close();
+
+                    JSONObject json = new JSONObject(response.toString());
+                    String msg = json.optString("message", "绑定成功！");
+                    int rewardDays = json.optInt("reward_days", 7);
+
+                    runOnUiThread(() -> {
+                        pref.setHasUsedInviteCode(true);
+                        pref.addVipExpireTime(rewardDays); 
+                        toast(msg);
+                        setupMinePage(); 
+                    });
+                } else {
+                    runOnUiThread(() -> toast("邀请码无效或已被使用"));
+                }
+                conn.disconnect();
+            } catch (Exception e) {
+                runOnUiThread(() -> toast("网络错误，请稍后再试"));
+            }
+        }).start();
+    }
+
     private String getDeviceId() {
         String id = pref.getDeviceId();
         if (!id.isEmpty()) return id;
