@@ -83,8 +83,6 @@ public class MainActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         pref = new PrefManager(this);
-// 🔴 加上这句，万一没弹，说明你装的绝对是旧包！
-        Toast.makeText(this, "看这里！我是最新版！", Toast.LENGTH_LONG).show();
         try {
             bank = QuestionBank.loadFromAssets(this);
         } catch (Exception e) {
