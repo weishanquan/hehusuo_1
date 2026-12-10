@@ -8,8 +8,9 @@
     <!-- 次要主色，卡片标题栏 -->
     <color name="highlight">#F39C12</color>
 
-    <!-- 兼容旧代码引用，bg_dark已经废弃，指向新的米黄色，消除编译报错 -->
+    <!-- 兼容旧资源引用，保留废弃颜色定义，指向新暖系配色，消除编译报错 -->
     <color name="bg_dark">#FFF9F0</color>
+    <color name="bg_surface_light">#FFF2E4</color>
 
     <!-- ========== 文字颜色 ========== -->
     <!-- 主要文字：深棕，正文大标题 -->
