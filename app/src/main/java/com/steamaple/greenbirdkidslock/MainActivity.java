@@ -2,9 +2,12 @@ package com.steamaple.greenbirdkidslock;
 
 import android.app.AlertDialog;
 import android.app.admin.DevicePolicyManager;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.content.pm.PackageInfo;
 import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
@@ -40,8 +43,10 @@ import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.net.URLEncoder;
+import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 
 public class MainActivity extends AppCompatActivity {
     private static final String TAG = "MainActivity";
@@ -83,6 +88,7 @@ public class MainActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         pref = new PrefManager(this);
+
         try {
             bank = QuestionBank.loadFromAssets(this);
         } catch (Exception e) {
@@ -309,6 +315,7 @@ public class MainActivity extends AppCompatActivity {
             layoutStats.setVisibility(View.GONE);
             layoutMine.setVisibility(View.VISIBLE);
             updateNavTextColor(navMine);
+            setupMinePage(); // 🔴 点击我的时，加载营销数据
         });
     }
 
@@ -322,6 +329,131 @@ public class MainActivity extends AppCompatActivity {
         ((TextView) findViewById(R.id.navMine)).setTextColor(inactiveColor);
 
         activeNav.setTextColor(activeColor);
+    }
+
+    // ================= 🔴 我的页面（病毒营销核心逻辑） =================
+    private void setupMinePage() {
+        TextView tvMineVipStatus = findViewById(R.id.tvMineVipStatus);
+        TextView tvMineVipDesc = findViewById(R.id.tvMineVipDesc);
+        TextView tvMineInviteCode = findViewById(R.id.tvMineInviteCode);
+        TextView tvMineInviteProgress = findViewById(R.id.tvMineInviteProgress);
+        TextView tvMineDeviceId = findViewById(R.id.tvMineDeviceId);
+        TextView tvMineVersion = findViewById(R.id.tvMineVersion);
+
+        if (pref.isVipValid()) {
+            long remainDays = (pref.getVipExpireTime() - System.currentTimeMillis()) / (1000 * 60 * 60 * 24);
+            tvMineVipStatus.setText("VIP 生效中 (剩余 " + Math.max(1, remainDays) + " 天)");
+            tvMineVipStatus.setTextColor(Color.parseColor("#4CAF50"));
+            tvMineVipDesc.setText("所有功能均可无限次使用。邀请好友可继续累加时长。");
+        } else {
+            tvMineVipStatus.setText("试用已结束");
+            tvMineVipStatus.setTextColor(Color.parseColor("#E53935"));
+            tvMineVipDesc.setText("锁定数量降为 2 个。邀请 3 位好友可再得 3 个月。");
+        }
+
+        // 生成并显示邀请码 (如果本地没有，就生成一个 6 位随机码)
+        String inviteCode = pref.getInviteCode();
+        if (inviteCode.isEmpty()) {
+            inviteCode = UUID.randomUUID().toString().substring(0, 6).toUpperCase();
+            pref.setInviteCode(inviteCode);
+        }
+        tvMineInviteCode.setText(inviteCode);
+
+        // 获取并显示已邀请人数
+        int inviteCount = pref.getInviteCount();
+        tvMineInviteProgress.setText("已邀请 " + inviteCount + " 人，还差 " + Math.max(0, 3 - (inviteCount % 3)) + " 人可 +3 个月");
+
+        // 显示设备 ID
+        tvMineDeviceId.setText(getDeviceId());
+
+        // 获取版本号
+        try {
+            PackageInfo pInfo = getPackageManager().getPackageInfo(getPackageName(), 0);
+            tvMineVersion.setText(pInfo.versionName + " (版本号 " + pInfo.versionCode + ")");
+        } catch (Exception e) {
+            tvMineVersion.setText("1.0.0");
+        }
+
+        // 绑定按钮事件
+        String finalInviteCode = inviteCode;
+        findViewById(R.id.btnCopyCode).setOnClickListener(v -> {
+            ClipboardManager clipboard = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+            ClipData clip = ClipData.newPlainText("邀请码", finalInviteCode);
+            clipboard.setPrimaryClip(clip);
+            toast("邀请码已复制，快去分享给家长群吧！");
+        });
+
+        findViewById(R.id.btnShareCode).setOnClickListener(v -> {
+            Intent sendIntent = new Intent();
+            sendIntent.setAction(Intent.ACTION_SEND);
+            sendIntent.putExtra(Intent.EXTRA_TEXT, "我在用《呵护锁》给孩子防沉迷，答题才能解锁手机，特别好用！填我的邀请码 " + finalInviteCode + " ，咱们俩都能增加 VIP 时长！下载链接：https://biduncle.com/hehusuo/");
+            sendIntent.setType("text/plain");
+            startActivity(Intent.createChooser(sendIntent, "分享给好友"));
+        });
+
+        findViewById(R.id.btnInputInviteCode).setOnClickListener(v -> {
+            if (pref.hasUsedInviteCode()) {
+                toast("每台设备只能填写一次邀请码哦！");
+                return;
+            }
+            showInputInviteDialog();
+        });
+    }
+
+    private void showInputInviteDialog() {
+        EditText input = new EditText(this);
+        input.setHint("请输入 6 位邀请码");
+        input.setSingleLine(true);
+        
+        new AlertDialog.Builder(this)
+                .setTitle("填写邀请码")
+                .setView(input)
+                .setPositiveButton("确定", (dialog, which) -> {
+                    String code = input.getText().toString().trim().toUpperCase();
+                    if (code.length() != 6) {
+                        toast("邀请码格式错误");
+                        return;
+                    }
+                    if (code.equals(pref.getInviteCode())) {
+                        toast("不能填写自己的邀请码");
+                        return;
+                    }
+                    
+                    // 这里在实际业务中，应该发请求给服务器记录。
+                    // 本地先做好防刷处理：
+                    pref.setHasUsedInviteCode(true);
+                    pref.addVipExpireTime(7); // 比如填了别人的，自己奖励 7 天
+                    toast("填写成功！您已获得 7 天 VIP 奖励！");
+                    setupMinePage();
+                })
+                .setNegativeButton("取消", null)
+                .show();
+    }
+
+    // 获取设备唯一标识
+    private String getDeviceId() {
+        String id = pref.getDeviceId();
+        if (!id.isEmpty()) return id;
+
+        String androidId = Settings.Secure.getString(getContentResolver(), Settings.Secure.ANDROID_ID);
+        if (androidId == null) androidId = "unknown";
+        
+        try {
+            MessageDigest digest = MessageDigest.getInstance("SHA-256");
+            byte[] hash = digest.digest(androidId.getBytes("UTF-8"));
+            StringBuilder hexString = new StringBuilder();
+            for (byte b : hash) {
+                String hex = Integer.toHexString(0xff & b);
+                if (hex.length() == 1) hexString.append('0');
+                hexString.append(hex);
+            }
+            id = hexString.toString().substring(0, 16);
+        } catch (Exception e) {
+            id = UUID.randomUUID().toString().replace("-", "").substring(0, 16);
+        }
+        
+        pref.setDeviceId(id);
+        return id;
     }
 
     // ================= 统计页面真实数据逻辑 =================
@@ -476,7 +608,6 @@ public class MainActivity extends AppCompatActivity {
             @Override public void onNothingSelected(AdapterView<?> parent) {}
         });
 
-        // 🔴 核心修复：从本地读取上次保存的年级，恢复现场！
         int savedGrade = pref.getGrade();
         if (savedGrade >= 1 && savedGrade <= 9) {
             currentGrade = savedGrade;
@@ -511,7 +642,6 @@ public class MainActivity extends AppCompatActivity {
             cb.setText(subject);
             cb.setTextColor(Color.parseColor("#333333"));
             
-            // 如果上次存过，就按上次的勾选状态来
             if (savedSubjectsStr == null || savedSubjectsStr.isEmpty()) {
                 cb.setChecked(true);
             } else {
@@ -622,7 +752,6 @@ public class MainActivity extends AppCompatActivity {
             String.join(",", selectedSubjects)
         );
         
-        // 🔴 核心修复：把当前选中的数字年级保存进本地，防止锁屏页死认5年级
         pref.setGrade(currentGrade);
 
         toast("正在从云端同步题库...");
@@ -710,7 +839,6 @@ public class MainActivity extends AppCompatActivity {
     }
 
     // ================= 剩余代码（VIP、权限、PIN、设备管理器、UI更新） =================
-    // (以下为之前版本完整保留的内容，确保没有缺少任何功能)
     
     private void showVipInputDialog() {
         if (vipDialog != null && vipDialog.isShowing()) return;
