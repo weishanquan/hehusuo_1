@@ -108,7 +108,7 @@
                     android:layout_marginBottom="16dp"
                     android:elevation="4dp" />
 
-                <!-- 3. 🔴 状态、模式与操作卡片 -->
+                <!-- 3. 状态、模式与操作卡片 -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -404,7 +404,7 @@
                     </LinearLayout>
                 </LinearLayout>
 
-                <!-- 8. 🔴 防卸载保护卡片 (合并) -->
+                <!-- 8. 防卸载保护卡片 -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -432,7 +432,7 @@
                         android:textColor="@color/btn_text" />
                 </LinearLayout>
 
-                <!-- 9. 🔴 家长验证与密码卡片 (合并) -->
+                <!-- 9. 家长验证与密码卡片 -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -558,7 +558,7 @@
 
             </LinearLayout>
 
-                        <!-- ================= 我的模块 (layoutMineContainer) ================= -->
+            <!-- ================= 我的模块 (layoutMineContainer) ================= -->
             <LinearLayout
                 android:id="@+id/layoutMineContainer"
                 android:layout_width="match_parent"
@@ -566,7 +566,6 @@
                 android:orientation="vertical"
                 android:visibility="gone">
 
-                <!-- 顶部说明文字 -->
                 <TextView
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -787,73 +786,4 @@
                         <TextView
                             android:id="@+id/tvMineVersion"
                             android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="1.0.0"
-                            android:textColor="#1E5A46"
-                            android:textSize="16sp" />
-                    </LinearLayout>
-
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="设备编号在换手机、售后查授权时会用到。题库和使用记录都只存在这台手机上。"
-                        android:textColor="#999999"
-                        android:textSize="12sp" />
-                </LinearLayout>
-
-            </LinearLayout>
-    </ScrollView>
-
-    <!-- ================= 底部导航栏 ================= -->
-    <LinearLayout
-        android:id="@+id/bottomNav"
-        android:layout_width="match_parent"
-        android:layout_height="60dp"
-        android:layout_alignParentBottom="true"
-        android:orientation="horizontal"
-        android:background="#FFFFFF"
-        android:elevation="8dp">
-
-        <TextView
-            android:id="@+id/navHome"
-            android:layout_width="0dp"
-            android:layout_weight="1"
-            android:layout_height="match_parent"
-            android:gravity="center"
-            android:text="首页"
-            android:textColor="#4CAF50"
-            android:textSize="16sp"
-            android:textStyle="bold" />
-
-        <TextView
-            android:id="@+id/navSettings"
-            android:layout_width="0dp"
-            android:layout_weight="1"
-            android:layout_height="match_parent"
-            android:gravity="center"
-            android:text="设置"
-            android:textColor="#999999"
-            android:textSize="16sp" />
-
-        <TextView
-            android:id="@+id/navStats"
-            android:layout_width="0dp"
-            android:layout_weight="1"
-            android:layout_height="match_parent"
-            android:gravity="center"
-            android:text="统计"
-            android:textColor="#999999"
-            android:textSize="16sp" />
-
-        <TextView
-            android:id="@+id/navMine"
-            android:layout_width="0dp"
-            android:layout_weight="1"
-            android:layout_height="match_parent"
-            android:gravity="center"
-            android:text="我的"
-            android:textColor="#999999"
-            android:textSize="16sp" />
-    </LinearLayout>
-
-</RelativeLayout>
+                            android:layout_height="
