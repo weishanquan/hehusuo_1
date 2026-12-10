@@ -108,7 +108,7 @@
                     android:layout_marginBottom="16dp"
                     android:elevation="4dp" />
 
-                <!-- 3. 状态、模式与操作卡片 -->
+                <!-- 3. 🔴 状态、模式与操作卡片 -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -404,7 +404,7 @@
                     </LinearLayout>
                 </LinearLayout>
 
-                <!-- 8. 防卸载保护卡片 (移到设置页) -->
+                <!-- 8. 🔴 防卸载保护卡片 (合并) -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -432,7 +432,7 @@
                         android:textColor="@color/btn_text" />
                 </LinearLayout>
 
-                <!-- 9. 家长验证与密码卡片 (合并) -->
+                <!-- 9. 🔴 家长验证与密码卡片 (合并) -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
