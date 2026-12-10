@@ -50,6 +50,12 @@ public class PrefManager {
     private static final String KEY_TOTAL_ANSWERED = "total_answered";
     private static final String KEY_TOTAL_CORRECT = "total_correct";
 
+    // 🔴 病毒营销新增 Keys
+    private static final String KEY_INVITE_CODE = "invite_code"; // 我的邀请码
+    private static final String KEY_INVITE_COUNT = "invite_count"; // 已邀请人数
+    private static final String KEY_HAS_USED_INVITE = "has_used_invite"; // 是否填过别人的码
+    private static final String KEY_DEVICE_ID = "device_id_hash"; // 设备唯一标识
+
     // Defaults
     private static final boolean DEFAULT_AUTO_START = true;
     private static final int DEFAULT_INTERVAL_MIN = 10;
@@ -136,19 +142,15 @@ public class PrefManager {
         return prefs.getInt(KEY_TOTAL_CORRECT, 0);
     }
 
-    // 每次答题后调用此方法记录数据
     public void recordAnswerStats(String subject, boolean isCorrect) {
-        // 1. 累加总答题数
         int total = prefs.getInt(KEY_TOTAL_ANSWERED, 0) + 1;
         prefs.edit().putInt(KEY_TOTAL_ANSWERED, total).apply();
 
-        // 2. 累加总正确数
         if (isCorrect) {
             int correct = prefs.getInt(KEY_TOTAL_CORRECT, 0) + 1;
             prefs.edit().putInt(KEY_TOTAL_CORRECT, correct).apply();
         }
 
-        // 3. 按学科累加
         if (subject != null && !subject.isEmpty()) {
             String keyCount = "sub_" + subject + "_count";
             String keyCorrect = "sub_" + subject + "_correct";
@@ -169,6 +171,45 @@ public class PrefManager {
     
     public int getSubCorrect(String subject) {
         return prefs.getInt("sub_" + subject + "_correct", 0);
+    }
+
+    // ==================== 🔴 病毒营销相关 ====================
+    
+    // 获取专属邀请码（如果没有则返回空，由 Activity 生成后调用 setInviteCode 保存）
+    public String getInviteCode() {
+        return prefs.getString(KEY_INVITE_CODE, "");
+    }
+
+    public void setInviteCode(String code) {
+        prefs.edit().putString(KEY_INVITE_CODE, code).apply();
+    }
+
+    // 获取已邀请人数
+    public int getInviteCount() {
+        return prefs.getInt(KEY_INVITE_COUNT, 0);
+    }
+
+    public void addInviteCount() {
+        int count = getInviteCount() + 1;
+        prefs.edit().putInt(KEY_INVITE_COUNT, count).apply();
+    }
+
+    // 判断是否已经填过别人的邀请码（防刷）
+    public boolean hasUsedInviteCode() {
+        return prefs.getBoolean(KEY_HAS_USED_INVITE, false);
+    }
+
+    public void setHasUsedInviteCode(boolean used) {
+        prefs.edit().putBoolean(KEY_HAS_USED_INVITE, used).apply();
+    }
+
+    // 获取设备唯一标识（用于后台防作弊或售后查授权）
+    public String getDeviceId() {
+        return prefs.getString(KEY_DEVICE_ID, "");
+    }
+
+    public void setDeviceId(String deviceId) {
+        prefs.edit().putString(KEY_DEVICE_ID, deviceId).apply();
     }
 
     // --- Interval (自由观看窗口：秒) ---
@@ -383,6 +424,11 @@ public class PrefManager {
         long baseTime = Math.max(currentExpire, System.currentTimeMillis());
         long expire = baseTime + (days * 24L * 60 * 60 * 1000);
         prefs.edit().putLong("vip_expire_time", expire).apply();
+    }
+
+    // 🔴 供营销功能调用的增加时长方法
+    public void addVipExpireTime(int days) {
+        setVipExpireTime(days);
     }
 
     public boolean isVipValid() {
