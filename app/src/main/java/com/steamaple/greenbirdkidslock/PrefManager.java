@@ -4,6 +4,7 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
+import android.os.Build;
 import android.provider.Settings;
 
 import org.json.JSONObject;
@@ -54,7 +55,9 @@ public class PrefManager {
 
     private static final boolean DEFAULT_AUTO_START = true;
     private static final int DEFAULT_INTERVAL_MIN = 10;
-    private static final int DEFAULT_INTERVAL_SECONDS = 10 * 60;
+    public static final int DEFAULT_INTERVAL_SECONDS = 10 * 60;
+    // 补上MainActivity引用的常量，解决找不到符号
+    public static final int TEST_INTERVAL_SECONDS = DEFAULT_INTERVAL_SECONDS;
     private static final int DEFAULT_UNLOCK_COUNT = 3;
     private static final String DEFAULT_PARENT_PIN = "1234";
     private static final String DEFAULT_MOTHER_YEAR = "1975";
