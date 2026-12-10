@@ -43,10 +43,8 @@ import java.io.OutputStream;
 import java.net.HttpURLConnection;
 import java.net.URL;
 import java.net.URLEncoder;
-import java.security.MessageDigest;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.UUID;
 
 public class MainActivity extends AppCompatActivity {
     private static final String TAG = "MainActivity";
@@ -351,17 +349,14 @@ public class MainActivity extends AppCompatActivity {
             tvMineVipDesc.setText("锁定数量降为 2 个。邀请 3 位好友可再得 3 个月。");
         }
 
-        String inviteCode = pref.getInviteCode();
-        if (inviteCode.isEmpty()) {
-            inviteCode = UUID.randomUUID().toString().substring(0, 6).toUpperCase();
-            pref.setInviteCode(inviteCode);
-        }
-        tvMineInviteCode.setText(inviteCode);
+        // 🔴 直接调用 PrefManager 内部生成好的固定邀请码
+        tvMineInviteCode.setText(pref.getInviteCode());
 
         int inviteCount = pref.getInviteCount();
         tvMineInviteProgress.setText("已邀请 " + inviteCount + " 人，还差 " + Math.max(0, 3 - (inviteCount % 3)) + " 人可 +3 个月");
 
-        tvMineDeviceId.setText(getUniqueDeviceId());
+        // 🔴 直接调用 PrefManager 里的 getDeviceId
+        tvMineDeviceId.setText(pref.getDeviceId());
 
         try {
             PackageInfo pInfo = getPackageManager().getPackageInfo(getPackageName(), 0);
@@ -370,7 +365,7 @@ public class MainActivity extends AppCompatActivity {
             tvMineVersion.setText("1.0.0");
         }
 
-        String finalInviteCode = inviteCode;
+        String finalInviteCode = pref.getInviteCode();
         findViewById(R.id.btnCopyCode).setOnClickListener(v -> {
             ClipboardManager clipboard = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
             ClipData clip = ClipData.newPlainText("邀请码", finalInviteCode);
@@ -430,7 +425,7 @@ public class MainActivity extends AppCompatActivity {
 
                 JSONObject postData = new JSONObject();
                 postData.put("invite_code", code);
-                postData.put("invitee_device", getUniqueDeviceId()); 
+                postData.put("invitee_device", pref.getDeviceId()); 
 
                 try (OutputStream os = conn.getOutputStream()) {
                     os.write(postData.toString().getBytes("UTF-8"));
@@ -465,31 +460,6 @@ public class MainActivity extends AppCompatActivity {
                 runOnUiThread(() -> toast("网络错误，请稍后再试"));
             }
         }).start();
-    }
-
-    private String getUniqueDeviceId() {
-        String id = pref.getDeviceId();
-        if (!id.isEmpty()) return id;
-
-        String androidId = Settings.Secure.getString(getContentResolver(), Settings.Secure.ANDROID_ID);
-        if (androidId == null) androidId = "unknown";
-        
-        try {
-            MessageDigest digest = MessageDigest.getInstance("SHA-256");
-            byte[] hash = digest.digest(androidId.getBytes("UTF-8"));
-            StringBuilder hexString = new StringBuilder();
-            for (byte b : hash) {
-                String hex = Integer.toHexString(0xff & b);
-                if (hex.length() == 1) hexString.append('0');
-                hexString.append(hex);
-            }
-            id = hexString.toString().substring(0, 16);
-        } catch (Exception e) {
-            id = UUID.randomUUID().toString().replace("-", "").substring(0, 16);
-        }
-        
-        pref.setDeviceId(id);
-        return id;
     }
 
     // ================= 统计页面真实数据逻辑 =================
