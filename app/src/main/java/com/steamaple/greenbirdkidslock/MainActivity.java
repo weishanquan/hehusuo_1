@@ -20,6 +20,8 @@ import android.util.Log;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.Window;
+import android.view.WindowManager;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
@@ -1066,6 +1068,7 @@ public class MainActivity extends AppCompatActivity {
 
         dialog.setOnDismissListener(d -> refreshMainUI());
         dialog.show();
+        }
 
     private Button guideButton(String text, android.view.View.OnClickListener listener) {
         Button b = new Button(this);
