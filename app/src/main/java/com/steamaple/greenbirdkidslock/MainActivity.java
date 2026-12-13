@@ -1064,6 +1064,19 @@ public class MainActivity extends AppCompatActivity {
                 .setPositiveButton("尝试打开系统设置", (d, w) -> openBatterySettings())
                 .setNeutralButton("打开应用详情", (d, w) -> openAppDetailsSettings())
                 .setNegativeButton("取消", null)
+                .create();
+        dialog.setOnShowListener(dialogInterface -> {
+        Window window = dialog.getWindow();
+        if (window != null) {
+            // 改弹窗内部卡片背景为暖米黄
+            window.setBackgroundDrawableResource(R.drawable.card_round);
+
+            // 改背后遮罩透明度
+            WindowManager.LayoutParams params = window.getAttributes();
+            params.dimAmount = 0.6f;
+            window.setAttributes(params);
+        }
+    });
                 .show();
     }
 
