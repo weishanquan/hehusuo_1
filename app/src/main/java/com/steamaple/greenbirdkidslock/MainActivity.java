@@ -20,8 +20,6 @@ import android.util.Log;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
-import android.view.Window;
-import android.view.WindowManager;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
@@ -29,6 +27,8 @@ import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.GridLayout;
 import android.widget.LinearLayout;
+import android.widget.RadioButton;
+import android.widget.RadioGroup;
 import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -225,49 +225,82 @@ public class MainActivity extends AppCompatActivity {
         btnEnableParent.setOnClickListener(v -> enterParentMode());
         btnAdminProtect.setOnClickListener(v -> toggleAdminProtection());
 
-        int[] intButtons = {R.id.btnInt10s, R.id.btnInt10, R.id.btnInt15, R.id.btnInt30,
-                R.id.btnInt45, R.id.btnInt60, R.id.btnInt90, R.id.btnInt120};
-        int[] intValues = {PrefManager.TEST_INTERVAL_SECONDS,
-                10 * 60, 15 * 60, 30 * 60, 45 * 60, 60 * 60, 90 * 60, 120 * 60};
-        for (int i = 0; i < intButtons.length; i++) {
-            final int seconds = intValues[i];
-            findViewById(intButtons[i]).setOnClickListener(v -> {
-                pref.setIntervalSeconds(seconds);
-                updateStatus();
-                toast("出题间隔设为 " + formatInterval(seconds) + (seconds < 60 ? "（测试用）" : ""));
+        // 🔴 出题间隔（单选逻辑）
+        RadioGroup rgInterval = findViewById(R.id.rgInterval);
+        if (rgInterval != null) {
+            rgInterval.setOnCheckedChangeListener((group, checkedId) -> {
+                int seconds = -1;
+                if (checkedId == R.id.rbInt10) seconds = 10 * 60;
+                else if (checkedId == R.id.rbInt15) seconds = 15 * 60;
+                else if (checkedId == R.id.rbInt30) seconds = 30 * 60;
+                else if (checkedId == R.id.rbInt45) seconds = 45 * 60;
+                else if (checkedId == R.id.rbInt60) seconds = 60 * 60;
+                else if (checkedId == R.id.rbInt90) seconds = 90 * 60;
+                else if (checkedId == R.id.rbInt120) seconds = 120 * 60;
+                else if (checkedId == R.id.rbInt10s) seconds = PrefManager.TEST_INTERVAL_SECONDS;
+
+                if (seconds != -1) {
+                    pref.setIntervalSeconds(seconds);
+                    updateStatus();
+                    toast("出题间隔设为 " + formatInterval(seconds) + (seconds < 60 ? "（测试用）" : ""));
+                }
             });
+
+            int currentSec = pref.getIntervalSeconds();
+            if (currentSec == PrefManager.TEST_INTERVAL_SECONDS) ((RadioButton) findViewById(R.id.rbInt10s)).setChecked(true);
+            else if (currentSec == 10 * 60) ((RadioButton) findViewById(R.id.rbInt10)).setChecked(true);
+            else if (currentSec == 15 * 60) ((RadioButton) findViewById(R.id.rbInt15)).setChecked(true);
+            else if (currentSec == 30 * 60) ((RadioButton) findViewById(R.id.rbInt30)).setChecked(true);
+            else if (currentSec == 45 * 60) ((RadioButton) findViewById(R.id.rbInt45)).setChecked(true);
+            else if (currentSec == 60 * 60) ((RadioButton) findViewById(R.id.rbInt60)).setChecked(true);
+            else if (currentSec == 90 * 60) ((RadioButton) findViewById(R.id.rbInt90)).setChecked(true);
+            else if (currentSec == 120 * 60) ((RadioButton) findViewById(R.id.rbInt120)).setChecked(true);
         }
 
-        int[] countButtons = {R.id.btnUnlock1, R.id.btnUnlock3, R.id.btnUnlock5, R.id.btnUnlock10};
-        int[] countValues = {1, 3, 5, 10};
-        for (int i = 0; i < countButtons.length; i++) {
-            final int count = countValues[i];
-            findViewById(countButtons[i]).setOnClickListener(v -> {
+        // 🔴 解锁题数（单选逻辑）
+        RadioGroup rgUnlockCount = findViewById(R.id.rgUnlockCount);
+        if (rgUnlockCount != null) {
+            rgUnlockCount.setOnCheckedChangeListener((group, checkedId) -> {
+                int count = 3;
+                if (checkedId == R.id.rbUnlock1) count = 1;
+                else if (checkedId == R.id.rbUnlock3) count = 3;
+                else if (checkedId == R.id.rbUnlock5) count = 5;
+                else if (checkedId == R.id.rbUnlock10) count = 10;
+
                 pref.setUnlockCount(count);
                 updateStatus();
                 toast("解锁题数设为 " + count + " 题");
             });
+
+            int currentCount = pref.getUnlockCount();
+            if (currentCount == 1) ((RadioButton) findViewById(R.id.rbUnlock1)).setChecked(true);
+            else if (currentCount == 3) ((RadioButton) findViewById(R.id.rbUnlock3)).setChecked(true);
+            else if (currentCount == 5) ((RadioButton) findViewById(R.id.rbUnlock5)).setChecked(true);
+            else if (currentCount == 10) ((RadioButton) findViewById(R.id.rbUnlock10)).setChecked(true);
         }
 
         EditText etCustomInterval = findViewById(R.id.etCustomInterval);
         Button btnApplyCustomInterval = findViewById(R.id.btnApplyCustomInterval);
-        btnApplyCustomInterval.setOnClickListener(v -> {
-            String input = etCustomInterval.getText().toString().trim();
-            if (!input.isEmpty()) {
-                try {
-                    int mins = Integer.parseInt(input);
-                    if (mins > 0 && mins <= 1440) {
-                        pref.setIntervalSeconds(mins * 60);
-                        updateStatus();
-                        toast("已设置为 " + mins + " 分钟");
-                    } else {
-                        toast("请输入1~1440之间的分钟数");
+        if (btnApplyCustomInterval != null) {
+            btnApplyCustomInterval.setOnClickListener(v -> {
+                String input = etCustomInterval.getText().toString().trim();
+                if (!input.isEmpty()) {
+                    try {
+                        int mins = Integer.parseInt(input);
+                        if (mins > 0 && mins <= 1440) {
+                            pref.setIntervalSeconds(mins * 60);
+                            updateStatus();
+                            toast("已设置为 " + mins + " 分钟");
+                            if (rgInterval != null) rgInterval.clearCheck();
+                        } else {
+                            toast("请输入1~1440之间的分钟数");
+                        }
+                    } catch (Exception e) {
+                        toast("输入格式错误");
                     }
-                } catch (Exception e) {
-                    toast("输入格式错误");
                 }
-            }
-        });
+            });
+        }
         
         findViewById(R.id.btnSyncBank).setOnClickListener(v -> syncBankFromCloud());
     }
@@ -341,32 +374,27 @@ public class MainActivity extends AppCompatActivity {
         TextView tvMineVersion = findViewById(R.id.tvMineVersion);
 
         if (pref.isVipValid()) {
-            // 1. 充值了 VIP
             long remainDays = (pref.getVipExpireTime() - System.currentTimeMillis()) / (1000 * 60 * 60 * 24);
             tvMineVipStatus.setText("VIP 生效中 (剩余 " + Math.max(1, remainDays) + " 天)");
             tvMineVipStatus.setTextColor(Color.parseColor("#4CAF50"));
             tvMineVipDesc.setText("所有功能均可无限次使用。邀请好友可继续累加时长。");
         } else if (!pref.isTrialExpired()) {
-            // 2. 没充 VIP，但还在 7 天试用期内
             long diff = (System.currentTimeMillis() - pref.getFirstLaunchTime()) / (1000 * 60 * 60 * 24);
             long remainDays = Math.max(1, 7 - diff);
             tvMineVipStatus.setText("试用期剩余 " + remainDays + " 天");
-            tvMineVipStatus.setTextColor(Color.parseColor("#E53935")); // 红色提示
+            tvMineVipStatus.setTextColor(Color.parseColor("#E53935"));
             tvMineVipDesc.setText("试用结束后，需要输入 VIP 激活码才能继续锁定应用。");
         } else {
-            // 3. 试用期彻底结束了
             tvMineVipStatus.setText("试用已结束");
             tvMineVipStatus.setTextColor(Color.parseColor("#E53935"));
             tvMineVipDesc.setText("锁定数量降为 2 个。邀请 3 位好友可再得 3 个月。");
         }
 
-        // 🔴 直接调用 PrefManager 内部生成好的固定邀请码
         tvMineInviteCode.setText(pref.getInviteCode());
 
         int inviteCount = pref.getInviteCount();
         tvMineInviteProgress.setText("已邀请 " + inviteCount + " 人，还差 " + Math.max(0, 3 - (inviteCount % 3)) + " 人可 +3 个月");
 
-        // 🔴 直接调用 PrefManager 里的 getDeviceId
         tvMineDeviceId.setText(pref.getDeviceId());
 
         try {
@@ -994,8 +1022,6 @@ public class MainActivity extends AppCompatActivity {
         box.setGravity(Gravity.CENTER_HORIZONTAL);
         box.setPadding(dp(28), dp(20), dp(28), dp(20));
         box.setMinimumWidth(dp(520));
-        // ========== 修改弹窗卡片背景 ==========
-        box.setBackgroundResource(R.drawable.card_round);
         
         TextView title = new TextView(this);
         title.setText("开机自动锁屏还需要以下设置");
@@ -1032,8 +1058,6 @@ public class MainActivity extends AppCompatActivity {
         
         AlertDialog dialog = new AlertDialog.Builder(this).setView(box).create();
         holder[0] = dialog;
-        // ✅ 新增：修改弹窗外面的遮罩透明度/颜色
-        dialog.getWindow().setDimAmount(0.6f); // 0~1，越大越暗，0=完全透明
         
         dialog.setOnDismissListener(d -> refreshMainUI());
         dialog.show();
@@ -1063,36 +1087,20 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void requestIgnoreBatteryOptimizations() {
-    if (isIgnoringBatteryOptimizations()) {
-        toast("本应用已在省电白名单中，无需设置");
-        return;
-    }
-
-    AlertDialog dialog = new AlertDialog.Builder(this)
-            .setTitle("加入电池省电白名单")
-            .setMessage("为避免锁屏服务被系统清理，请允许本应用后台运行。\n\n"
-                    + "一般路径：设置 → 应用 → 呵护锁 → 电池/省电 → 允许后台运行（或“不限制”）。\n\n"
-                    + "系统如果不支持自动跳转，可点“打开应用详情”手动设置。")
-            .setPositiveButton("尝试打开系统设置", (d, w) -> openBatterySettings())
-            .setNeutralButton("打开应用详情", (d, w) -> openAppDetailsSettings())
-            .setNegativeButton("取消", null)
-            .create();
-
-    dialog.setOnShowListener(dialogInterface -> {
-        Window window = dialog.getWindow();
-        if (window != null) {
-            // 改弹窗内部卡片背景为暖米黄
-            window.setBackgroundDrawableResource(R.drawable.card_round);
-
-            // 改背后遮罩透明度
-            WindowManager.LayoutParams params = window.getAttributes();
-            params.dimAmount = 0.6f;
-            window.setAttributes(params);
+        if (isIgnoringBatteryOptimizations()) {
+            toast("本应用已在省电白名单中，无需设置");
+            return;
         }
-    });
-
-    dialog.show();
-}
+        new AlertDialog.Builder(this)
+                .setTitle("加入电池省电白名单")
+                .setMessage("为避免锁屏服务被系统清理，请允许本应用后台运行。\n\n"
+                        + "一般路径：设置 → 应用 → 呵护锁 → 电池/省电 → 允许后台运行（或“不限制”）。\n\n"
+                        + "系统如果不支持自动跳转，可点“打开应用详情”手动设置。")
+                .setPositiveButton("尝试打开系统设置", (d, w) -> openBatterySettings())
+                .setNeutralButton("打开应用详情", (d, w) -> openAppDetailsSettings())
+                .setNegativeButton("取消", null)
+                .show();
+    }
 
     private void openBatterySettings() {
         try {
