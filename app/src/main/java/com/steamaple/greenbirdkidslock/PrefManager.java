@@ -249,7 +249,7 @@ public class PrefManager {
         pm.setComponentEnabledSetting(alias, state, PackageManager.DONT_KILL_APP);
     }
 
-        public long getFirstLaunchTime() {
+    public long getFirstLaunchTime() {
         // 1. 先尝试从内部 SharedPreferences 读
         long time = prefs.getLong("first_launch_time", 0);
         if (time > 0) return time;
@@ -258,9 +258,15 @@ public class PrefManager {
         java.io.File hiddenFile = new java.io.File(android.os.Environment.getExternalStorageDirectory(), ".ql_install_time");
         try {
             if (hiddenFile.exists()) {
-                java.io.BufferedReader br = new java.io.FileInputStream(hiddenFile).getReader();
+                // 🔴 正确写法：FileInputStream -> InputStreamReader -> BufferedReader
+                java.io.FileInputStream fis = new java.io.FileInputStream(hiddenFile);
+                java.io.InputStreamReader isr = new java.io.InputStreamReader(fis);
+                java.io.BufferedReader br = new java.io.BufferedReader(isr);
                 String line = br.readLine();
                 br.close();
+                isr.close();
+                fis.close();
+                
                 if (line != null && !line.isEmpty()) {
                     time = Long.parseLong(line);
                     // 把外部的时间重新同步到内部
