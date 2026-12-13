@@ -314,38 +314,112 @@
                         android:textStyle="bold"
                         android:layout_marginBottom="16dp" />
 
-                    <GridLayout
+                    <!-- 🔴 改用 RadioGroup 实现单选样式 -->
+                    <RadioGroup
+                        android:id="@+id/rgInterval"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:columnCount="2"
-                        android:layout_marginBottom="8dp">
+                        android:orientation="vertical"
+                        android:layout_marginBottom="16dp">
 
-                        <Button android:id="@+id/btnInt10" android:layout_width="0dp" android:layout_columnWeight="1"
-                            android:layout_height="50dp" android:layout_margin="4dp" android:text="10分" android:textSize="16sp"
-                            android:background="@drawable/btn_settings_bg" android:textColor="@color/btn_text" />
-                        <Button android:id="@+id/btnInt15" android:layout_width="0dp" android:layout_columnWeight="1"
-                            android:layout_height="50dp" android:layout_margin="4dp" android:text="15分" android:textSize="16sp"
-                            android:background="@drawable/btn_settings_bg" android:textColor="@color/btn_text" />
-                        <Button android:id="@+id/btnInt30" android:layout_width="0dp" android:layout_columnWeight="1"
-                            android:layout_height="50dp" android:layout_margin="4dp" android:text="30分" android:textSize="16sp"
-                            android:background="@drawable/btn_settings_bg" android:textColor="@color/btn_text" />
-                        <Button android:id="@+id/btnInt45" android:layout_width="0dp" android:layout_columnWeight="1"
-                            android:layout_height="50dp" android:layout_margin="4dp" android:text="45分" android:textSize="16sp"
-                            android:background="@drawable/btn_settings_bg" android:textColor="@color/btn_text" />
-                        <Button android:id="@+id/btnInt60" android:layout_width="0dp" android:layout_columnWeight="1"
-                            android:layout_height="50dp" android:layout_margin="4dp" android:text="60分" android:textSize="16sp"
-                            android:background="@drawable/btn_settings_bg" android:textColor="@color/btn_text" />
-                        <Button android:id="@+id/btnInt90" android:layout_width="0dp" android:layout_columnWeight="1"
-                            android:layout_height="50dp" android:layout_margin="4dp" android:text="90分" android:textSize="16sp"
-                            android:background="@drawable/btn_settings_bg" android:textColor="@color/btn_text" />
-                        <Button android:id="@+id/btnInt120" android:layout_width="0dp" android:layout_columnWeight="1"
-                            android:layout_height="50dp" android:layout_margin="4dp" android:text="120分" android:textSize="16sp"
-                            android:background="@drawable/btn_settings_bg" android:textColor="@color/btn_text" />
-                        <Button android:id="@+id/btnInt10s" android:layout_width="0dp" android:layout_columnWeight="2"
-                            android:layout_height="50dp" android:layout_margin="4dp" android:text="10秒·测试（仅用于联调）" android:textSize="16sp"
-                            android:background="@drawable/btn_settings_bg" android:textColor="@color/highlight" />
-                    </GridLayout>
+                        <!-- 第一行 -->
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal"
+                            android:layout_marginBottom="8dp">
+                            <RadioButton
+                                android:id="@+id/rbInt10"
+                                android:layout_width="0dp"
+                                android:layout_weight="1"
+                                android:layout_height="wrap_content"
+                                android:text="10分钟"
+                                android:textColor="#333333"
+                                android:textSize="16sp" />
+                            <RadioButton
+                                android:id="@+id/rbInt15"
+                                android:layout_width="0dp"
+                                android:layout_weight="1"
+                                android:layout_height="wrap_content"
+                                android:text="15分钟"
+                                android:textColor="#333333"
+                                android:textSize="16sp" />
+                        </LinearLayout>
 
+                        <!-- 第二行 -->
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal"
+                            android:layout_marginBottom="8dp">
+                            <RadioButton
+                                android:id="@+id/rbInt30"
+                                android:layout_width="0dp"
+                                android:layout_weight="1"
+                                android:layout_height="wrap_content"
+                                android:text="30分钟"
+                                android:textColor="#333333"
+                                android:textSize="16sp" />
+                            <RadioButton
+                                android:id="@+id/rbInt45"
+                                android:layout_width="0dp"
+                                android:layout_weight="1"
+                                android:layout_height="wrap_content"
+                                android:text="45分钟"
+                                android:textColor="#333333"
+                                android:textSize="16sp" />
+                        </LinearLayout>
+
+                        <!-- 第三行 -->
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal"
+                            android:layout_marginBottom="8dp">
+                            <RadioButton
+                                android:id="@+id/rbInt60"
+                                android:layout_width="0dp"
+                                android:layout_weight="1"
+                                android:layout_height="wrap_content"
+                                android:text="60分钟"
+                                android:textColor="#333333"
+                                android:textSize="16sp" />
+                            <RadioButton
+                                android:id="@+id/rbInt90"
+                                android:layout_width="0dp"
+                                android:layout_weight="1"
+                                android:layout_height="wrap_content"
+                                android:text="90分钟"
+                                android:textColor="#333333"
+                                android:textSize="16sp" />
+                        </LinearLayout>
+
+                        <!-- 第四行 -->
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal"
+                            android:layout_marginBottom="8dp">
+                            <RadioButton
+                                android:id="@+id/rbInt120"
+                                android:layout_width="0dp"
+                                android:layout_weight="1"
+                                android:layout_height="wrap_content"
+                                android:text="120分钟"
+                                android:textColor="#333333"
+                                android:textSize="16sp" />
+                            <RadioButton
+                                android:id="@+id/rbInt10s"
+                                android:layout_width="0dp"
+                                android:layout_weight="1"
+                                android:layout_height="wrap_content"
+                                android:text="10秒·测试"
+                                android:textColor="@color/highlight"
+                                android:textSize="16sp" />
+                        </LinearLayout>
+                    </RadioGroup>
+
+                    <!-- 自定义分钟 -->
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -355,11 +429,11 @@
                         <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
                             android:text="自定义(分钟)：" android:textColor="#333333" android:textSize="16sp" />
                             
-                        <EditText android:id="@+id/etCustomInterval" android:layout_width="80dp" android:layout_height="50dp"
+                        <EditText android:id="@+id/etCustomInterval" android:layout_width="80dp" android:layout_height="45dp"
                             android:inputType="number" android:gravity="center" android:textColor="#333333"
                             android:background="@drawable/btn_settings_bg" android:padding="8dp" />
                             
-                        <Button android:id="@+id/btnApplyCustomInterval" android:layout_width="wrap_content" android:layout_height="50dp"
+                        <Button android:id="@+id/btnApplyCustomInterval" android:layout_width="wrap_content" android:layout_height="45dp"
                             android:layout_marginStart="8dp" android:text="应用" android:textSize="16sp"
                             android:background="@drawable/btn_settings_bg" android:textColor="@color/btn_text" />
                     </LinearLayout>
@@ -384,24 +458,49 @@
                         android:textStyle="bold"
                         android:layout_marginBottom="16dp" />
 
-                    <LinearLayout
+                    <!-- 🔴 改用 RadioGroup 实现单选样式 -->
+                    <RadioGroup
+                        android:id="@+id/rgUnlockCount"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:orientation="horizontal">
 
-                        <Button android:id="@+id/btnUnlock1" android:layout_width="0dp" android:layout_weight="1"
-                            android:layout_height="50dp" android:layout_margin="4dp" android:text="1题" android:textSize="16sp"
-                            android:background="@drawable/btn_settings_bg" android:textColor="@color/btn_text" />
-                        <Button android:id="@+id/btnUnlock3" android:layout_width="0dp" android:layout_weight="1"
-                            android:layout_height="50dp" android:layout_margin="4dp" android:text="3题" android:textSize="16sp"
-                            android:background="@drawable/btn_settings_bg" android:textColor="@color/btn_text" />
-                        <Button android:id="@+id/btnUnlock5" android:layout_width="0dp" android:layout_weight="1"
-                            android:layout_height="50dp" android:layout_margin="4dp" android:text="5题" android:textSize="16sp"
-                            android:background="@drawable/btn_settings_bg" android:textColor="@color/btn_text" />
-                        <Button android:id="@+id/btnUnlock10" android:layout_width="0dp" android:layout_weight="1"
-                            android:layout_height="50dp" android:layout_margin="4dp" android:text="10题" android:textSize="16sp"
-                            android:background="@drawable/btn_settings_bg" android:textColor="@color/btn_text" />
-                    </LinearLayout>
+                        <RadioButton
+                            android:id="@+id/rbUnlock1"
+                            android:layout_width="0dp"
+                            android:layout_weight="1"
+                            android:layout_height="wrap_content"
+                            android:text="1 题"
+                            android:textColor="#333333"
+                            android:textSize="16sp" />
+                        
+                        <RadioButton
+                            android:id="@+id/rbUnlock3"
+                            android:layout_width="0dp"
+                            android:layout_weight="1"
+                            android:layout_height="wrap_content"
+                            android:text="3 题"
+                            android:textColor="#333333"
+                            android:textSize="16sp" />
+                        
+                        <RadioButton
+                            android:id="@+id/rbUnlock5"
+                            android:layout_width="0dp"
+                            android:layout_weight="1"
+                            android:layout_height="wrap_content"
+                            android:text="5 题"
+                            android:textColor="#333333"
+                            android:textSize="16sp" />
+                        
+                        <RadioButton
+                            android:id="@+id/rbUnlock10"
+                            android:layout_width="0dp"
+                            android:layout_weight="1"
+                            android:layout_height="wrap_content"
+                            android:text="10 题"
+                            android:textColor="#333333"
+                            android:textSize="16sp" />
+                    </RadioGroup>
                 </LinearLayout>
 
                 <!-- 8. 防卸载保护卡片 -->
