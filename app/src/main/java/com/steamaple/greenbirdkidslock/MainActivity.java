@@ -1022,6 +1022,7 @@ public class MainActivity extends AppCompatActivity {
         box.setGravity(Gravity.CENTER_HORIZONTAL);
         box.setPadding(dp(28), dp(20), dp(28), dp(20));
         box.setMinimumWidth(dp(520));
+        box.setBackgroundColor(getResources().getColor(R.color.settings_bg));
         
         TextView title = new TextView(this);
         title.setText("开机自动锁屏还需要以下设置");
@@ -1058,10 +1059,13 @@ public class MainActivity extends AppCompatActivity {
         
         AlertDialog dialog = new AlertDialog.Builder(this).setView(box).create();
         holder[0] = dialog;
-        
+
+        if (dialog.getWindow() != null) {
+        dialog.getWindow().setDimAmount(0.6f);
+        }
+
         dialog.setOnDismissListener(d -> refreshMainUI());
         dialog.show();
-    }
 
     private Button guideButton(String text, android.view.View.OnClickListener listener) {
         Button b = new Button(this);
