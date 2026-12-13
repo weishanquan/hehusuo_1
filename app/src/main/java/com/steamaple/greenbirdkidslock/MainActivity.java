@@ -341,11 +341,20 @@ public class MainActivity extends AppCompatActivity {
         TextView tvMineVersion = findViewById(R.id.tvMineVersion);
 
         if (pref.isVipValid()) {
+            // 1. 充值了 VIP
             long remainDays = (pref.getVipExpireTime() - System.currentTimeMillis()) / (1000 * 60 * 60 * 24);
             tvMineVipStatus.setText("VIP 生效中 (剩余 " + Math.max(1, remainDays) + " 天)");
             tvMineVipStatus.setTextColor(Color.parseColor("#4CAF50"));
             tvMineVipDesc.setText("所有功能均可无限次使用。邀请好友可继续累加时长。");
+        } else if (!pref.isTrialExpired()) {
+            // 2. 没充 VIP，但还在 7 天试用期内
+            long diff = (System.currentTimeMillis() - pref.getFirstLaunchTime()) / (1000 * 60 * 60 * 24);
+            long remainDays = Math.max(1, 7 - diff);
+            tvMineVipStatus.setText("试用期剩余 " + remainDays + " 天");
+            tvMineVipStatus.setTextColor(Color.parseColor("#E53935")); // 红色提示
+            tvMineVipDesc.setText("试用结束后，需要输入 VIP 激活码才能继续锁定应用。");
         } else {
+            // 3. 试用期彻底结束了
             tvMineVipStatus.setText("试用已结束");
             tvMineVipStatus.setTextColor(Color.parseColor("#E53935"));
             tvMineVipDesc.setText("锁定数量降为 2 个。邀请 3 位好友可再得 3 个月。");
