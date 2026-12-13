@@ -248,9 +248,41 @@ public class PrefManager {
         pm.setComponentEnabledSetting(alias, state, PackageManager.DONT_KILL_APP);
     }
 
-    public long getFirstLaunchTime() {
+        public long getFirstLaunchTime() {
+        // 1. 先尝试从内部 SharedPreferences 读
         long time = prefs.getLong("first_launch_time", 0);
-        if (time == 0) { time = System.currentTimeMillis(); prefs.edit().putLong("first_launch_time", time).apply(); }
+        if (time > 0) return time;
+
+        // 2. 如果内部没有，去外部存储找“指纹文件”（防卸载重装）
+        java.io.File hiddenFile = new java.io.File(android.os.Environment.getExternalStorageDirectory(), ".ql_install_time");
+        try {
+            if (hiddenFile.exists()) {
+                java.io.BufferedReader br = new java.io.FileInputStream(hiddenFile).getReader();
+                String line = br.readLine();
+                br.close();
+                if (line != null && !line.isEmpty()) {
+                    time = Long.parseLong(line);
+                    // 把外部的时间重新同步到内部
+                    prefs.edit().putLong("first_launch_time", time).apply();
+                    return time;
+                }
+            }
+        } catch (Exception e) {
+            android.util.Log.e("PrefManager", "读取外部安装时间失败", e);
+        }
+
+        // 3. 真正的第一次安装
+        time = System.currentTimeMillis();
+        prefs.edit().putLong("first_launch_time", time).apply();
+
+        try {
+            // 写一个外部隐藏文件，重装后读取，防白嫖
+            java.io.FileOutputStream fos = new java.io.FileOutputStream(hiddenFile);
+            fos.write(String.valueOf(time).getBytes());
+            fos.close();
+        } catch (Exception e) {
+            android.util.Log.e("PrefManager", "写入外部安装时间失败", e);
+        }
         return time;
     }
 
