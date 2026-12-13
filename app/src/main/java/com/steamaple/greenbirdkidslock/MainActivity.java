@@ -983,6 +983,8 @@ public class MainActivity extends AppCompatActivity {
         box.setGravity(Gravity.CENTER_HORIZONTAL);
         box.setPadding(dp(28), dp(20), dp(28), dp(20));
         box.setMinimumWidth(dp(520));
+        // ========== 修改弹窗卡片背景 ==========
+        box.setBackgroundResource(R.drawable.card_round);
         
         TextView title = new TextView(this);
         title.setText("开机自动锁屏还需要以下设置");
@@ -1019,6 +1021,8 @@ public class MainActivity extends AppCompatActivity {
         
         AlertDialog dialog = new AlertDialog.Builder(this).setView(box).create();
         holder[0] = dialog;
+        // ✅ 新增：修改弹窗外面的遮罩透明度/颜色
+        dialog.getWindow().setDimAmount(0.6f); // 0~1，越大越暗，0=完全透明
         
         dialog.setOnDismissListener(d -> refreshMainUI());
         dialog.show();
