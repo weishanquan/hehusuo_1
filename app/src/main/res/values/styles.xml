@@ -9,4 +9,22 @@
         <item name="android:windowNoTitle">true</item>
     </style>
 
+    <!-- ====================== 新增：全局普通弹窗主题 ====================== -->
+    <style name="MyAlertDialogTheme" parent="Theme.AppCompat.Light.Dialog.Alert">
+        <!-- 弹窗卡片背景，用你的暖米黄背景 -->
+        <item name="android:windowBackground">@drawable/card_round</item>
+        <!-- 文字主色、次要文字 -->
+        <item name="android:textColorPrimary">@color/text_primary</item>
+        <item name="android:textColorSecondary">@color/text_secondary</item>
+        <!-- 按钮强调色（橘色） -->
+        <item name="colorAccent">@color/primary</item>
+        <item name="android:windowNoTitle">false</item>
+    </style>
+
+    <!-- ====================== 新增：应用主主题（绑定弹窗） ====================== -->
+    <style name="AppTheme" parent="Theme.AppCompat.Light.NoActionBar">
+        <item name="android:alertDialogTheme">@style/MyAlertDialogTheme</item>
+        <item name="alertDialogTheme">@style/MyAlertDialogTheme</item>
+    </style>
+
 </resources>
