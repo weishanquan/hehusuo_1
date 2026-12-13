@@ -9,6 +9,7 @@ import android.provider.Settings;
 
 import org.json.JSONObject;
 
+import java.io.File;
 import java.security.MessageDigest;
 
 public class PrefManager {
