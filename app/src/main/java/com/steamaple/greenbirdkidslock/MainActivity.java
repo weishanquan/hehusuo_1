@@ -1052,20 +1052,22 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void requestIgnoreBatteryOptimizations() {
-        if (isIgnoringBatteryOptimizations()) {
-            toast("本应用已在省电白名单中，无需设置");
-            return;
-        }
-        new AlertDialog.Builder(this)
-                .setTitle("加入电池省电白名单")
-                .setMessage("为避免锁屏服务被系统清理，请允许本应用后台运行。\n\n"
-                        + "一般路径：设置 → 应用 → 呵护锁 → 电池/省电 → 允许后台运行（或“不限制”）。\n\n"
-                        + "系统如果不支持自动跳转，可点“打开应用详情”手动设置。")
-                .setPositiveButton("尝试打开系统设置", (d, w) -> openBatterySettings())
-                .setNeutralButton("打开应用详情", (d, w) -> openAppDetailsSettings())
-                .setNegativeButton("取消", null)
-                .create();
-        dialog.setOnShowListener(dialogInterface -> {
+    if (isIgnoringBatteryOptimizations()) {
+        toast("本应用已在省电白名单中，无需设置");
+        return;
+    }
+
+    AlertDialog dialog = new AlertDialog.Builder(this)
+            .setTitle("加入电池省电白名单")
+            .setMessage("为避免锁屏服务被系统清理，请允许本应用后台运行。\n\n"
+                    + "一般路径：设置 → 应用 → 呵护锁 → 电池/省电 → 允许后台运行（或“不限制”）。\n\n"
+                    + "系统如果不支持自动跳转，可点“打开应用详情”手动设置。")
+            .setPositiveButton("尝试打开系统设置", (d, w) -> openBatterySettings())
+            .setNeutralButton("打开应用详情", (d, w) -> openAppDetailsSettings())
+            .setNegativeButton("取消", null)
+            .create();
+
+    dialog.setOnShowListener(dialogInterface -> {
         Window window = dialog.getWindow();
         if (window != null) {
             // 改弹窗内部卡片背景为暖米黄
@@ -1077,8 +1079,9 @@ public class MainActivity extends AppCompatActivity {
             window.setAttributes(params);
         }
     });
-                .show();
-    }
+
+    dialog.show();
+}
 
     private void openBatterySettings() {
         try {
