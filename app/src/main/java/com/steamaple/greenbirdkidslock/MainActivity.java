@@ -271,7 +271,7 @@ public class MainActivity extends AppCompatActivity {
             });
         }
 
-        // ================= 🔴 解锁题数（强改单选） =================
+                // ================= 🔴 解锁题数（强改单选） =================
         RadioButton rbUnlock1 = findViewById(R.id.rbUnlock1);
         RadioButton rbUnlock3 = findViewById(R.id.rbUnlock3);
         RadioButton rbUnlock5 = findViewById(R.id.rbUnlock5);
@@ -280,7 +280,9 @@ public class MainActivity extends AppCompatActivity {
         RadioButton[] unlockRbs = {rbUnlock1, rbUnlock3, rbUnlock5, rbUnlock10};
 
         int currentCount = pref.getUnlockCount();
+        // 先全清空
         for (RadioButton rb : unlockRbs) { rb.setChecked(false); }
+        // 再精准回显
         if (currentCount == 1) rbUnlock1.setChecked(true);
         else if (currentCount == 3) rbUnlock3.setChecked(true);
         else if (currentCount == 5) rbUnlock5.setChecked(true);
@@ -288,6 +290,7 @@ public class MainActivity extends AppCompatActivity {
 
         for (RadioButton rb : unlockRbs) {
             rb.setOnClickListener(v -> {
+                // 🔴 核心互斥逻辑：点一个时，其他全熄灭
                 for (RadioButton other : unlockRbs) { other.setChecked(false); }
                 rb.setChecked(true);
 
@@ -298,7 +301,7 @@ public class MainActivity extends AppCompatActivity {
                 else if (rb.getId() == R.id.rbUnlock10) count = 10;
 
                 pref.setUnlockCount(count);
-                updateStatus();
+                updateStatus(); // 立刻刷新最上面的文字
                 toast("解锁题数设为 " + count + " 道题");
             });
         }
