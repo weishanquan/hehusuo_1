@@ -27,8 +27,8 @@ import android.widget.CheckBox;
 import android.widget.EditText;
 import android.widget.GridLayout;
 import android.widget.LinearLayout;
-import android.widget.RadioButton;   // 🔴 关键引入
-import android.widget.RadioGroup;    // 🔴 关键引入
+import android.widget.RadioButton;
+import android.widget.RadioGroup;
 import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -241,11 +241,12 @@ public class MainActivity extends AppCompatActivity {
 
                 if (seconds != -1) {
                     pref.setIntervalSeconds(seconds);
-                    updateStatus();
+                    updateStatus(); // 动态刷新最上面的大标题文字
                     toast("出题间隔设为 " + formatInterval(seconds) + (seconds < 60 ? "（测试用）" : ""));
                 }
             });
 
+            // 恢复上次保存的间隔状态，不加 clearCheck，让系统自动处理单选互斥
             int currentSec = pref.getIntervalSeconds();
             if (currentSec == PrefManager.TEST_INTERVAL_SECONDS) ((RadioButton) findViewById(R.id.rbInt10s)).setChecked(true);
             else if (currentSec == 10 * 60) ((RadioButton) findViewById(R.id.rbInt10)).setChecked(true);
@@ -291,7 +292,7 @@ public class MainActivity extends AppCompatActivity {
                             pref.setIntervalSeconds(mins * 60);
                             updateStatus();
                             toast("已设置为 " + mins + " 分钟");
-                            if (rgInterval != null) rgInterval.clearCheck();
+                            if (rgInterval != null) rgInterval.clearCheck(); // 清空单选，代表使用自定义
                         } else {
                             toast("请输入1~1440之间的分钟数");
                         }
@@ -302,7 +303,8 @@ public class MainActivity extends AppCompatActivity {
             });
         }
         
-        findViewById(R.id.btnSyncBank).setOnClickListener(v -> syncBankFromCloud());
+        View btnSync = findViewById(R.id.btnSyncBank);
+        if (btnSync != null) btnSync.setOnClickListener(v -> syncBankFromCloud());
     }
 
     // ================= 底部导航栏逻辑 =================
