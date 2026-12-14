@@ -76,7 +76,7 @@ public class MainActivity extends AppCompatActivity {
     private boolean batterySettingsAttempted = false;
     private boolean ownerUninstallBlocked = false;
 
-    // 🔴 核心修复：添加一个防抖锁，防止恢复状态时触发保存事件
+    // 🔴 防抖锁：防止恢复状态时触发保存事件
     private boolean isInitializingSelections = false;
 
     private final Runnable updateRunnable = new Runnable() {
@@ -228,11 +228,10 @@ public class MainActivity extends AppCompatActivity {
         btnEnableParent.setOnClickListener(v -> enterParentMode());
         btnAdminProtect.setOnClickListener(v -> toggleAdminProtection());
 
-        // ================= 🔴 出题间隔（完美修复版） =================
+        // ================= 🔴 出题间隔（完美单选逻辑） =================
         RadioGroup rgInterval = findViewById(R.id.rgInterval);
         if (rgInterval != null) {
-            isInitializingSelections = true; // 🔴 锁住监听，准备恢复状态
-            
+            isInitializingSelections = true;
             int currentSec = pref.getIntervalSeconds();
             if (currentSec == PrefManager.TEST_INTERVAL_SECONDS) ((RadioButton) findViewById(R.id.rbInt10s)).setChecked(true);
             else if (currentSec == 10 * 60) ((RadioButton) findViewById(R.id.rbInt10)).setChecked(true);
@@ -242,12 +241,10 @@ public class MainActivity extends AppCompatActivity {
             else if (currentSec == 60 * 60) ((RadioButton) findViewById(R.id.rbInt60)).setChecked(true);
             else if (currentSec == 90 * 60) ((RadioButton) findViewById(R.id.rbInt90)).setChecked(true);
             else if (currentSec == 120 * 60) ((RadioButton) findViewById(R.id.rbInt120)).setChecked(true);
-            
-            isInitializingSelections = false; // 🔴 恢复完毕，解锁
+            isInitializingSelections = false;
 
-            // 然后才绑定监听事件
             rgInterval.setOnCheckedChangeListener((group, checkedId) -> {
-                if (isInitializingSelections) return; // 初始化时不保存
+                if (isInitializingSelections) return;
                 int seconds = -1;
                 if (checkedId == R.id.rbInt10) seconds = 10 * 60;
                 else if (checkedId == R.id.rbInt15) seconds = 15 * 60;
@@ -266,21 +263,19 @@ public class MainActivity extends AppCompatActivity {
             });
         }
 
-        // ================= 🔴 解锁题数（完美修复版） =================
+        // ================= 🔴 解锁题数（完美单选逻辑） =================
         RadioGroup rgUnlockCount = findViewById(R.id.rgUnlockCount);
         if (rgUnlockCount != null) {
-            isInitializingSelections = true; // 🔴 锁住监听
-            
+            isInitializingSelections = true;
             int currentCount = pref.getUnlockCount();
             if (currentCount == 1) ((RadioButton) findViewById(R.id.rbUnlock1)).setChecked(true);
             else if (currentCount == 3) ((RadioButton) findViewById(R.id.rbUnlock3)).setChecked(true);
             else if (currentCount == 5) ((RadioButton) findViewById(R.id.rbUnlock5)).setChecked(true);
             else if (currentCount == 10) ((RadioButton) findViewById(R.id.rbUnlock10)).setChecked(true);
-            
-            isInitializingSelections = false; // 🔴 解锁
+            isInitializingSelections = false;
 
             rgUnlockCount.setOnCheckedChangeListener((group, checkedId) -> {
-                if (isInitializingSelections) return; // 初始化时不保存
+                if (isInitializingSelections) return;
                 int count = 3;
                 if (checkedId == R.id.rbUnlock1) count = 1;
                 else if (checkedId == R.id.rbUnlock3) count = 3;
@@ -289,7 +284,7 @@ public class MainActivity extends AppCompatActivity {
 
                 pref.setUnlockCount(count);
                 updateStatus();
-                toast("解锁题数设为 " + count + " 题");
+                toast("解锁题数设为 " + count + " 道题");
             });
         }
 
@@ -305,7 +300,7 @@ public class MainActivity extends AppCompatActivity {
                             pref.setIntervalSeconds(mins * 60);
                             updateStatus();
                             toast("已设置为 " + mins + " 分钟");
-                            if (rgInterval != null) rgInterval.clearCheck(); // 清空所有单选
+                            if (rgInterval != null) rgInterval.clearCheck();
                         } else {
                             toast("请输入1~1440之间的分钟数");
                         }
@@ -1524,7 +1519,7 @@ public class MainActivity extends AppCompatActivity {
         boolean adminActive = isAdminActive();
         btnAdminProtect.setText(adminActive
                 ? "关闭防卸载保护（关闭后才能卸载）"
-                : "开启防卸载保护（设备管理器）");
+                : "开启防卸载保护");
         tvAdminHint.setText(adminActive
                 ? "防卸载保护：已开启（卸载前需先在系统设置里停用设备管理器）"
                 : "防卸载保护：未开启（孩子可以直接卸载本应用）");
