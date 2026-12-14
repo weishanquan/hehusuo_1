@@ -286,7 +286,7 @@
 
                     <!-- 同步按钮 -->
                     <Button
-                        android:id="@+id/btnAdminProtect"
+                        android:id="@+id/btnSyncBank"
                         android:layout_width="match_parent"
                         android:layout_height="50dp"
                         android:text="从云端同步题库"
@@ -546,7 +546,7 @@
                         android:id="@+id/btnAdminProtect"
                         android:layout_width="match_parent"
                         android:layout_height="50dp"
-                        android:text="开启防卸载保护（设备管理器）"
+                        android:text="开启防卸载保护"
                         android:textSize="16sp"
                         android:background="@drawable/btn_settings_bg"
                         android:textColor="@color/btn_text" />
@@ -577,7 +577,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="50dp"
                         android:layout_marginBottom="16dp"
-                        android:text="设置解锁问题（忘记PIN时用）"
+                        android:text="设置解锁问题"
                         android:textSize="18sp"
                         android:background="@drawable/btn_settings_bg"
                         android:textColor="@color/btn_text" />
@@ -586,7 +586,7 @@
                         android:id="@+id/tvSecurityHint"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="默认 PIN：1234｜默认答案：母亲 1975、父亲 1976，建议修改"
+                        android:text="默认 PIN：1234｜默认答案：母亲 1975、父亲 1976，建议修改。"
                         android:textColor="@color/text_secondary"
                         android:textSize="14sp"
                         android:gravity="center" />
