@@ -76,6 +76,9 @@ public class MainActivity extends AppCompatActivity {
     private boolean batterySettingsAttempted = false;
     private boolean ownerUninstallBlocked = false;
 
+    // 🔴 核心修复：添加一个防抖锁，防止恢复状态时触发保存事件
+    private boolean isInitializingSelections = false;
+
     private final Runnable updateRunnable = new Runnable() {
         @Override
         public void run() {
@@ -225,10 +228,26 @@ public class MainActivity extends AppCompatActivity {
         btnEnableParent.setOnClickListener(v -> enterParentMode());
         btnAdminProtect.setOnClickListener(v -> toggleAdminProtection());
 
-        // 🔴 出题间隔（单选逻辑）
+        // ================= 🔴 出题间隔（完美修复版） =================
         RadioGroup rgInterval = findViewById(R.id.rgInterval);
         if (rgInterval != null) {
+            isInitializingSelections = true; // 🔴 锁住监听，准备恢复状态
+            
+            int currentSec = pref.getIntervalSeconds();
+            if (currentSec == PrefManager.TEST_INTERVAL_SECONDS) ((RadioButton) findViewById(R.id.rbInt10s)).setChecked(true);
+            else if (currentSec == 10 * 60) ((RadioButton) findViewById(R.id.rbInt10)).setChecked(true);
+            else if (currentSec == 15 * 60) ((RadioButton) findViewById(R.id.rbInt15)).setChecked(true);
+            else if (currentSec == 30 * 60) ((RadioButton) findViewById(R.id.rbInt30)).setChecked(true);
+            else if (currentSec == 45 * 60) ((RadioButton) findViewById(R.id.rbInt45)).setChecked(true);
+            else if (currentSec == 60 * 60) ((RadioButton) findViewById(R.id.rbInt60)).setChecked(true);
+            else if (currentSec == 90 * 60) ((RadioButton) findViewById(R.id.rbInt90)).setChecked(true);
+            else if (currentSec == 120 * 60) ((RadioButton) findViewById(R.id.rbInt120)).setChecked(true);
+            
+            isInitializingSelections = false; // 🔴 恢复完毕，解锁
+
+            // 然后才绑定监听事件
             rgInterval.setOnCheckedChangeListener((group, checkedId) -> {
+                if (isInitializingSelections) return; // 初始化时不保存
                 int seconds = -1;
                 if (checkedId == R.id.rbInt10) seconds = 10 * 60;
                 else if (checkedId == R.id.rbInt15) seconds = 15 * 60;
@@ -241,27 +260,27 @@ public class MainActivity extends AppCompatActivity {
 
                 if (seconds != -1) {
                     pref.setIntervalSeconds(seconds);
-                    updateStatus(); // 动态刷新最上面的大标题文字
+                    updateStatus();
                     toast("出题间隔设为 " + formatInterval(seconds) + (seconds < 60 ? "（测试用）" : ""));
                 }
             });
-
-            // 恢复上次保存的间隔状态，不加 clearCheck，让系统自动处理单选互斥
-            int currentSec = pref.getIntervalSeconds();
-            if (currentSec == PrefManager.TEST_INTERVAL_SECONDS) ((RadioButton) findViewById(R.id.rbInt10s)).setChecked(true);
-            else if (currentSec == 10 * 60) ((RadioButton) findViewById(R.id.rbInt10)).setChecked(true);
-            else if (currentSec == 15 * 60) ((RadioButton) findViewById(R.id.rbInt15)).setChecked(true);
-            else if (currentSec == 30 * 60) ((RadioButton) findViewById(R.id.rbInt30)).setChecked(true);
-            else if (currentSec == 45 * 60) ((RadioButton) findViewById(R.id.rbInt45)).setChecked(true);
-            else if (currentSec == 60 * 60) ((RadioButton) findViewById(R.id.rbInt60)).setChecked(true);
-            else if (currentSec == 90 * 60) ((RadioButton) findViewById(R.id.rbInt90)).setChecked(true);
-            else if (currentSec == 120 * 60) ((RadioButton) findViewById(R.id.rbInt120)).setChecked(true);
         }
 
-        // 🔴 解锁题数（单选逻辑）
+        // ================= 🔴 解锁题数（完美修复版） =================
         RadioGroup rgUnlockCount = findViewById(R.id.rgUnlockCount);
         if (rgUnlockCount != null) {
+            isInitializingSelections = true; // 🔴 锁住监听
+            
+            int currentCount = pref.getUnlockCount();
+            if (currentCount == 1) ((RadioButton) findViewById(R.id.rbUnlock1)).setChecked(true);
+            else if (currentCount == 3) ((RadioButton) findViewById(R.id.rbUnlock3)).setChecked(true);
+            else if (currentCount == 5) ((RadioButton) findViewById(R.id.rbUnlock5)).setChecked(true);
+            else if (currentCount == 10) ((RadioButton) findViewById(R.id.rbUnlock10)).setChecked(true);
+            
+            isInitializingSelections = false; // 🔴 解锁
+
             rgUnlockCount.setOnCheckedChangeListener((group, checkedId) -> {
+                if (isInitializingSelections) return; // 初始化时不保存
                 int count = 3;
                 if (checkedId == R.id.rbUnlock1) count = 1;
                 else if (checkedId == R.id.rbUnlock3) count = 3;
@@ -272,12 +291,6 @@ public class MainActivity extends AppCompatActivity {
                 updateStatus();
                 toast("解锁题数设为 " + count + " 题");
             });
-
-            int currentCount = pref.getUnlockCount();
-            if (currentCount == 1) ((RadioButton) findViewById(R.id.rbUnlock1)).setChecked(true);
-            else if (currentCount == 3) ((RadioButton) findViewById(R.id.rbUnlock3)).setChecked(true);
-            else if (currentCount == 5) ((RadioButton) findViewById(R.id.rbUnlock5)).setChecked(true);
-            else if (currentCount == 10) ((RadioButton) findViewById(R.id.rbUnlock10)).setChecked(true);
         }
 
         EditText etCustomInterval = findViewById(R.id.etCustomInterval);
@@ -292,7 +305,7 @@ public class MainActivity extends AppCompatActivity {
                             pref.setIntervalSeconds(mins * 60);
                             updateStatus();
                             toast("已设置为 " + mins + " 分钟");
-                            if (rgInterval != null) rgInterval.clearCheck(); // 清空单选，代表使用自定义
+                            if (rgInterval != null) rgInterval.clearCheck(); // 清空所有单选
                         } else {
                             toast("请输入1~1440之间的分钟数");
                         }
