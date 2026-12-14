@@ -227,7 +227,7 @@ public class MainActivity extends AppCompatActivity {
         btnEnableParent.setOnClickListener(v -> enterParentMode());
         btnAdminProtect.setOnClickListener(v -> toggleAdminProtection());
 
-        // 🔴 出题间隔（单选逻辑）
+        // ================= 🔴 出题间隔（单选逻辑） =================
         RadioGroup rgInterval = findViewById(R.id.rgInterval);
         if (rgInterval != null) {
             rgInterval.setOnCheckedChangeListener((group, checkedId) -> {
@@ -243,11 +243,13 @@ public class MainActivity extends AppCompatActivity {
 
                 if (seconds != -1) {
                     pref.setIntervalSeconds(seconds);
-                    updateStatus();
+                    updateStatus(); // 动态刷新最上面的大标题文字
                     toast("出题间隔设为 " + formatInterval(seconds) + (seconds < 60 ? "（测试用）" : ""));
                 }
             });
 
+            // 🔴 核心修复 1：进入页面时先 clearCheck，再精准勾选当前保存的值，防止出现多选
+            rgInterval.clearCheck();
             int currentSec = pref.getIntervalSeconds();
             if (currentSec == PrefManager.TEST_INTERVAL_SECONDS) ((RadioButton) findViewById(R.id.rbInt10s)).setChecked(true);
             else if (currentSec == 10 * 60) ((RadioButton) findViewById(R.id.rbInt10)).setChecked(true);
@@ -259,11 +261,11 @@ public class MainActivity extends AppCompatActivity {
             else if (currentSec == 120 * 60) ((RadioButton) findViewById(R.id.rbInt120)).setChecked(true);
         }
 
-        // 🔴 解锁题数（单选逻辑）
+        // ================= 🔴 解锁题数（单选逻辑） =================
         RadioGroup rgUnlockCount = findViewById(R.id.rgUnlockCount);
         if (rgUnlockCount != null) {
             rgUnlockCount.setOnCheckedChangeListener((group, checkedId) -> {
-                int count = 3;
+                int count = 3; // 默认3题
                 if (checkedId == R.id.rbUnlock1) count = 1;
                 else if (checkedId == R.id.rbUnlock3) count = 3;
                 else if (checkedId == R.id.rbUnlock5) count = 5;
@@ -274,6 +276,8 @@ public class MainActivity extends AppCompatActivity {
                 toast("解锁题数设为 " + count + " 题");
             });
 
+            // 🔴 核心修复 2：同上，先 clearCheck 防多选
+            rgUnlockCount.clearCheck();
             int currentCount = pref.getUnlockCount();
             if (currentCount == 1) ((RadioButton) findViewById(R.id.rbUnlock1)).setChecked(true);
             else if (currentCount == 3) ((RadioButton) findViewById(R.id.rbUnlock3)).setChecked(true);
