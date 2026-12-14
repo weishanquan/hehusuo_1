@@ -76,10 +76,10 @@
                             android:layout_weight="1"
                             android:layout_height="50dp"
                             android:layout_marginEnd="8dp"
-                            android:text="立即购买"
-                            android:textColor="#FFFFFF"
+                            android:text="获取激活码"
+                            android:textColor="@color/btn_text" />
                             android:textSize="16sp"
-                            android:backgroundTint="#1E5A46" />
+                            android:background="@drawable/btn_settings_bg"
                         <Button
                             android:id="@+id/btnInputVip"
                             android:layout_width="0dp"
@@ -87,9 +87,9 @@
                             android:layout_height="50dp"
                             android:layout_marginStart="8dp"
                             android:text="输入激活码"
-                            android:textColor="#1E5A46"
+                            android:textColor="@color/btn_text" />
                             android:textSize="16sp"
-                            android:backgroundTint="#E8F2EE" />
+                            android:background="@drawable/btn_settings_bg"
                     </LinearLayout>
                 </LinearLayout>
 
@@ -162,21 +162,20 @@
                     <Button
                         android:id="@+id/btnEnableChild"
                         android:layout_width="match_parent"
-                        android:layout_height="56dp"
+                        android:layout_height="50dp"
                         android:layout_marginBottom="12dp"
-                        android:text="开启孩子模式（立即锁屏）"
-                        android:textSize="18sp"
-                        android:textStyle="bold"
-                        android:backgroundTint="#4CAF50"
-                        android:textColor="#FFFFFF" />
+                        android:text="开启孩子模式"
+                        android:textSize="16sp"
+                        android:background="@drawable/btn_settings_bg"
+                        android:textColor="@color/btn_text" />
                     
                     <Button
                         android:id="@+id/btnEnableParent"
                         android:layout_width="match_parent"
-                        android:layout_height="56dp"
+                        android:layout_height="50dp"
                         android:layout_marginBottom="16dp"
-                        android:text="切换到家长模式（解锁）"
-                        android:textSize="18sp"
+                        android:text="切换到家长模式"
+                        android:textSize="16sp"
                         android:background="@drawable/btn_settings_bg"
                         android:textColor="@color/btn_text" />
 
