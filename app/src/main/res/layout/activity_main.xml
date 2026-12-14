@@ -37,6 +37,14 @@
                 android:visibility="visible">
 
                 <!-- 1. VIP 状态卡片 -->
+                <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="使用期限"
+                        android:textColor="@color/highlight"
+                        android:textSize="16sp"
+                        android:layout_marginTop="16dp"
+                        android:layout_marginBottom="8dp"/>
                 <LinearLayout
                     android:id="@+id/layoutVipCard"
                     android:layout_width="match_parent"
@@ -95,6 +103,14 @@
 
                 <!-- 2. 权限监控卡片 -->
                 <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="权限监控"
+                        android:textColor="@color/highlight"
+                        android:textSize="16sp"
+                        android:layout_marginTop="16dp"
+                        android:layout_marginBottom="8dp"/>
+                <TextView
                     android:id="@+id/tvOverlayHint"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -109,6 +125,14 @@
                     android:elevation="4dp" />
 
                 <!-- 3. 状态、模式与操作卡片 -->
+                <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="锁屏状态"
+                        android:textColor="@color/highlight"
+                        android:textSize="16sp"
+                        android:layout_marginTop="16dp"
+                        android:layout_marginBottom="8dp"/>
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -132,25 +156,25 @@
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:textColor="@color/highlight"
-                        android:textSize="18sp"
+                        android:textSize="16sp"
                         android:layout_marginBottom="16dp" />
-
+<!--
                     <View
                         android:layout_width="match_parent"
                         android:layout_height="1dp"
                         android:background="#E0E0E0"
                         android:layout_marginBottom="16dp" />
-
+-->
                     <!-- 操作控制 -->
-                    <TextView
+<!--                    <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="操作控制"
                         android:textColor="@color/highlight"
-                        android:textSize="18sp"
+                        android:textSize="16sp"
                         android:textStyle="bold"
                         android:layout_marginBottom="8dp" />
-                    
+                    -->
                     <TextView
                         android:id="@+id/tvMode"
                         android:layout_width="wrap_content"
@@ -384,6 +408,15 @@
 </LinearLayout>
 
                                 <!-- 7. 解锁题数卡片 -->
+                <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="锁屏题数"
+                        android:textColor="@color/highlight"
+                        android:textSize="16sp"
+                        android:layout_marginTop="16dp"
+                        android:layout_marginBottom="8dp"/>
+                
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -463,6 +496,15 @@
                 </LinearLayout>
 
                 <!-- 8. 防卸载保护卡片 -->
+                <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="卸载保护"
+                        android:textColor="@color/highlight"
+                        android:textSize="16sp"
+                        android:layout_marginTop="16dp"
+                        android:layout_marginBottom="8dp"/>
+                
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -491,6 +533,15 @@
                 </LinearLayout>
 
                 <!-- 9. 家长验证与密码卡片 -->
+                <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="密码修改"
+                        android:textColor="@color/highlight"
+                        android:textSize="16sp"
+                        android:layout_marginTop="16dp"
+                        android:layout_marginBottom="8dp"/>
+                
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
