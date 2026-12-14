@@ -289,9 +289,11 @@
                         android:id="@+id/btnSyncBank"
                         android:layout_width="match_parent"
                         android:layout_height="50dp"
-                        android:text="从云端同步题库"
-                        android:textSize="16sp"
-                        android:backgroundTint="@drawable/btn_settings_bg"
+                        android:layout_marginTop="8dp"
+                        android:layout_marginHorizontal="4dp"
+                        android:text="从云端同步题库到本地"
+                        android:textSize="18sp"
+                        android:background="@drawable/btn_settings_bg"
                         android:textColor="@color/btn_text" />
                 </LinearLayout>
 
@@ -314,138 +316,62 @@
                         android:textStyle="bold"
                         android:layout_marginBottom="16dp" />
 
-                    <!-- 🔴 使用 RadioGroup 包裹，确保单选 -->
-                    <RadioGroup
+                    <!-- 使用 LinearLayout 包裹实现单选（避开系统多选 Bug） -->
+                    <LinearLayout
                         android:id="@+id/rgInterval"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
+                        android:orientation="vertical"
                         android:layout_marginBottom="16dp">
 
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:orientation="horizontal"
-                            android:layout_marginBottom="8dp">
-                            <RadioButton 
-                                android:id="@+id/rbInt10" 
-                                android:layout_width="0dp" 
-                                android:layout_weight="1" 
-                                android:layout_height="wrap_content" 
-                                android:text="10分钟" 
-                                android:textColor="#333333" 
-                                android:textSize="16sp" />
-                            <RadioButton 
-                                android:id="@+id/rbInt15" 
-                                android:layout_width="0dp" 
-                                android:layout_weight="1" 
-                                android:layout_height="wrap_content" 
-                                android:text="15分钟" 
-                                android:textColor="#333333" 
-                                android:textSize="16sp" />
+                        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginBottom="8dp">
+                            <RadioButton android:id="@+id/rbInt10" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="10分钟" android:textColor="#333333" android:textSize="16sp" />
+                            <RadioButton android:id="@+id/rbInt15" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="15分钟" android:textColor="#333333" android:textSize="16sp" />
                         </LinearLayout>
 
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:orientation="horizontal"
-                            android:layout_marginBottom="8dp">
-                            <RadioButton 
-                                android:id="@+id/rbInt30" 
-                                android:layout_width="0dp" 
-                                android:layout_weight="1" 
-                                android:layout_height="wrap_content" 
-                                android:text="30分钟" 
-                                android:textColor="#333333" 
-                                android:textSize="16sp" />
-                            <RadioButton 
-                                android:id="@+id/rbInt45" 
-                                android:layout_width="0dp" 
-                                android:layout_weight="1" 
-                                android:layout_height="wrap_content" 
-                                android:text="45分钟" 
-                                android:textColor="#333333" 
-                                android:textSize="16sp" />
+                        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginBottom="8dp">
+                            <RadioButton android:id="@+id/rbInt30" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="30分钟" android:textColor="#333333" android:textSize="16sp" />
+                            <RadioButton android:id="@+id/rbInt45" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="45分钟" android:textColor="#333333" android:textSize="16sp" />
                         </LinearLayout>
 
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:orientation="horizontal"
-                            android:layout_marginBottom="8dp">
-                            <RadioButton 
-                                android:id="@+id/rbInt60" 
-                                android:layout_width="0dp" 
-                                android:layout_weight="1" 
-                                android:layout_height="wrap_content" 
-                                android:text="60分钟" 
-                                android:textColor="#333333" 
-                                android:textSize="16sp" />
-                            <RadioButton 
-                                android:id="@+id/rbInt90" 
-                                android:layout_width="0dp" 
-                                android:layout_weight="1" 
-                                android:layout_height="wrap_content" 
-                                android:text="90分钟" 
-                                android:textColor="#333333" 
-                                android:textSize="16sp" />
+                        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginBottom="8dp">
+                            <RadioButton android:id="@+id/rbInt60" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="60分钟" android:textColor="#333333" android:textSize="16sp" />
+                            <RadioButton android:id="@+id/rbInt90" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="90分钟" android:textColor="#333333" android:textSize="16sp" />
                         </LinearLayout>
 
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:orientation="horizontal"
-                            android:layout_marginBottom="8dp">
-                            <RadioButton 
-                                android:id="@+id/rbInt120" 
-                                android:layout_width="0dp" 
-                                android:layout_weight="1" 
-                                android:layout_height="wrap_content" 
-                                android:text="120分钟" 
-                                android:textColor="#333333" 
-                                android:textSize="16sp" />
-                            <RadioButton 
-                                android:id="@+id/rbInt10s" 
-                                android:layout_width="0dp" 
-                                android:layout_weight="1" 
-                                android:layout_height="wrap_content" 
-                                android:text="10秒·测试" 
-                                android:textColor="@color/highlight" 
-                                android:textSize="16sp" />
+                        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginBottom="8dp">
+                            <RadioButton android:id="@+id/rbInt120" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="120分钟" android:textColor="#333333" android:textSize="16sp" />
+                            <RadioButton android:id="@+id/rbInt10s" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="10秒·测试" android:textColor="@color/highlight" android:textSize="16sp" />
                         </LinearLayout>
-                    </RadioGroup>
+                    </LinearLayout>
 
-                    <!-- 🔴 修改自定义布局：输入框变短，按钮变长 -->
+                    <!-- 🔴 核心修复：自定义布局 -->
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:orientation="horizontal"
                         android:gravity="center_vertical">
                         
-                        <TextView 
-                            android:layout_width="wrap_content" 
-                            android:layout_height="wrap_content"
-                            android:text="自定义(分钟)：" 
-                            android:textColor="#333333" 
-                            android:textSize="16sp" />
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content"
+                            android:text="自定义(分钟)：" android:textColor="#333333" android:textSize="16sp" />
                             
-                        <!-- 修改1：去掉了背景色，调整了宽度为 70dp -->
-                        <EditText 
-                            android:id="@+id/etCustomInterval" 
-                            android:layout_width="70dp" 
-                            android:layout_height="45dp"
+                        <!-- 🔴 修复 1：给输入框加上淡淡的灰色背景（#F5F5F5）和圆角，加上 left/right padding 让它不那么长 -->
+                        <EditText android:id="@+id/etCustomInterval" 
+                            android:layout_width="60dp" 
+                            android:layout_height="42dp"
                             android:inputType="number" 
                             android:gravity="center" 
                             android:textColor="#333333"
-                            android:background="@android:color/transparent" 
-                            android:padding="0dp" />
+                            android:background="#F5F5F5"
+                            android:paddingHorizontal="8dp" />
                             
-                        <!-- 修改2：按钮设置了 layout_weight="1" 使其变长，并调整了边距 -->
-                        <Button 
-                            android:id="@+id/btnApplyCustomInterval" 
+                        <!-- 🔴 修复 2：给按钮加上 layout_weight="1" 并设置右边距，让它自动拉长填满剩余空间 -->
+                        <Button android:id="@+id/btnApplyCustomInterval" 
                             android:layout_width="0dp" 
                             android:layout_weight="1" 
-                            android:layout_height="45dp"
+                            android:layout_height="42dp"
                             android:layout_marginStart="12dp" 
+                            android:layout_marginEnd="4dp"
                             android:text="应用" 
                             android:textSize="16sp"
                             android:background="@drawable/btn_settings_bg" 
@@ -472,56 +398,24 @@
                         android:textStyle="bold"
                         android:layout_marginBottom="16dp" />
 
-                    <!-- 🔴 修改为 2x2 的两行网格结构 -->
-                    <RadioGroup
+                    <!-- 2行单选结构 -->
+                    <LinearLayout
                         android:id="@+id/rgUnlockCount"
                         android:layout_width="match_parent"
-                        android:layout_height="wrap_content">
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical">
 
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:orientation="horizontal"
-                            android:layout_marginBottom="8dp">
-                            <RadioButton 
-                                android:id="@+id/rbUnlock1" 
-                                android:layout_width="0dp" 
-                                android:layout_weight="1" 
-                                android:layout_height="wrap_content" 
-                                android:text="1 题" 
-                                android:textColor="#333333" 
-                                android:textSize="16sp" />
-                            <RadioButton 
-                                android:id="@+id/rbUnlock3" 
-                                android:layout_width="0dp" 
-                                android:layout_weight="1" 
-                                android:layout_height="wrap_content" 
-                                android:text="3 题" 
-                                android:textColor="#333333" 
-                                android:textSize="16sp" />
+                        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginBottom="8dp">
+                            <!-- 🔴 修复 3：文字修改为 "1 道题" -->
+                            <RadioButton android:id="@+id/rbUnlock1" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="1 道题" android:textColor="#333333" android:textSize="16sp" />
+                            <RadioButton android:id="@+id/rbUnlock3" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="3 道题" android:textColor="#333333" android:textSize="16sp" />
                         </LinearLayout>
 
-                        <LinearLayout
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:orientation="horizontal">
-                            <RadioButton android:id="@+id/rbUnlock5" 
-                                android:layout_width="0dp" 
-                                android:layout_weight="1" 
-                                android:layout_height="wrap_content" 
-                                android:text="5 题" 
-                                android:textColor="#333333" 
-                                android:textSize="16sp" />
-                            <RadioButton 
-                                android:id="@+id/rbUnlock10" 
-                                android:layout_width="0dp" 
-                                android:layout_weight="1" 
-                                android:layout_height="wrap_content" 
-                                android:text="10 题" 
-                                android:textColor="#333333" 
-                                android:textSize="16sp" />
+                        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal">
+                            <RadioButton android:id="@+id/rbUnlock5" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="5 道题" android:textColor="#333333" android:textSize="16sp" />
+                            <RadioButton android:id="@+id/rbUnlock10" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="10 道题" android:textColor="#333333" android:textSize="16sp" />
                         </LinearLayout>
-                    </RadioGroup>
+                    </LinearLayout>
                 </LinearLayout>
 
                 <!-- 8. 防卸载保护卡片 -->
