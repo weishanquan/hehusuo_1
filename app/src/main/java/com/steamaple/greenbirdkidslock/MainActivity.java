@@ -20,6 +20,8 @@ import android.util.Log;
 import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.Window;
+import android.view.WindowManager;
 import android.widget.AdapterView;
 import android.widget.ArrayAdapter;
 import android.widget.Button;
@@ -75,9 +77,6 @@ public class MainActivity extends AppCompatActivity {
     private boolean permissionPromptShown = false;
     private boolean batterySettingsAttempted = false;
     private boolean ownerUninstallBlocked = false;
-
-    // 防止恢复状态时触发保存事件的防抖锁
-    private boolean isInitializingSelections = false;
 
     private final Runnable updateRunnable = new Runnable() {
         @Override
@@ -228,23 +227,10 @@ public class MainActivity extends AppCompatActivity {
         btnEnableParent.setOnClickListener(v -> enterParentMode());
         btnAdminProtect.setOnClickListener(v -> toggleAdminProtection());
 
-        // ================= 🔴 出题间隔（完美单选逻辑） =================
+        // 🔴 出题间隔（单选逻辑）
         RadioGroup rgInterval = findViewById(R.id.rgInterval);
         if (rgInterval != null) {
-            isInitializingSelections = true;
-            int currentSec = pref.getIntervalSeconds();
-            if (currentSec == PrefManager.TEST_INTERVAL_SECONDS) ((RadioButton) findViewById(R.id.rbInt10s)).setChecked(true);
-            else if (currentSec == 10 * 60) ((RadioButton) findViewById(R.id.rbInt10)).setChecked(true);
-            else if (currentSec == 15 * 60) ((RadioButton) findViewById(R.id.rbInt15)).setChecked(true);
-            else if (currentSec == 30 * 60) ((RadioButton) findViewById(R.id.rbInt30)).setChecked(true);
-            else if (currentSec == 45 * 60) ((RadioButton) findViewById(R.id.rbInt45)).setChecked(true);
-            else if (currentSec == 60 * 60) ((RadioButton) findViewById(R.id.rbInt60)).setChecked(true);
-            else if (currentSec == 90 * 60) ((RadioButton) findViewById(R.id.rbInt90)).setChecked(true);
-            else if (currentSec == 120 * 60) ((RadioButton) findViewById(R.id.rbInt120)).setChecked(true);
-            isInitializingSelections = false;
-
             rgInterval.setOnCheckedChangeListener((group, checkedId) -> {
-                if (isInitializingSelections) return;
                 int seconds = -1;
                 if (checkedId == R.id.rbInt10) seconds = 10 * 60;
                 else if (checkedId == R.id.rbInt15) seconds = 15 * 60;
@@ -261,21 +247,22 @@ public class MainActivity extends AppCompatActivity {
                     toast("出题间隔设为 " + formatInterval(seconds) + (seconds < 60 ? "（测试用）" : ""));
                 }
             });
+
+            int currentSec = pref.getIntervalSeconds();
+            if (currentSec == PrefManager.TEST_INTERVAL_SECONDS) ((RadioButton) findViewById(R.id.rbInt10s)).setChecked(true);
+            else if (currentSec == 10 * 60) ((RadioButton) findViewById(R.id.rbInt10)).setChecked(true);
+            else if (currentSec == 15 * 60) ((RadioButton) findViewById(R.id.rbInt15)).setChecked(true);
+            else if (currentSec == 30 * 60) ((RadioButton) findViewById(R.id.rbInt30)).setChecked(true);
+            else if (currentSec == 45 * 60) ((RadioButton) findViewById(R.id.rbInt45)).setChecked(true);
+            else if (currentSec == 60 * 60) ((RadioButton) findViewById(R.id.rbInt60)).setChecked(true);
+            else if (currentSec == 90 * 60) ((RadioButton) findViewById(R.id.rbInt90)).setChecked(true);
+            else if (currentSec == 120 * 60) ((RadioButton) findViewById(R.id.rbInt120)).setChecked(true);
         }
 
-        // ================= 🔴 解锁题数（完美单选逻辑） =================
+        // 🔴 解锁题数（单选逻辑）
         RadioGroup rgUnlockCount = findViewById(R.id.rgUnlockCount);
         if (rgUnlockCount != null) {
-            isInitializingSelections = true;
-            int currentCount = pref.getUnlockCount();
-            if (currentCount == 1) ((RadioButton) findViewById(R.id.rbUnlock1)).setChecked(true);
-            else if (currentCount == 3) ((RadioButton) findViewById(R.id.rbUnlock3)).setChecked(true);
-            else if (currentCount == 5) ((RadioButton) findViewById(R.id.rbUnlock5)).setChecked(true);
-            else if (currentCount == 10) ((RadioButton) findViewById(R.id.rbUnlock10)).setChecked(true);
-            isInitializingSelections = false;
-
             rgUnlockCount.setOnCheckedChangeListener((group, checkedId) -> {
-                if (isInitializingSelections) return;
                 int count = 3;
                 if (checkedId == R.id.rbUnlock1) count = 1;
                 else if (checkedId == R.id.rbUnlock3) count = 3;
@@ -284,8 +271,14 @@ public class MainActivity extends AppCompatActivity {
 
                 pref.setUnlockCount(count);
                 updateStatus();
-                toast("解锁题数设为 " + count + " 道题");
+                toast("解锁题数设为 " + count + " 题");
             });
+
+            int currentCount = pref.getUnlockCount();
+            if (currentCount == 1) ((RadioButton) findViewById(R.id.rbUnlock1)).setChecked(true);
+            else if (currentCount == 3) ((RadioButton) findViewById(R.id.rbUnlock3)).setChecked(true);
+            else if (currentCount == 5) ((RadioButton) findViewById(R.id.rbUnlock5)).setChecked(true);
+            else if (currentCount == 10) ((RadioButton) findViewById(R.id.rbUnlock10)).setChecked(true);
         }
 
         EditText etCustomInterval = findViewById(R.id.etCustomInterval);
@@ -311,8 +304,7 @@ public class MainActivity extends AppCompatActivity {
             });
         }
         
-        View btnSync = findViewById(R.id.btnSyncBank);
-        if (btnSync != null) btnSync.setOnClickListener(v -> syncBankFromCloud());
+        findViewById(R.id.btnSyncBank).setOnClickListener(v -> syncBankFromCloud());
     }
 
     // ================= 底部导航栏逻辑 =================
@@ -457,7 +449,7 @@ public class MainActivity extends AppCompatActivity {
                         toast("不能填写自己的邀请码");
                         return;
                     }
-                    requestBindInviteCode(code);
+                    requestBindInviteCode(code); // 🔴 调用网络请求
                 })
                 .setNegativeButton("取消", null)
                 .show();
@@ -1027,40 +1019,30 @@ public class MainActivity extends AppCompatActivity {
 
     private void showPermissionGuideDialog(boolean needOverlay, boolean needBattery) {
         final AlertDialog[] holder = new AlertDialog[1];
-        
-        // 1. 外层容器：暖色米白背景，大圆角
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setGravity(Gravity.CENTER_HORIZONTAL);
-        box.setPadding(dp(24), dp(24), dp(24), dp(24));
+        box.setPadding(dp(28), dp(20), dp(28), dp(20));
+        box.setMinimumWidth(dp(520));
+        box.setBackgroundColor(getResources().getColor(R.color.settings_bg));
         
-        try {
-            android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
-            bg.setColor(android.graphics.Color.parseColor("#FCF9F2")); // VIP页面的暖米白
-            bg.setCornerRadius(dp(24)); // 更圆润的卡片
-            box.setBackground(bg);
-        } catch (Exception ignored) {}
-
-        // 2. 顶部标题：深绿粗体
         TextView title = new TextView(this);
         title.setText("开机自动锁屏还需要以下设置");
-        title.setTextColor(android.graphics.Color.parseColor("#1E5A46")); // VIP页面的深绿
+        title.setTextColor(getResources().getColor(R.color.accent));
         title.setTextSize(22);
-        title.setTypeface(null, android.graphics.Typeface.BOLD);
         title.setGravity(Gravity.CENTER);
         box.addView(title);
-
-        // 3. 副标题：灰色提示
+        
         TextView desc = new TextView(this);
         desc.setText("建议全部开启，否则关机重启或到点后可能无法自动弹题：");
-        desc.setTextColor(android.graphics.Color.parseColor("#666666"));
-        desc.setTextSize(15);
+        desc.setTextColor(getResources().getColor(R.color.text_secondary));
+        desc.setTextSize(16);
         desc.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams descLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
-        descLp.setMargins(dp(0), dp(12), dp(0), dp(20));
+        descLp.setMargins(dp(0), dp(8), dp(0), dp(12));
         box.addView(desc, descLp);
-
+        
         if (needOverlay) {
             box.addView(guideButton("① 开启「悬浮窗」权限", v -> openOverlaySettings()));
         }
@@ -1068,62 +1050,39 @@ public class MainActivity extends AppCompatActivity {
             box.addView(guideButton("② 加入电池省电白名单", v -> requestIgnoreBatteryOptimizations()));
         }
         box.addView(guideButton("③ 允许「开机自启动」", v -> openAutoStartSettings()));
-
-        // 4. 底部确定按钮：橙色高亮按钮（呼应 VIP 页面的价格颜色）
-        Button close = new Button(this);
-        LinearLayout.LayoutParams closeLp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(50));
-        closeLp.setMargins(dp(0), dp(24), dp(0), dp(0));
-        close.setLayoutParams(closeLp);
-        close.setText("确定");
-        close.setTextSize(18);
-        close.setTextColor(android.graphics.Color.WHITE);
-        close.setAllCaps(false);
-
-        try {
-            android.graphics.drawable.GradientDrawable closeBg = new android.graphics.drawable.GradientDrawable();
-            closeBg.setColor(android.graphics.Color.parseColor("#D97706")); // VIP页面的橙色
-            closeBg.setCornerRadius(dp(12));
-            close.setBackground(closeBg);
-        } catch (Exception ignored) {}
-
-        close.setOnClickListener(v -> {
+        
+        Button close = guideButton("确定", v -> {
             if (holder[0] != null) holder[0].dismiss();
         });
-        box.addView(close);
-
+        LinearLayout.LayoutParams closeLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(56));
+        closeLp.setMargins(dp(4), dp(12), dp(4), dp(4));
+        box.addView(close, closeLp);
+        
         AlertDialog dialog = new AlertDialog.Builder(this).setView(box).create();
         holder[0] = dialog;
 
         if (dialog.getWindow() != null) {
-            dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+        dialog.getWindow().setDimAmount(0.6f);
         }
 
         dialog.setOnDismissListener(d -> refreshMainUI());
         dialog.show();
-    }
+        }
 
     private Button guideButton(String text, android.view.View.OnClickListener listener) {
         Button b = new Button(this);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(54));
-        lp.setMargins(dp(0), dp(0), dp(0), dp(12));
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(56));
+        lp.setMargins(dp(4), dp(4), dp(4), dp(4));
         b.setLayoutParams(lp);
         b.setText(text);
-        b.setTextSize(16);
-        b.setTextColor(android.graphics.Color.parseColor("#1E5A46")); // 深绿文字
-        b.setAllCaps(false);
-
-        try {
-            android.graphics.drawable.GradientDrawable btnBg = new android.graphics.drawable.GradientDrawable();
-            btnBg.setColor(android.graphics.Color.parseColor("#F5F5F5")); // 浅灰色底
-            btnBg.setCornerRadius(dp(12));
-            btnBg.setStroke(dp(1), android.graphics.Color.parseColor("#E0E0E0")); // 很浅的灰边框
-            b.setBackground(btnBg);
-        } catch (Exception ignored) {}
-
+        b.setTextSize(18);
+        b.setTextColor(getResources().getColor(R.color.btn_text));
+        b.setBackgroundResource(R.drawable.btn_settings_bg);
         b.setFocusable(true);
         b.setClickable(true);
+        b.setAllCaps(false);
         b.setOnClickListener(listener);
         return b;
     }
@@ -1557,7 +1516,7 @@ public class MainActivity extends AppCompatActivity {
         boolean adminActive = isAdminActive();
         btnAdminProtect.setText(adminActive
                 ? "关闭防卸载保护（关闭后才能卸载）"
-                : "开启防卸载保护");
+                : "开启防卸载保护（设备管理器）");
         tvAdminHint.setText(adminActive
                 ? "防卸载保护：已开启（卸载前需先在系统设置里停用设备管理器）"
                 : "防卸载保护：未开启（孩子可以直接卸载本应用）");
