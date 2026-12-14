@@ -76,7 +76,7 @@ public class MainActivity extends AppCompatActivity {
     private boolean batterySettingsAttempted = false;
     private boolean ownerUninstallBlocked = false;
 
-    // 🔴 防抖锁：防止恢复状态时触发保存事件
+    // 防止恢复状态时触发保存事件的防抖锁
     private boolean isInitializingSelections = false;
 
     private final Runnable updateRunnable = new Runnable() {
@@ -1127,6 +1127,7 @@ public class MainActivity extends AppCompatActivity {
         b.setOnClickListener(listener);
         return b;
     }
+
     private boolean isIgnoringBatteryOptimizations() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return true;
         PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
