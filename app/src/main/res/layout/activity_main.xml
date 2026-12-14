@@ -192,6 +192,15 @@
                 android:visibility="gone">
 
                 <!-- 5. 题库筛选卡片 -->
+                <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="题库筛选"
+                        android:textColor="@color/highlight"
+                        android:textSize="16sp"
+                        android:layout_marginTop="16dp"
+                        android:layout_marginBottom="8dp"/>
+                
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -200,15 +209,6 @@
                     android:padding="20dp"
                     android:layout_marginBottom="16dp"
                     android:elevation="4dp">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="题库筛选（按需勾选）"
-                        android:textColor="@color/highlight"
-                        android:textSize="18sp"
-                        android:textStyle="bold"
-                        android:layout_marginBottom="16dp" />
 
                     <!-- 实时预览状态 -->
                     <TextView
@@ -295,15 +295,24 @@
                         android:textColor="@color/btn_text" />
                 </LinearLayout>
 
-<!-- 6. 出题间隔时间卡片 -->
-<LinearLayout
-    android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:orientation="vertical"
-    android:background="@drawable/card_round"
-    android:padding="20dp"
-    android:layout_marginBottom="16dp"
-    android:elevation="4dp">
+               <!-- 6. 出题间隔时间卡片 -->
+                <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="出题时间"
+                        android:textColor="@color/highlight"
+                        android:textSize="16sp"
+                        android:layout_marginTop="16dp"
+                        android:layout_marginBottom="8dp"/>
+                
+                 <LinearLayout
+                         android:layout_width="match_parent"
+                         android:layout_height="wrap_content"
+                         android:orientation="vertical"
+                         android:background="@drawable/card_round"
+                         android:padding="20dp"
+                         android:layout_marginBottom="16dp"
+                         android:elevation="4dp">
 
     <TextView
         android:id="@+id/tvInterval"
@@ -375,7 +384,7 @@
     </LinearLayout>
 </LinearLayout>
 
-                <!-- 7. 解锁题数卡片 -->
+                                <!-- 7. 解锁题数卡片 -->
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -394,49 +403,64 @@
                         android:textStyle="bold"
                         android:layout_marginBottom="16dp" />
 
-                    <!-- 🔴 改用 RadioGroup 实现单选样式 -->
-                    <RadioGroup
+                    <!-- 🔴 换成 LinearLayout 包裹，彻底避开多选 Bug -->
+                    <LinearLayout
                         android:id="@+id/rgUnlockCount"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:orientation="horizontal">
+                        android:orientation="vertical">
 
-                        <RadioButton
-                            android:id="@+id/rbUnlock1"
-                            android:layout_width="0dp"
-                            android:layout_weight="1"
+                        <!-- 第一行 -->
+                        <LinearLayout
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="1 题"
-                            android:textColor="#333333"
-                            android:textSize="16sp" />
-                        
-                        <RadioButton
-                            android:id="@+id/rbUnlock3"
-                            android:layout_width="0dp"
-                            android:layout_weight="1"
+                            android:orientation="horizontal"
+                            android:layout_marginBottom="12dp">
+                            
+                            <RadioButton
+                                android:id="@+id/rbUnlock1"
+                                android:layout_width="0dp"
+                                android:layout_weight="1"
+                                android:layout_height="wrap_content"
+                                android:text="1 道题"
+                                android:textColor="#333333"
+                                android:textSize="16sp" />
+                                
+                            <RadioButton
+                                android:id="@+id/rbUnlock3"
+                                android:layout_width="0dp"
+                                android:layout_weight="1"
+                                android:layout_height="wrap_content"
+                                android:text="3 道题"
+                                android:textColor="#333333"
+                                android:textSize="16sp" />
+                        </LinearLayout>
+
+                        <!-- 第二行 -->
+                        <LinearLayout
+                            android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="3 题"
-                            android:textColor="#333333"
-                            android:textSize="16sp" />
-                        
-                        <RadioButton
-                            android:id="@+id/rbUnlock5"
-                            android:layout_width="0dp"
-                            android:layout_weight="1"
-                            android:layout_height="wrap_content"
-                            android:text="5 题"
-                            android:textColor="#333333"
-                            android:textSize="16sp" />
-                        
-                        <RadioButton
-                            android:id="@+id/rbUnlock10"
-                            android:layout_width="0dp"
-                            android:layout_weight="1"
-                            android:layout_height="wrap_content"
-                            android:text="10 题"
-                            android:textColor="#333333"
-                            android:textSize="16sp" />
-                    </RadioGroup>
+                            android:orientation="horizontal">
+                            
+                            <RadioButton
+                                android:id="@+id/rbUnlock5"
+                                android:layout_width="0dp"
+                                android:layout_weight="1"
+                                android:layout_height="wrap_content"
+                                android:text="5 道题"
+                                android:textColor="#333333"
+                                android:textSize="16sp" />
+                                
+                            <RadioButton
+                                android:id="@+id/rbUnlock10"
+                                android:layout_width="0dp"
+                                android:layout_weight="1"
+                                android:layout_height="wrap_content"
+                                android:text="10 道题"
+                                android:textColor="#333333"
+                                android:textSize="16sp" />
+                        </LinearLayout>
+                    </LinearLayout>
                 </LinearLayout>
 
                 <!-- 8. 防卸载保护卡片 -->
@@ -493,7 +517,7 @@
                         android:layout_height="50dp"
                         android:layout_marginBottom="16dp"
                         android:text="设置解锁问题"
-                        android:textSize="18sp"
+                        android:textSize="16sp"
                         android:background="@drawable/btn_settings_bg"
                         android:textColor="@color/btn_text" />
 
