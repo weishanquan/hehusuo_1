@@ -289,10 +289,10 @@
                         android:id="@+id/btnSyncBank"
                         android:layout_width="match_parent"
                         android:layout_height="50dp"
-                        android:text="从云端同步题库到本地"
-                        android:textSize="18sp"
-                        android:backgroundTint="#4CAF50"
-                        android:textColor="#FFFFFF" />
+                        android:text="从云端同步题库"
+                        android:textSize="16sp"
+                        android:background="@drawable/btn_settings_bg"
+                        android:textColor="@color/btn_text" />
                 </LinearLayout>
 
 <!-- 6. 出题间隔时间卡片 -->
@@ -461,7 +461,7 @@
                         android:id="@+id/btnAdminProtect"
                         android:layout_width="match_parent"
                         android:layout_height="50dp"
-                        android:text="开启防卸载保护（设备管理器）"
+                        android:text="开启防卸载保护"
                         android:textSize="16sp"
                         android:background="@drawable/btn_settings_bg"
                         android:textColor="@color/btn_text" />
@@ -483,7 +483,7 @@
                         android:layout_height="50dp"
                         android:layout_marginBottom="16dp"
                         android:text="修改家长 PIN 码"
-                        android:textSize="18sp"
+                        android:textSize="16sp"
                         android:background="@drawable/btn_settings_bg"
                         android:textColor="@color/btn_text" />
 
@@ -492,7 +492,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="50dp"
                         android:layout_marginBottom="16dp"
-                        android:text="设置解锁问题（忘记PIN时用）"
+                        android:text="设置解锁问题"
                         android:textSize="18sp"
                         android:background="@drawable/btn_settings_bg"
                         android:textColor="@color/btn_text" />
