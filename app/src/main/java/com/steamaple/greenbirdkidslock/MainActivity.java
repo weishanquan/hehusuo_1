@@ -1161,16 +1161,120 @@ public class MainActivity extends AppCompatActivity {
         updateStatus();
     }
 
-    private void enterChildModeAndLock() {
+        private void enterChildModeAndLock() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(this)) {
-            new AlertDialog.Builder(this)
-                    .setTitle("建议开启「悬浮窗」权限")
-                    .setMessage("从 Android 10 开始，系统会拦截后台自动弹出答题界面。\n"
-                            + "开启「悬浮窗/显示在其他应用上层」后，到点会用全屏悬浮窗挡住屏幕，点击即可答题；"
-                            + "不开启时，按 HOME 也可能绕过锁屏。")
-                    .setPositiveButton("去开启", (d, w) -> openOverlaySettings())
-                    .setNegativeButton("仍要锁屏", (d, w) -> doEnterChildModeAndLock())
-                    .show();
+            final AlertDialog[] holder = new AlertDialog[1];
+
+            // 1. 外层容器：暖色米白背景，大圆角
+            LinearLayout box = new LinearLayout(this);
+            box.setOrientation(LinearLayout.VERTICAL);
+            box.setGravity(Gravity.CENTER_HORIZONTAL);
+            box.setPadding(dp(24), dp(24), dp(24), dp(24));
+
+            try {
+                android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+                bg.setColor(Color.parseColor("#FCF9F2"));
+                bg.setCornerRadius(dp(24));
+                box.setBackground(bg);
+            } catch (Exception ignored) {}
+
+            // 2. 顶部标题：深绿粗体
+            TextView title = new TextView(this);
+            title.setText("建议开启「悬浮窗」权限");
+            title.setTextColor(Color.parseColor("#1E5A46"));
+            title.setTextSize(20);
+            title.setTypeface(null, android.graphics.Typeface.BOLD);
+            title.setGravity(Gravity.CENTER);
+            box.addView(title);
+
+            // 3. 正文说明
+            TextView desc = new TextView(this);
+            desc.setText("从 Android 10 开始，系统会拦截后台自动弹出答题界面。\n\n"
+                    + "开启「悬浮窗/显示在其他应用上层」后，到点会用全屏悬浮窗挡住屏幕，点击即可答题；"
+                    + "不开启时，按 HOME 也可能绕过锁屏。");
+            desc.setTextColor(Color.parseColor("#555555"));
+            desc.setTextSize(15);
+            desc.setLineSpacing(dp(4), 1f);
+            desc.setGravity(Gravity.START);
+            LinearLayout.LayoutParams descLp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            descLp.setMargins(dp(0), dp(12), dp(0), dp(20));
+            box.addView(desc, descLp);
+
+            // 4. 主按钮：去开启（橙色高亮）
+            Button btnOpen = new Button(this);
+            LinearLayout.LayoutParams btnLp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, dp(50));
+            btnLp.setMargins(dp(0), dp(0), dp(0), dp(12));
+            btnOpen.setLayoutParams(btnLp);
+            btnOpen.setText("去开启");
+            btnOpen.setTextSize(16);
+            btnOpen.setTextColor(Color.WHITE);
+            btnOpen.setAllCaps(false);
+            try {
+                android.graphics.drawable.GradientDrawable b = new android.graphics.drawable.GradientDrawable();
+                b.setColor(Color.parseColor("#D97706"));
+                b.setCornerRadius(dp(12));
+                btnOpen.setBackground(b);
+            } catch (Exception ignored) {}
+            btnOpen.setOnClickListener(v -> {
+                if (holder[0] != null) holder[0].dismiss();
+                openOverlaySettings();
+            });
+            box.addView(btnOpen);
+
+            // 5. 次按钮：仍要锁屏（浅灰底，深绿字）
+            Button btnSkip = new Button(this);
+            LinearLayout.LayoutParams btn2Lp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, dp(50));
+            btn2Lp.setMargins(dp(0), dp(0), dp(0), dp(12));
+            btnSkip.setLayoutParams(btn2Lp);
+            btnSkip.setText("仍要锁屏");
+            btnSkip.setTextSize(16);
+            btnSkip.setTextColor(Color.parseColor("#1E5A46"));
+            btnSkip.setAllCaps(false);
+            try {
+                android.graphics.drawable.GradientDrawable b2 = new android.graphics.drawable.GradientDrawable();
+                b2.setColor(Color.parseColor("#F5F5F5"));
+                b2.setCornerRadius(dp(12));
+                b2.setStroke(dp(1), Color.parseColor("#E0E0E0"));
+                btnSkip.setBackground(b2);
+            } catch (Exception ignored) {}
+            btnSkip.setOnClickListener(v -> {
+                if (holder[0] != null) holder[0].dismiss();
+                doEnterChildModeAndLock();
+            });
+            box.addView(btnSkip);
+
+            // 6. 取消按钮（浅灰底，灰字）
+            Button btnCancel = new Button(this);
+            LinearLayout.LayoutParams btn3Lp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, dp(50));
+            btnCancel.setLayoutParams(btn3Lp);
+            btnCancel.setText("取消");
+            btnCancel.setTextSize(16);
+            btnCancel.setTextColor(Color.parseColor("#666666"));
+            btnCancel.setAllCaps(false);
+            try {
+                android.graphics.drawable.GradientDrawable b3 = new android.graphics.drawable.GradientDrawable();
+                b3.setColor(Color.parseColor("#F5F5F5"));
+                b3.setCornerRadius(dp(12));
+                b3.setStroke(dp(1), Color.parseColor("#E0E0E0"));
+                btnCancel.setBackground(b3);
+            } catch (Exception ignored) {}
+            btnCancel.setOnClickListener(v -> {
+                if (holder[0] != null) holder[0].dismiss();
+            });
+            box.addView(btnCancel);
+
+            AlertDialog dialog = new AlertDialog.Builder(this).setView(box).create();
+            holder[0] = dialog;
+
+            if (dialog.getWindow() != null) {
+                dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+            }
+            dialog.setOnDismissListener(d -> refreshMainUI());
+            dialog.show();
             return;
         }
         doEnterChildModeAndLock();
