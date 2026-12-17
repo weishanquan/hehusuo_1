@@ -238,6 +238,7 @@ public class LockScreenActivity extends AppCompatActivity {
         layoutPin.setVisibility(View.GONE);
 
         View dialogView = LayoutInflater.from(this).inflate(R.layout.dialog_vip_expired, null);
+        TextView tvTitle = dialogView.findViewById(R.id.tvTitle);
         TextView tvMessage = dialogView.findViewById(R.id.tvMessage);
         Button btnGetCode = dialogView.findViewById(R.id.btnGetCode);
         Button btnInputCode = dialogView.findViewById(R.id.btnInputCode);
@@ -246,17 +247,16 @@ public class LockScreenActivity extends AppCompatActivity {
         tvMessage.setText("试用期已结束，请重新获取 VIP 激活码以继续使用。\n\n如果您是家长，可以输入 PIN 码为孩子出题。");
 
         AlertDialog.Builder builder = new AlertDialog.Builder(this);
-        builder.setTitle("您的 VIP 功能已到期");
         builder.setView(dialogView);
         builder.setCancelable(false);
         AlertDialog dialog = builder.create();
 
         btnGetCode.setOnClickListener(v -> {
             dialog.dismiss();
-            
+
             Dialog webDialog = new Dialog(LockScreenActivity.this, R.style.WebDialogTheme);
             View webViewLayout = LayoutInflater.from(LockScreenActivity.this).inflate(R.layout.activity_web, null);
-            
+
             WebView webView = webViewLayout.findViewById(R.id.webView);
             ImageView btnClose = webViewLayout.findViewById(R.id.ivClose);
             ProgressBar progressBar = webViewLayout.findViewById(R.id.progressBar);
@@ -266,7 +266,7 @@ public class LockScreenActivity extends AppCompatActivity {
             settings.setDomStorageEnabled(true);
             settings.setUseWideViewPort(true);
             settings.setLoadWithOverviewMode(true);
-            
+
             webView.setWebViewClient(new android.webkit.WebViewClient() {
                 @Override
                 public boolean shouldOverrideUrlLoading(WebView view, android.webkit.WebResourceRequest request) {
@@ -293,7 +293,7 @@ public class LockScreenActivity extends AppCompatActivity {
 
             btnClose.setOnClickListener(cv -> {
                 webDialog.dismiss();
-                showVipExpiredDialog(); 
+                showVipExpiredDialog();
             });
 
             webDialog.setContentView(webViewLayout);
@@ -310,29 +310,104 @@ public class LockScreenActivity extends AppCompatActivity {
             showPinPad();
         });
 
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+        }
         dialog.show();
     }
 
     private void showVipInputDialog() {
-        EditText input = new EditText(this);
-        input.setHint("请输入激活码 (例如 VIP1-XXXX-XXXX)");
+        // 外层容器：暖米白圆角卡片
+        android.widget.LinearLayout box = new android.widget.LinearLayout(this);
+        box.setOrientation(android.widget.LinearLayout.VERTICAL);
+        box.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
+        int pad = (int) (24 * getResources().getDisplayMetrics().density);
+        box.setPadding(pad, pad, pad, pad);
 
-        new AlertDialog.Builder(this)
-                .setTitle("激活 VIP")
-                .setView(input)
-                .setPositiveButton("激活", (dialog, which) -> {
-                    String code = input.getText().toString().trim();
-                    if (code.isEmpty()) {
-                        Toast.makeText(this, "激活码不能为空", Toast.LENGTH_SHORT).show();
-                        showVipInputDialog();
-                        return;
-                    }
-                    verifyVipCode(code);
-                })
-                .setNegativeButton("取消", (dialog, which) -> {
-                    showVipExpiredDialog(); 
-                })
-                .show();
+        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+        bg.setColor(android.graphics.Color.parseColor("#FCF9F2"));
+        bg.setCornerRadius(pad);
+        box.setBackground(bg);
+
+        TextView title = new TextView(this);
+        title.setText("激活 VIP");
+        title.setTextColor(android.graphics.Color.parseColor("#1E5A46"));
+        title.setTextSize(20);
+        title.setTypeface(null, android.graphics.Typeface.BOLD);
+        title.setGravity(android.view.Gravity.CENTER);
+        box.addView(title);
+
+        final EditText input = new EditText(this);
+        input.setHint("请输入激活码\n例如：VIP1-XXXX-XXXX");
+        input.setHintTextColor(android.graphics.Color.parseColor("#999999"));
+        input.setTextColor(android.graphics.Color.parseColor("#333333"));
+        input.setTextSize(15);
+        input.setSingleLine(false);
+        input.setMinLines(2);
+        input.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        input.setPadding(pad / 2, pad / 2, pad / 2, pad / 2);
+        android.widget.LinearLayout.LayoutParams inputLp = new android.widget.LinearLayout.LayoutParams(
+                android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
+                android.widget.LinearLayout.LayoutParams.WRAP_CONTENT);
+        inputLp.setMargins(0, pad / 2, 0, pad);
+        input.setLayoutParams(inputLp);
+        android.graphics.drawable.GradientDrawable inputBg = new android.graphics.drawable.GradientDrawable();
+        inputBg.setColor(android.graphics.Color.parseColor("#F5F5F5"));
+        inputBg.setCornerRadius(pad / 2);
+        inputBg.setStroke(2, android.graphics.Color.parseColor("#E0E0E0"));
+        input.setBackground(inputBg);
+        box.addView(input);
+
+        Button btnOk = new Button(this);
+        btnOk.setText("激活");
+        btnOk.setTextSize(16);
+        btnOk.setTextColor(android.graphics.Color.WHITE);
+        btnOk.setAllCaps(false);
+        btnOk.setLayoutParams(new android.widget.LinearLayout.LayoutParams(
+                android.widget.LinearLayout.LayoutParams.MATCH_PARENT, pad * 2));
+        android.graphics.drawable.GradientDrawable okBg = new android.graphics.drawable.GradientDrawable();
+        okBg.setColor(android.graphics.Color.parseColor("#D97706"));
+        okBg.setCornerRadius(pad / 2);
+        btnOk.setBackground(okBg);
+        box.addView(btnOk);
+
+        Button btnCancel = new Button(this);
+        btnCancel.setText("取消");
+        btnCancel.setTextSize(16);
+        btnCancel.setTextColor(android.graphics.Color.parseColor("#666666"));
+        btnCancel.setAllCaps(false);
+        android.widget.LinearLayout.LayoutParams cancelLp = new android.widget.LinearLayout.LayoutParams(
+                android.widget.LinearLayout.LayoutParams.MATCH_PARENT, pad * 2);
+        cancelLp.setMargins(0, pad / 2, 0, 0);
+        btnCancel.setLayoutParams(cancelLp);
+        android.graphics.drawable.GradientDrawable cancelBg = new android.graphics.drawable.GradientDrawable();
+        cancelBg.setColor(android.graphics.Color.parseColor("#F5F5F5"));
+        cancelBg.setCornerRadius(pad / 2);
+        cancelBg.setStroke(2, android.graphics.Color.parseColor("#E0E0E0"));
+        btnCancel.setBackground(cancelBg);
+        box.addView(btnCancel);
+
+        AlertDialog dialog = new AlertDialog.Builder(this).setView(box).create();
+
+        btnOk.setOnClickListener(v -> {
+            String code = input.getText().toString().trim();
+            if (code.isEmpty()) {
+                Toast.makeText(this, "激活码不能为空", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            dialog.dismiss();
+            verifyVipCode(code);
+        });
+
+        btnCancel.setOnClickListener(v -> {
+            dialog.dismiss();
+            showVipExpiredDialog();
+        });
+
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+        }
+        dialog.show();
     }
 
     private void verifyVipCode(String code) {
