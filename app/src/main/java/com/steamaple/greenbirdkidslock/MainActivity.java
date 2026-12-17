@@ -89,6 +89,9 @@ public class MainActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         pref = new PrefManager(this);
 
+        // 🔴 新增：同步服务端试用期（防卸载重装重置）
+        syncTrialFromServerIfNeeded();
+
         try {
             bank = QuestionBank.loadFromAssets(this);
         } catch (Exception e) {
@@ -128,6 +131,7 @@ public class MainActivity extends AppCompatActivity {
     protected void onResume() {
         super.onResume();
         if (launchedGate) {
+            syncTrialFromServerIfNeeded(); // 🔴 新增：从后台回来再同步一次
             handler.post(updateRunnable);
             refreshMainUI(); 
         }
@@ -192,23 +196,8 @@ public class MainActivity extends AppCompatActivity {
         btnBuyVip = findViewById(R.id.btnBuyVip);
         btnInputVip = findViewById(R.id.btnInputVip);
 
-        if (pref.isVipValid()) {
-            long remainDays = (pref.getVipExpireTime() - System.currentTimeMillis()) / (1000 * 60 * 60 * 24);
-            tvVipTitle.setText("VIP 会员生效中");
-            tvVipTitle.setTextColor(getResources().getColor(android.R.color.holo_green_dark));
-            tvVipSubtitle.setText("剩余有效期：" + Math.max(1, remainDays) + " 天。感谢您的支持！");
-            btnBuyVip.setText("续费");
-        } else if (!pref.isTrialExpired()) {
-            long diff = (System.currentTimeMillis() - pref.getFirstLaunchTime()) / (1000 * 60 * 60 * 24);
-            long remainDays = 7 - diff;
-            tvVipTitle.setText("试用期剩余 " + remainDays + " 天");
-            tvVipTitle.setTextColor(getResources().getColor(android.R.color.holo_red_dark));
-            tvVipSubtitle.setText("试用结束后，需要输入 VIP 激活码才能继续锁定应用。");
-        } else {
-            tvVipTitle.setText("试用已结束");
-            tvVipTitle.setTextColor(getResources().getColor(android.R.color.holo_red_dark));
-            tvVipSubtitle.setText("锁定功能已受限。请获取 VIP 激活码以继续使用。");
-        }
+        // 🔴 抽取为独立方法，便于同步成功后刷新
+        updateVipCard();
 
         btnBuyVip.setOnClickListener(v -> {
             Intent intent = new Intent(MainActivity.this, WebActivity.class);
@@ -216,6 +205,101 @@ public class MainActivity extends AppCompatActivity {
             startActivity(intent);
         });
         btnInputVip.setOnClickListener(v -> showVipInputDialog());
+    }
+
+    // 🔴 新增：VIP 卡片刷新逻辑（从 initViews 抽出）
+    private void updateVipCard() {
+        if (tvVipTitle == null || tvVipSubtitle == null || btnBuyVip == null) return;
+
+        if (pref.isVipValid()) {
+            long remainDays = (pref.getVipExpireTime() - System.currentTimeMillis()) / (1000 * 60 * 60 * 24);
+            tvVipTitle.setText("VIP 会员生效中");
+            tvVipTitle.setTextColor(getResources().getColor(android.R.color.holo_green_dark));
+            tvVipSubtitle.setText("剩余有效期：" + Math.max(1, remainDays) + " 天。感谢您的支持！");
+            btnBuyVip.setText("续费");
+        } else if (!pref.isTrialExpired()) {
+            long remainDays = getRemainingTrialDays();
+            tvVipTitle.setText("试用期剩余 " + remainDays + " 天");
+            tvVipTitle.setTextColor(getResources().getColor(android.R.color.holo_red_dark));
+            tvVipSubtitle.setText("试用结束后，需要输入 VIP 激活码才能继续锁定应用。");
+            btnBuyVip.setText("获取激活码");
+        } else {
+            tvVipTitle.setText("试用已结束");
+            tvVipTitle.setTextColor(getResources().getColor(android.R.color.holo_red_dark));
+            tvVipSubtitle.setText("锁定功能已受限。请获取 VIP 激活码以继续使用。");
+            btnBuyVip.setText("获取激活码");
+        }
+    }
+
+    // 🔴 新增：试用剩余天数（优先服务端 trial_end，其次本地 first_launch）
+    private long getRemainingTrialDays() {
+        long now = System.currentTimeMillis();
+        long trialEnd = pref.getServerTrialEnd();
+        if (trialEnd > 0) {
+            long diffMs = Math.max(0, trialEnd - now);
+            return Math.max(1, (diffMs + 24L * 60 * 60 * 1000 - 1) / (24L * 60 * 60 * 1000));
+        }
+        long diff = (now - pref.getFirstLaunchTime()) / (1000 * 60 * 60 * 24);
+        return Math.max(1, 7 - diff);
+    }
+
+    // 🔴 新增：同步服务端试用期
+    private void syncTrialFromServerIfNeeded() {
+        if (!pref.needSyncTrial()) return;
+
+        new Thread(() -> {
+            HttpURLConnection conn = null;
+            try {
+                String url = "https://biduncle.com/wp-json/quizlock/v1/device/check";
+                conn = (HttpURLConnection) new URL(url).openConnection();
+                conn.setRequestMethod("POST");
+                conn.setDoOutput(true);
+                conn.setConnectTimeout(8000);
+                conn.setReadTimeout(8000);
+                conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
+
+                JSONObject postData = new JSONObject();
+                postData.put("stable_device_id", pref.getStableDeviceId());
+                postData.put("device_id", pref.getDeviceId());
+                postData.put("invite_code", pref.getInviteCode());
+
+                try (OutputStream os = conn.getOutputStream()) {
+                    os.write(postData.toString().getBytes("UTF-8"));
+                }
+
+                int code = conn.getResponseCode();
+                if (code == 200) {
+                    InputStream is = conn.getInputStream();
+                    BufferedReader reader = new BufferedReader(new InputStreamReader(is));
+                    StringBuilder sb = new StringBuilder();
+                    String line;
+                    while ((line = reader.readLine()) != null) sb.append(line);
+                    reader.close();
+
+                    JSONObject json = new JSONObject(sb.toString());
+                    long trialEnd = json.optLong("trial_end", 0L);
+                    int trialDays = json.optInt("trial_days", 7);
+
+                    if (trialEnd <= 0) {
+                        long first = pref.getFirstLaunchTime();
+                        trialEnd = first + trialDays * 24L * 60 * 60 * 1000;
+                    }
+
+                    pref.saveServerTrial(trialEnd, trialDays);
+
+                    runOnUiThread(() -> {
+                        updateVipCard();
+                        updateStatus();
+                    });
+                } else {
+                    Log.w(TAG, "同步试用期 HTTP " + code + "，沿用本地缓存");
+                }
+            } catch (Exception e) {
+                Log.w(TAG, "同步试用期失败，沿用本地缓存", e);
+            } finally {
+                if (conn != null) conn.disconnect();
+            }
+        }).start();
     }
 
     private void setupListeners() {
@@ -265,13 +349,13 @@ public class MainActivity extends AppCompatActivity {
 
                 if (seconds != -1) {
                     pref.setIntervalSeconds(seconds);
-                    updateStatus(); // 立刻刷新最上面的文字
+                    updateStatus();
                     toast("出题间隔设为 " + formatInterval(seconds) + (seconds < 60 ? "（测试用）" : ""));
                 }
             });
         }
 
-                // ================= 🔴 解锁题数（强改单选） =================
+        // ================= 🔴 解锁题数（强改单选） =================
         RadioButton rbUnlock1 = findViewById(R.id.rbUnlock1);
         RadioButton rbUnlock3 = findViewById(R.id.rbUnlock3);
         RadioButton rbUnlock5 = findViewById(R.id.rbUnlock5);
@@ -280,9 +364,7 @@ public class MainActivity extends AppCompatActivity {
         RadioButton[] unlockRbs = {rbUnlock1, rbUnlock3, rbUnlock5, rbUnlock10};
 
         int currentCount = pref.getUnlockCount();
-        // 先全清空
         for (RadioButton rb : unlockRbs) { rb.setChecked(false); }
-        // 再精准回显
         if (currentCount == 1) rbUnlock1.setChecked(true);
         else if (currentCount == 3) rbUnlock3.setChecked(true);
         else if (currentCount == 5) rbUnlock5.setChecked(true);
@@ -290,7 +372,6 @@ public class MainActivity extends AppCompatActivity {
 
         for (RadioButton rb : unlockRbs) {
             rb.setOnClickListener(v -> {
-                // 🔴 核心互斥逻辑：点一个时，其他全熄灭
                 for (RadioButton other : unlockRbs) { other.setChecked(false); }
                 rb.setChecked(true);
 
@@ -301,7 +382,7 @@ public class MainActivity extends AppCompatActivity {
                 else if (rb.getId() == R.id.rbUnlock10) count = 10;
 
                 pref.setUnlockCount(count);
-                updateStatus(); // 立刻刷新最上面的文字
+                updateStatus();
                 toast("解锁题数设为 " + count + " 道题");
             });
         }
@@ -318,7 +399,6 @@ public class MainActivity extends AppCompatActivity {
                             pref.setIntervalSeconds(mins * 60);
                             updateStatus();
                             toast("已设置为 " + mins + " 分钟");
-                            // 🔴 自定义输入时，清空所有单选按钮
                             for (RadioButton rb : intervalRbs) { rb.setChecked(false); }
                         } else {
                             toast("请输入1~1440之间的分钟数");
@@ -408,8 +488,7 @@ public class MainActivity extends AppCompatActivity {
             tvMineVipStatus.setTextColor(Color.parseColor("#4CAF50"));
             tvMineVipDesc.setText("所有功能均可无限次使用。邀请好友可继续累加时长。");
         } else if (!pref.isTrialExpired()) {
-            long diff = (System.currentTimeMillis() - pref.getFirstLaunchTime()) / (1000 * 60 * 60 * 24);
-            long remainDays = Math.max(1, 7 - diff);
+            long remainDays = getRemainingTrialDays();
             tvMineVipStatus.setText("试用期剩余 " + remainDays + " 天");
             tvMineVipStatus.setTextColor(Color.parseColor("#E53935"));
             tvMineVipDesc.setText("试用结束后，需要输入 VIP 激活码才能继续锁定应用。");
@@ -424,6 +503,7 @@ public class MainActivity extends AppCompatActivity {
         int inviteCount = pref.getInviteCount();
         tvMineInviteProgress.setText("已邀请 " + inviteCount + " 人，还差 " + Math.max(0, 3 - (inviteCount % 3)) + " 人可 +3 个月");
 
+        // 保持展示旧 device_id（与邀请码体系一致），stable_device_id 仅用于服务端试用期
         tvMineDeviceId.setText(pref.getDeviceId());
 
         try {
@@ -948,7 +1028,9 @@ public class MainActivity extends AppCompatActivity {
                 conn.setRequestMethod("POST");
                 conn.setDoOutput(true);
                 conn.setRequestProperty("Content-Type", "application/x-www-form-urlencoded");
-                String postData = "code=" + URLEncoder.encode(code, "UTF-8");
+                // 🔴 补传 stable_device_id + device_id，让服务端 bind_vip_to_device 生效
+                String postData = "code=" + URLEncoder.encode(code, "UTF-8")
+                        + "&device_id=" + URLEncoder.encode(pref.getStableDeviceId(), "UTF-8");
                 try (OutputStream os = conn.getOutputStream()) {
                     os.write(postData.getBytes("UTF-8"));
                 }
