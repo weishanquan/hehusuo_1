@@ -1613,23 +1613,104 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
         if (dpm.isAdminActive(admin)) {
-            new AlertDialog.Builder(this)
-                    .setTitle("关闭防卸载保护？")
-                    .setMessage("关闭后，本应用会像普通应用一样可以被直接卸载。")
-                    .setPositiveButton("关闭", (d, w) -> {
-                        try {
-                            dpm.removeActiveAdmin(admin);
-                            ownerUninstallBlocked = false;
-                            toast("已关闭防卸载保护");
-                        } catch (Exception e) {
-                            toast("取消失败，请到系统设置 → 设备管理器中停用");
-                        }
-                        updateStatus();
-                    })
-                    .setNegativeButton("取消", null)
-                    .show();
+            // 1. 外层容器：暖米白背景，大圆角（与其它弹窗统一）
+            final AlertDialog[] holder = new AlertDialog[1];
+            LinearLayout box = new LinearLayout(this);
+            box.setOrientation(LinearLayout.VERTICAL);
+            box.setGravity(Gravity.CENTER_HORIZONTAL);
+            box.setPadding(dp(24), dp(24), dp(24), dp(24));
+
+            try {
+                android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+                bg.setColor(Color.parseColor("#FCF9F2"));
+                bg.setCornerRadius(dp(24));
+                box.setBackground(bg);
+            } catch (Exception ignored) {}
+
+            // 2. 标题：深绿粗体
+            TextView title = new TextView(this);
+            title.setText("关闭防卸载保护？");
+            title.setTextColor(Color.parseColor("#1E5A46"));
+            title.setTextSize(20);
+            title.setTypeface(null, android.graphics.Typeface.BOLD);
+            title.setGravity(Gravity.CENTER);
+            box.addView(title);
+
+            // 3. 正文
+            TextView desc = new TextView(this);
+            desc.setText("关闭后，本应用会像普通应用一样可以被直接卸载。\n\n"
+                    + "如只是想临时卸载，可关闭后再重新开启。");
+            desc.setTextColor(Color.parseColor("#555555"));
+            desc.setTextSize(15);
+            desc.setLineSpacing(dp(4), 1f);
+            desc.setGravity(Gravity.START);
+            LinearLayout.LayoutParams descLp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+            descLp.setMargins(dp(0), dp(12), dp(0), dp(20));
+            box.addView(desc, descLp);
+
+            // 4. 主按钮：关闭（橙色）
+            Button btnClose = new Button(this);
+            LinearLayout.LayoutParams btnLp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, dp(50));
+            btnLp.setMargins(dp(0), dp(0), dp(0), dp(12));
+            btnClose.setLayoutParams(btnLp);
+            btnClose.setText("关闭");
+            btnClose.setTextSize(16);
+            btnClose.setTextColor(Color.WHITE);
+            btnClose.setAllCaps(false);
+            try {
+                android.graphics.drawable.GradientDrawable b = new android.graphics.drawable.GradientDrawable();
+                b.setColor(Color.parseColor("#D97706"));
+                b.setCornerRadius(dp(12));
+                btnClose.setBackground(b);
+            } catch (Exception ignored) {}
+            btnClose.setOnClickListener(v -> {
+                if (holder[0] != null) holder[0].dismiss();
+                try {
+                    dpm.removeActiveAdmin(admin);
+                    ownerUninstallBlocked = false;
+                    toast("已关闭防卸载保护");
+                } catch (Exception e) {
+                    toast("取消失败，请到系统设置 → 设备管理器中停用");
+                }
+                updateStatus();
+            });
+            box.addView(btnClose);
+
+            // 5. 取消按钮（浅灰底）
+            Button btnCancel = new Button(this);
+            LinearLayout.LayoutParams btn2Lp = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, dp(50));
+            btnCancel.setLayoutParams(btn2Lp);
+            btnCancel.setText("取消");
+            btnCancel.setTextSize(16);
+            btnCancel.setTextColor(Color.parseColor("#666666"));
+            btnCancel.setAllCaps(false);
+            try {
+                android.graphics.drawable.GradientDrawable b2 = new android.graphics.drawable.GradientDrawable();
+                b2.setColor(Color.parseColor("#F5F5F5"));
+                b2.setCornerRadius(dp(12));
+                b2.setStroke(dp(1), Color.parseColor("#E0E0E0"));
+                btnCancel.setBackground(b2);
+            } catch (Exception ignored) {}
+            btnCancel.setOnClickListener(v -> {
+                if (holder[0] != null) holder[0].dismiss();
+            });
+            box.addView(btnCancel);
+
+            AlertDialog dialog = new AlertDialog.Builder(this).setView(box).create();
+            holder[0] = dialog;
+
+            if (dialog.getWindow() != null) {
+                dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+            }
+            dialog.setOnDismissListener(d -> refreshMainUI());
+            dialog.show();
             return;
         }
+
+        // 开启防卸载保护：必须走系统设备管理器授权页
         Intent intent = new Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN);
         intent.putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, admin);
         intent.putExtra(DevicePolicyManager.EXTRA_ADD_EXPLANATION,
