@@ -54,7 +54,7 @@ public class PrefManager {
     private static final String KEY_HAS_USED_INVITE = "has_used_invite";
     private static final String KEY_DEVICE_ID = "device_id_hash";
 
-    // 🔴 服务端试用期相关（新增）
+    // 🔴 服务端试用期相关
     private static final String KEY_SERVER_TRIAL_END = "server_trial_end";   // 毫秒时间戳
     private static final String KEY_SERVER_TRIAL_DAYS = "server_trial_days"; // 服务端下发的天数
     private static final String KEY_STABLE_DEVICE_ID = "stable_device_id";   // 不随卸载变的设备指纹
@@ -108,6 +108,10 @@ public class PrefManager {
 
     public int getInviteCount() {
         return prefs.getInt(KEY_INVITE_COUNT, 0);
+    }
+
+    public void setInviteCount(int count) {
+        prefs.edit().putInt(KEY_INVITE_COUNT, count).apply();
     }
 
     public void addInviteCount() {
@@ -371,6 +375,8 @@ public class PrefManager {
         return diffDays >= 7;
     }
 
+    // ==================== VIP 相关（新增毫秒级覆盖） ====================
+
     public long getVipExpireTime() { return prefs.getLong("vip_expire_time", 0); }
 
     public void setVipExpireTime(int days) {
@@ -378,6 +384,15 @@ public class PrefManager {
         long baseTime = Math.max(currentExpire, System.currentTimeMillis());
         long expire = baseTime + (days * 24L * 60 * 60 * 1000);
         prefs.edit().putLong("vip_expire_time", expire).apply();
+    }
+
+    /**
+     * 直接用服务端返回的毫秒到期时间覆盖本地 VIP 到期时间（用于同步邀请奖励等）
+     */
+    public void setVipExpireTimeMillis(long expireMs) {
+        if (expireMs > 0) {
+            prefs.edit().putLong("vip_expire_time", expireMs).apply();
+        }
     }
 
     public void addVipExpireTime(int days) { setVipExpireTime(days); }
