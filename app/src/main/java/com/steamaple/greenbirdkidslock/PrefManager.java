@@ -40,7 +40,7 @@ public class PrefManager {
     private static final String KEY_GRADE = "grade";
     private static final String KEY_EDITION = "edition";
     private static final String KEY_MASTERY = "mastery_json";
-    
+
     private static final String KEY_FILTER_GRADES = "filter_grades";
     private static final String KEY_FILTER_DIFFS = "filter_difficulties";
     private static final String KEY_FILTER_SUBJECTS = "filter_subjects";
@@ -49,10 +49,16 @@ public class PrefManager {
     private static final String KEY_TOTAL_CORRECT = "total_correct";
 
     // 病毒营销新增 Keys
-    private static final String KEY_INVITE_CODE = "invite_code"; 
-    private static final String KEY_INVITE_COUNT = "invite_count"; 
-    private static final String KEY_HAS_USED_INVITE = "has_used_invite"; 
-    private static final String KEY_DEVICE_ID = "device_id_hash"; 
+    private static final String KEY_INVITE_CODE = "invite_code";
+    private static final String KEY_INVITE_COUNT = "invite_count";
+    private static final String KEY_HAS_USED_INVITE = "has_used_invite";
+    private static final String KEY_DEVICE_ID = "device_id_hash";
+
+    // 🔴 服务端试用期相关（新增）
+    private static final String KEY_SERVER_TRIAL_END = "server_trial_end";   // 毫秒时间戳
+    private static final String KEY_SERVER_TRIAL_DAYS = "server_trial_days"; // 服务端下发的天数
+    private static final String KEY_STABLE_DEVICE_ID = "stable_device_id";   // 不随卸载变的设备指纹
+    private static final String KEY_TRIAL_SYNCED_AT = "trial_synced_at";     // 上次同步时间
 
     private static final boolean DEFAULT_AUTO_START = true;
     private static final int DEFAULT_INTERVAL_MIN = 10;
@@ -70,6 +76,9 @@ public class PrefManager {
     private static final int MAX_SECURITY_FAILS = 2;
     private static final long SECURITY_LOCKOUT_MS = 40 * 60 * 1000L;
 
+    // 🔴 试用期同步间隔：24 小时
+    private static final long TRIAL_SYNC_INTERVAL_MS = 24L * 60 * 60 * 1000;
+
     private Context mContext;
 
     public PrefManager(Context context) {
@@ -78,7 +87,7 @@ public class PrefManager {
     }
 
     // ==================== 修复邀请码机制 ====================
-    
+
     // 彻底摒弃 UUID 随机生成，改为根据设备指纹生成绝对不变化的 6 位邀请码
     public String getInviteCode() {
         String saved = prefs.getString(KEY_INVITE_CODE, "");
@@ -123,13 +132,60 @@ public class PrefManager {
         if (androidId == null || androidId.equals("9774d56d682e549c")) {
             androidId = "fallback_" + Build.MODEL;
         }
-        
+
         id = sha256(androidId).substring(0, 16);
         prefs.edit().putString(KEY_DEVICE_ID, id).apply();
         return id;
     }
 
     public void setDeviceId(String deviceId) {}
+
+    // ==================== 🔴 服务端试用期（新增） ====================
+
+    /**
+     * 不随卸载变化的稳定设备指纹：ANDROID_ID + packageName + 盐，SHA-256 前 32 位。
+     * 与 getDeviceId() 并存：getDeviceId() 继续用于邀请码/展示，避免影响已有逻辑。
+     */
+    public String getStableDeviceId() {
+        String cached = prefs.getString(KEY_STABLE_DEVICE_ID, "");
+        if (!cached.isEmpty()) return cached;
+
+        String androidId = Settings.Secure.getString(
+                mContext.getContentResolver(), Settings.Secure.ANDROID_ID);
+        if (androidId == null || androidId.isEmpty() || "9774d56d682e549c".equals(androidId)) {
+            androidId = "fallback_" + Build.MODEL + "_" + Build.BRAND;
+        }
+        String raw = androidId + "|" + mContext.getPackageName() + "|ql_salt_v1";
+        String id = sha256(raw).substring(0, 32);
+        prefs.edit().putString(KEY_STABLE_DEVICE_ID, id).apply();
+        return id;
+    }
+
+    public long getServerTrialEnd() {
+        return prefs.getLong(KEY_SERVER_TRIAL_END, 0);
+    }
+
+    public int getServerTrialDays() {
+        return prefs.getInt(KEY_SERVER_TRIAL_DAYS, 0);
+    }
+
+    /**
+     * 保存服务端下发的试用期。
+     * @param trialEndMillis 服务端返回的试用结束时间（毫秒）
+     * @param trialDays      试用总天数
+     */
+    public void saveServerTrial(long trialEndMillis, int trialDays) {
+        prefs.edit()
+                .putLong(KEY_SERVER_TRIAL_END, trialEndMillis)
+                .putInt(KEY_SERVER_TRIAL_DAYS, trialDays)
+                .putLong(KEY_TRIAL_SYNCED_AT, System.currentTimeMillis())
+                .apply();
+    }
+
+    public boolean needSyncTrial() {
+        long last = prefs.getLong(KEY_TRIAL_SYNCED_AT, 0);
+        return last == 0 || (System.currentTimeMillis() - last) > TRIAL_SYNC_INTERVAL_MS;
+    }
 
     private String sha256(final String base) {
         try {
@@ -157,7 +213,7 @@ public class PrefManager {
     public void setGrade(int grade) { prefs.edit().putInt(KEY_GRADE, grade).apply(); }
     public String getEdition() { return prefs.getString(KEY_EDITION, DEFAULT_EDITION); }
     public void setEdition(String edition) { prefs.edit().putString(KEY_EDITION, edition).apply(); }
-    
+
     public void saveFilterSettings(String grades, String difficulties, String subjects) {
         prefs.edit().putString(KEY_FILTER_GRADES, grades).putString(KEY_FILTER_DIFFS, difficulties).putString(KEY_FILTER_SUBJECTS, subjects).apply();
     }
@@ -231,7 +287,7 @@ public class PrefManager {
     public void stopTimer() { setTimerActive(false); setTimerEndTime(0); }
     public boolean isTimerExpired() { return isTimerActive() && System.currentTimeMillis() >= getTimerEndTime(); }
     public String getMasteryJson() { return prefs.getString(KEY_MASTERY, "{}"); }
-    
+
     public void recordAnswer(String knowledge, boolean correct) {
         if (knowledge == null || knowledge.isEmpty()) return;
         JSONObject m;
@@ -250,15 +306,22 @@ public class PrefManager {
     }
 
     public long getFirstLaunchTime() {
-        // 1. 先尝试从内部 SharedPreferences 读
+        // 🔴 1. 服务端缓存优先（卸载重装后只要重新联网同步就会恢复）
+        long serverEnd = prefs.getLong(KEY_SERVER_TRIAL_END, 0);
+        int serverDays = prefs.getInt(KEY_SERVER_TRIAL_DAYS, 0);
+        if (serverEnd > 0 && serverDays > 0) {
+            // 用「试用结束时间 - 天数」反推首次安装时间，保持语义一致
+            return serverEnd - serverDays * 24L * 60 * 60 * 1000;
+        }
+
+        // 2. 本地缓存兜底
         long time = prefs.getLong("first_launch_time", 0);
         if (time > 0) return time;
 
-        // 2. 如果内部没有，去外部存储找“指纹文件”（防卸载重装）
+        // 3. 如果内部没有，去外部存储找“指纹文件”（防卸载重装，老机器上可能仍有效）
         java.io.File hiddenFile = new java.io.File(android.os.Environment.getExternalStorageDirectory(), ".ql_install_time");
         try {
             if (hiddenFile.exists()) {
-                // 🔴 正确写法：FileInputStream -> InputStreamReader -> BufferedReader
                 java.io.FileInputStream fis = new java.io.FileInputStream(hiddenFile);
                 java.io.InputStreamReader isr = new java.io.InputStreamReader(fis);
                 java.io.BufferedReader br = new java.io.BufferedReader(isr);
@@ -266,7 +329,7 @@ public class PrefManager {
                 br.close();
                 isr.close();
                 fis.close();
-                
+
                 if (line != null && !line.isEmpty()) {
                     time = Long.parseLong(line);
                     // 把外部的时间重新同步到内部
@@ -278,7 +341,7 @@ public class PrefManager {
             android.util.Log.e("PrefManager", "读取外部安装时间失败", e);
         }
 
-        // 3. 真正的第一次安装
+        // 4. 真正的第一次安装
         time = System.currentTimeMillis();
         prefs.edit().putLong("first_launch_time", time).apply();
 
@@ -294,10 +357,18 @@ public class PrefManager {
     }
 
     public boolean isTrialExpired() {
-        long first = getFirstLaunchTime();
         long now = System.currentTimeMillis();
+
+        // 🔴 1. 服务端试用结束时间优先
+        long serverEnd = prefs.getLong(KEY_SERVER_TRIAL_END, 0);
+        if (serverEnd > 0) {
+            return now >= serverEnd;
+        }
+
+        // 2. 本地兜底
+        long first = getFirstLaunchTime();
         long diffDays = (now - first) / (1000 * 60 * 60 * 24);
-        return diffDays >= 7; 
+        return diffDays >= 7;
     }
 
     public long getVipExpireTime() { return prefs.getLong("vip_expire_time", 0); }
