@@ -1894,22 +1894,31 @@ public class MainActivity extends AppCompatActivity {
     private void showPinDialog() {
         final StringBuilder pin = new StringBuilder();
         final AlertDialog[] holder = new AlertDialog[1];
+
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setGravity(Gravity.CENTER_HORIZONTAL);
-        box.setPadding(dp(32), dp(20), dp(32), dp(20));
-        box.setMinimumWidth(dp(380));
+        box.setPadding(dp(24), dp(24), dp(24), dp(24));
+        box.setMinimumWidth(dp(340));
+
+        try {
+            android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+            bg.setColor(Color.parseColor("#FCF9F2"));
+            bg.setCornerRadius(dp(24));
+            box.setBackground(bg);
+        } catch (Exception ignored) {}
 
         TextView title = new TextView(this);
         title.setText("设置家长PIN码（4位数字）");
-        title.setTextColor(getResources().getColor(R.color.accent));
-        title.setTextSize(24);
+        title.setTextColor(Color.parseColor("#1E5A46"));
+        title.setTextSize(20);
+        title.setTypeface(null, android.graphics.Typeface.BOLD);
         title.setGravity(Gravity.CENTER);
         box.addView(title);
 
         final TextView display = new TextView(this);
         display.setText("○  ○  ○  ○");
-        display.setTextColor(getResources().getColor(R.color.text_primary));
+        display.setTextColor(Color.parseColor("#333333"));
         display.setTextSize(28);
         display.setLetterSpacing(0.3f);
         display.setGravity(Gravity.CENTER);
@@ -1966,15 +1975,16 @@ public class MainActivity extends AppCompatActivity {
         box.addView(lastRow);
 
         LinearLayout.LayoutParams saveLp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(56));
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(50));
         saveLp.setMargins(dp(4), dp(12), dp(4), dp(4));
         box.addView(save, saveLp);
 
-        AlertDialog dialog = new AlertDialog.Builder(this)
-                .setView(box)
-                .create();
+        AlertDialog dialog = new AlertDialog.Builder(this).setView(box).create();
         holder[0] = dialog;
 
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+        }
         dialog.setOnDismissListener(d -> refreshMainUI());
         dialog.show();
     }
@@ -2029,23 +2039,32 @@ public class MainActivity extends AppCompatActivity {
     private void showYearEntryDialog(String titleText, String actionText, YearCallback callback) {
         final StringBuilder year = new StringBuilder();
         final AlertDialog[] holder = new AlertDialog[1];
+
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setGravity(Gravity.CENTER_HORIZONTAL);
-        box.setPadding(dp(32), dp(20), dp(32), dp(20));
-        box.setMinimumWidth(dp(380));
+        box.setPadding(dp(24), dp(24), dp(24), dp(24));
+        box.setMinimumWidth(dp(340));
+
+        try {
+            android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+            bg.setColor(Color.parseColor("#FCF9F2"));
+            bg.setCornerRadius(dp(24));
+            box.setBackground(bg);
+        } catch (Exception ignored) {}
 
         TextView title = new TextView(this);
         title.setText(titleText);
-        title.setTextColor(getResources().getColor(R.color.accent));
-        title.setTextSize(22);
+        title.setTextColor(Color.parseColor("#1E5A46"));
+        title.setTextSize(20);
+        title.setTypeface(null, android.graphics.Typeface.BOLD);
         title.setGravity(Gravity.CENTER);
         box.addView(title);
 
         TextView hint = new TextView(this);
         hint.setText("请输入 4 位出生年份，例如 1975");
-        hint.setTextColor(getResources().getColor(R.color.text_secondary));
-        hint.setTextSize(16);
+        hint.setTextColor(Color.parseColor("#666666"));
+        hint.setTextSize(15);
         hint.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams hintLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
@@ -2053,7 +2072,7 @@ public class MainActivity extends AppCompatActivity {
         box.addView(hint, hintLp);
 
         final TextView display = new TextView(this);
-        display.setTextColor(getResources().getColor(R.color.text_primary));
+        display.setTextColor(Color.parseColor("#333333"));
         display.setTextSize(28);
         display.setLetterSpacing(0.3f);
         display.setGravity(Gravity.CENTER);
@@ -2119,15 +2138,16 @@ public class MainActivity extends AppCompatActivity {
         box.addView(lastRow);
 
         LinearLayout.LayoutParams actionLp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(56));
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(50));
         actionLp.setMargins(dp(4), dp(12), dp(4), dp(4));
         box.addView(action, actionLp);
 
-        AlertDialog dialog = new AlertDialog.Builder(this)
-                .setView(box)
-                .create();
+        AlertDialog dialog = new AlertDialog.Builder(this).setView(box).create();
         holder[0] = dialog;
 
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+        }
         dialog.setOnDismissListener(d -> refreshMainUI());
         dialog.show();
     }
