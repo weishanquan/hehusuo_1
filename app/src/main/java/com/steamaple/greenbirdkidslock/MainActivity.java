@@ -1317,20 +1317,124 @@ public class MainActivity extends AppCompatActivity {
         return pm != null && pm.isIgnoringBatteryOptimizations(getPackageName());
     }
 
-    private void requestIgnoreBatteryOptimizations() {
+        private void requestIgnoreBatteryOptimizations() {
         if (isIgnoringBatteryOptimizations()) {
             toast("本应用已在省电白名单中，无需设置");
             return;
         }
-        new AlertDialog.Builder(this)
-                .setTitle("加入电池省电白名单")
-                .setMessage("为避免锁屏服务被系统清理，请允许本应用后台运行。\n\n"
-                        + "一般路径：设置 → 应用 → 呵护锁 → 电池/省电 → 允许后台运行（或“不限制”）。\n\n"
-                        + "系统如果不支持自动跳转，可点“打开应用详情”手动设置。")
-                .setPositiveButton("尝试打开系统设置", (d, w) -> openBatterySettings())
-                .setNeutralButton("打开应用详情", (d, w) -> openAppDetailsSettings())
-                .setNegativeButton("取消", null)
-                .show();
+
+        final AlertDialog[] holder = new AlertDialog[1];
+
+        // 1. 外层容器：暖色米白背景，大圆角（与权限引导弹窗一致）
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setGravity(Gravity.CENTER_HORIZONTAL);
+        box.setPadding(dp(24), dp(24), dp(24), dp(24));
+
+        try {
+            android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+            bg.setColor(Color.parseColor("#FCF9F2")); // 暖米白
+            bg.setCornerRadius(dp(24));
+            box.setBackground(bg);
+        } catch (Exception ignored) {}
+
+        // 2. 标题：深绿粗体
+        TextView title = new TextView(this);
+        title.setText("加入电池省电白名单");
+        title.setTextColor(Color.parseColor("#1E5A46"));
+        title.setTextSize(20);
+        title.setTypeface(null, android.graphics.Typeface.BOLD);
+        title.setGravity(Gravity.CENTER);
+        box.addView(title);
+
+        // 3. 正文：深灰，左对齐，行距适中
+        TextView desc = new TextView(this);
+        desc.setText("为避免锁屏服务被系统清理，请允许本应用后台运行。\n\n"
+                + "一般路径：设置 → 应用 → 呵护锁 → 电池/省电 → 允许后台运行（或“不限制”）。\n\n"
+                + "系统如果不支持自动跳转，可点“打开应用详情”手动设置。");
+        desc.setTextColor(Color.parseColor("#555555"));
+        desc.setTextSize(15);
+        desc.setLineSpacing(dp(4), 1f);
+        desc.setGravity(Gravity.START);
+        LinearLayout.LayoutParams descLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        descLp.setMargins(dp(0), dp(12), dp(0), dp(20));
+        box.addView(desc, descLp);
+
+        // 4. 主按钮：尝试打开系统设置（橙色高亮）
+        Button btnTry = new Button(this);
+        LinearLayout.LayoutParams btnLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(50));
+        btnLp.setMargins(dp(0), dp(0), dp(0), dp(12));
+        btnTry.setLayoutParams(btnLp);
+        btnTry.setText("尝试打开系统设置");
+        btnTry.setTextSize(16);
+        btnTry.setTextColor(Color.WHITE);
+        btnTry.setAllCaps(false);
+        try {
+            android.graphics.drawable.GradientDrawable b = new android.graphics.drawable.GradientDrawable();
+            b.setColor(Color.parseColor("#D97706"));
+            b.setCornerRadius(dp(12));
+            btnTry.setBackground(b);
+        } catch (Exception ignored) {}
+        btnTry.setOnClickListener(v -> {
+            if (holder[0] != null) holder[0].dismiss();
+            openBatterySettings();
+        });
+        box.addView(btnTry);
+
+        // 5. 次按钮：打开应用详情（浅灰底，深绿字）
+        Button btnDetails = new Button(this);
+        LinearLayout.LayoutParams btn2Lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(50));
+        btn2Lp.setMargins(dp(0), dp(0), dp(0), dp(12));
+        btnDetails.setLayoutParams(btn2Lp);
+        btnDetails.setText("打开应用详情");
+        btnDetails.setTextSize(16);
+        btnDetails.setTextColor(Color.parseColor("#1E5A46"));
+        btnDetails.setAllCaps(false);
+        try {
+            android.graphics.drawable.GradientDrawable b2 = new android.graphics.drawable.GradientDrawable();
+            b2.setColor(Color.parseColor("#F5F5F5"));
+            b2.setCornerRadius(dp(12));
+            b2.setStroke(dp(1), Color.parseColor("#E0E0E0"));
+            btnDetails.setBackground(b2);
+        } catch (Exception ignored) {}
+        btnDetails.setOnClickListener(v -> {
+            if (holder[0] != null) holder[0].dismiss();
+            openAppDetailsSettings();
+        });
+        box.addView(btnDetails);
+
+        // 6. 取消按钮（浅灰底）
+        Button btnCancel = new Button(this);
+        LinearLayout.LayoutParams btn3Lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(50));
+        btnCancel.setLayoutParams(btn3Lp);
+        btnCancel.setText("取消");
+        btnCancel.setTextSize(16);
+        btnCancel.setTextColor(Color.parseColor("#666666"));
+        btnCancel.setAllCaps(false);
+        try {
+            android.graphics.drawable.GradientDrawable b3 = new android.graphics.drawable.GradientDrawable();
+            b3.setColor(Color.parseColor("#F5F5F5"));
+            b3.setCornerRadius(dp(12));
+            b3.setStroke(dp(1), Color.parseColor("#E0E0E0"));
+            btnCancel.setBackground(b3);
+        } catch (Exception ignored) {}
+        btnCancel.setOnClickListener(v -> {
+            if (holder[0] != null) holder[0].dismiss();
+        });
+        box.addView(btnCancel);
+
+        AlertDialog dialog = new AlertDialog.Builder(this).setView(box).create();
+        holder[0] = dialog;
+
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+        }
+        dialog.setOnDismissListener(d -> refreshMainUI());
+        dialog.show();
     }
 
     private void openBatterySettings() {
