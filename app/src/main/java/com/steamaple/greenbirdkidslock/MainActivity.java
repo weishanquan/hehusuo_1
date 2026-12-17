@@ -1079,27 +1079,110 @@ public class MainActivity extends AppCompatActivity {
     private void showVipInputDialog() {
         if (vipDialog != null && vipDialog.isShowing()) return;
 
-        EditText input = new EditText(this);
-        input.setHint("请输入激活码 (例如 VIP1-XXXX-XXXX)");
-        input.setSingleLine(true);
+        final AlertDialog[] holder = new AlertDialog[1];
 
-        vipDialog = new AlertDialog.Builder(this)
-                .setTitle("激活 VIP")
-                .setView(input)
-                .setPositiveButton("激活", (dialog, which) -> {
-                    String code = input.getText().toString().trim();
-                    if (code.isEmpty()) {
-                        toast("激活码不能为空");
-                        return;
-                    }
-                    verifyVipCode(code);
-                })
-                .setNegativeButton("取消", (dialog, which) -> dialog.dismiss())
-                .setCancelable(true)
-                .create();
+        // 1. 外层容器：暖米白背景，大圆角
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setGravity(Gravity.CENTER_HORIZONTAL);
+        box.setPadding(dp(24), dp(24), dp(24), dp(24));
 
-        vipDialog.setOnDismissListener(dialog -> refreshMainUI());
-        vipDialog.show();
+        try {
+            android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+            bg.setColor(Color.parseColor("#FCF9F2"));
+            bg.setCornerRadius(dp(24));
+            box.setBackground(bg);
+        } catch (Exception ignored) {}
+
+        // 2. 标题：深绿粗体
+        TextView title = new TextView(this);
+        title.setText("激活 VIP");
+        title.setTextColor(Color.parseColor("#1E5A46"));
+        title.setTextSize(20);
+        title.setTypeface(null, android.graphics.Typeface.BOLD);
+        title.setGravity(Gravity.CENTER);
+        box.addView(title);
+
+        // 3. 输入框：两行提示，高度适中
+        final EditText input = new EditText(this);
+        input.setHint("请输入激活码\n例如：VIP1-XXXX-XXXX");
+        input.setHintTextColor(Color.parseColor("#999999"));
+        input.setTextColor(Color.parseColor("#333333"));
+        input.setTextSize(15);
+        input.setSingleLine(false);
+        input.setMinLines(2);
+        input.setGravity(Gravity.CENTER_VERTICAL);
+        input.setPadding(dp(12), dp(10), dp(12), dp(10));
+        LinearLayout.LayoutParams inputLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        inputLp.setMargins(dp(0), dp(16), dp(0), dp(20));
+        input.setLayoutParams(inputLp);
+        try {
+            android.graphics.drawable.GradientDrawable inputBg = new android.graphics.drawable.GradientDrawable();
+            inputBg.setColor(Color.parseColor("#F5F5F5"));
+            inputBg.setCornerRadius(dp(12));
+            inputBg.setStroke(dp(1), Color.parseColor("#E0E0E0"));
+            input.setBackground(inputBg);
+        } catch (Exception ignored) {}
+        box.addView(input);
+
+        // 4. 主按钮：激活（橙色）
+        Button btnActivate = new Button(this);
+        LinearLayout.LayoutParams btnLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(50));
+        btnLp.setMargins(dp(0), dp(0), dp(0), dp(12));
+        btnActivate.setLayoutParams(btnLp);
+        btnActivate.setText("激活");
+        btnActivate.setTextSize(16);
+        btnActivate.setTextColor(Color.WHITE);
+        btnActivate.setAllCaps(false);
+        try {
+            android.graphics.drawable.GradientDrawable b = new android.graphics.drawable.GradientDrawable();
+            b.setColor(Color.parseColor("#D97706"));
+            b.setCornerRadius(dp(12));
+            btnActivate.setBackground(b);
+        } catch (Exception ignored) {}
+        btnActivate.setOnClickListener(v -> {
+            String code = input.getText().toString().trim();
+            if (code.isEmpty()) {
+                toast("激活码不能为空");
+                return;
+            }
+            if (holder[0] != null) holder[0].dismiss();
+            verifyVipCode(code);
+        });
+        box.addView(btnActivate);
+
+        // 5. 取消按钮（浅灰底）
+        Button btnCancel = new Button(this);
+        LinearLayout.LayoutParams btn2Lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(50));
+        btnCancel.setLayoutParams(btn2Lp);
+        btnCancel.setText("取消");
+        btnCancel.setTextSize(16);
+        btnCancel.setTextColor(Color.parseColor("#666666"));
+        btnCancel.setAllCaps(false);
+        try {
+            android.graphics.drawable.GradientDrawable b2 = new android.graphics.drawable.GradientDrawable();
+            b2.setColor(Color.parseColor("#F5F5F5"));
+            b2.setCornerRadius(dp(12));
+            b2.setStroke(dp(1), Color.parseColor("#E0E0E0"));
+            btnCancel.setBackground(b2);
+        } catch (Exception ignored) {}
+        btnCancel.setOnClickListener(v -> {
+            if (holder[0] != null) holder[0].dismiss();
+        });
+        box.addView(btnCancel);
+
+        AlertDialog dialog = new AlertDialog.Builder(this).setView(box).create();
+        holder[0] = dialog;
+        vipDialog = dialog; // 保留外部引用，兼容 onBackPressed() 的关闭判断
+
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+        }
+        dialog.setOnDismissListener(d -> refreshMainUI());
+        dialog.show();
     }
 
     private void verifyVipCode(String code) {
