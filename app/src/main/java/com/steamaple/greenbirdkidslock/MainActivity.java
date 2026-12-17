@@ -61,17 +61,17 @@ public class MainActivity extends AppCompatActivity {
     private TextView tvVipTitle, tvVipSubtitle, tvAdminHint;
     private Button btnEnableChild, btnEnableParent, btnAdminProtect;
     private Button btnBuyVip, btnInputVip;
-    
+
     private GridLayout gridSubjects;
     private CheckBox cbLifeSafety;
     private Spinner spinnerDifficulty, spinnerSemester;
-    
+
     private int currentGrade = 1;
     private final String[] gradeStrings = {"", "一年级", "二年级", "三年级", "四年级", "五年级", "六年级", "初一", "初二", "初三"};
-    
+
     private final String[] diffs = {"简单", "中等", "困难", "不限难度"};
     private final String[] sems = {"上学期", "下学期", "不限学期"};
-    
+
     private boolean permissionPromptShown = false;
     private boolean batterySettingsAttempted = false;
     private boolean ownerUninstallBlocked = false;
@@ -89,7 +89,7 @@ public class MainActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         pref = new PrefManager(this);
 
-        // 🔴 新增：同步服务端试用期（防卸载重装重置）
+        // 🔴 同步服务端试用期（防卸载重装重置）
         syncTrialFromServerIfNeeded();
 
         try {
@@ -120,8 +120,8 @@ public class MainActivity extends AppCompatActivity {
         setContentView(R.layout.activity_main);
         initViews();
         setupListeners();
-        setupFilters(); 
-        setupBottomNav(); 
+        setupFilters();
+        setupBottomNav();
         updateStatus();
         promptPermissionsIfNeeded();
         launchedGate = true;
@@ -131,9 +131,9 @@ public class MainActivity extends AppCompatActivity {
     protected void onResume() {
         super.onResume();
         if (launchedGate) {
-            syncTrialFromServerIfNeeded(); // 🔴 新增：从后台回来再同步一次
+            syncTrialFromServerIfNeeded();
             handler.post(updateRunnable);
-            refreshMainUI(); 
+            refreshMainUI();
         }
         if (batterySettingsAttempted) {
             batterySettingsAttempted = false;
@@ -159,12 +159,12 @@ public class MainActivity extends AppCompatActivity {
 
         View layoutHome = findViewById(R.id.layoutHomeContainer);
         if (layoutHome != null && layoutHome.getVisibility() != View.VISIBLE) {
-            findViewById(R.id.navHome).performClick(); 
+            findViewById(R.id.navHome).performClick();
         } else {
-            super.onBackPressed(); 
+            super.onBackPressed();
         }
     }
-    
+
     private void refreshMainUI() {
         new Handler(Looper.getMainLooper()).postDelayed(() -> {
             View layoutHome = findViewById(R.id.layoutHomeContainer);
@@ -196,7 +196,6 @@ public class MainActivity extends AppCompatActivity {
         btnBuyVip = findViewById(R.id.btnBuyVip);
         btnInputVip = findViewById(R.id.btnInputVip);
 
-        // 🔴 抽取为独立方法，便于同步成功后刷新
         updateVipCard();
 
         btnBuyVip.setOnClickListener(v -> {
@@ -207,7 +206,6 @@ public class MainActivity extends AppCompatActivity {
         btnInputVip.setOnClickListener(v -> showVipInputDialog());
     }
 
-    // 🔴 新增：VIP 卡片刷新逻辑（从 initViews 抽出）
     private void updateVipCard() {
         if (tvVipTitle == null || tvVipSubtitle == null || btnBuyVip == null) return;
 
@@ -231,7 +229,6 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
-    // 🔴 新增：试用剩余天数（优先服务端 trial_end，其次本地 first_launch）
     private long getRemainingTrialDays() {
         long now = System.currentTimeMillis();
         long trialEnd = pref.getServerTrialEnd();
@@ -243,7 +240,7 @@ public class MainActivity extends AppCompatActivity {
         return Math.max(1, 7 - diff);
     }
 
-    // 🔴 新增：同步服务端试用期
+    // 🔴 同步服务端试用期 + VIP 到期时间
     private void syncTrialFromServerIfNeeded() {
         if (!pref.needSyncTrial()) return;
 
@@ -279,6 +276,7 @@ public class MainActivity extends AppCompatActivity {
                     JSONObject json = new JSONObject(sb.toString());
                     long trialEnd = json.optLong("trial_end", 0L);
                     int trialDays = json.optInt("trial_days", 7);
+                    long vipExpireMs = json.optLong("vip_expire_at", 0L);
 
                     if (trialEnd <= 0) {
                         long first = pref.getFirstLaunchTime();
@@ -286,6 +284,9 @@ public class MainActivity extends AppCompatActivity {
                     }
 
                     pref.saveServerTrial(trialEnd, trialDays);
+                    if (vipExpireMs > 0) {
+                        pref.setVipExpireTimeMillis(vipExpireMs);
+                    }
 
                     runOnUiThread(() -> {
                         updateVipCard();
@@ -360,7 +361,7 @@ public class MainActivity extends AppCompatActivity {
         RadioButton rbUnlock3 = findViewById(R.id.rbUnlock3);
         RadioButton rbUnlock5 = findViewById(R.id.rbUnlock5);
         RadioButton rbUnlock10 = findViewById(R.id.rbUnlock10);
-        
+
         RadioButton[] unlockRbs = {rbUnlock1, rbUnlock3, rbUnlock5, rbUnlock10};
 
         int currentCount = pref.getUnlockCount();
@@ -409,7 +410,7 @@ public class MainActivity extends AppCompatActivity {
                 }
             });
         }
-        
+
         View btnSync = findViewById(R.id.btnSyncBank);
         if (btnSync != null) btnSync.setOnClickListener(v -> syncBankFromCloud());
     }
@@ -448,7 +449,7 @@ public class MainActivity extends AppCompatActivity {
             layoutStats.setVisibility(View.VISIBLE);
             layoutMine.setVisibility(View.GONE);
             updateNavTextColor(navStats);
-            loadStatistics(); 
+            loadStatistics();
         });
 
         navMine.setOnClickListener(v -> {
@@ -498,12 +499,13 @@ public class MainActivity extends AppCompatActivity {
             tvMineVipDesc.setText("锁定数量降为 2 个。邀请 3 位好友可再得 3 个月。");
         }
 
-        tvMineInviteCode.setText(pref.getInviteCode());
+        final String myCode = pref.getInviteCode();
+        tvMineInviteCode.setText(myCode);
 
-        int inviteCount = pref.getInviteCount();
-        tvMineInviteProgress.setText("已邀请 " + inviteCount + " 人，还差 " + Math.max(0, 3 - (inviteCount % 3)) + " 人可 +3 个月");
+        // 先展示本地缓存，再异步拉取服务端真实进度
+        int localCount = pref.getInviteCount();
+        tvMineInviteProgress.setText("已邀请 " + localCount + " 人（正在同步最新进度...）");
 
-        // 保持展示旧 device_id（与邀请码体系一致），stable_device_id 仅用于服务端试用期
         tvMineDeviceId.setText(pref.getDeviceId());
 
         try {
@@ -536,13 +538,91 @@ public class MainActivity extends AppCompatActivity {
             }
             showInputInviteDialog();
         });
+
+        // 异步向服务端拉取邀请进度
+        syncInviteStatus(tvMineInviteProgress);
+    }
+
+    // 🔴 向服务端拉取邀请进度 + 同步 VIP 到期时间
+    private void syncInviteStatus(TextView tvProgress) {
+        new Thread(() -> {
+            HttpURLConnection conn = null;
+            try {
+                String url = "https://biduncle.com/wp-json/quizlock/v1/invite/status";
+                conn = (HttpURLConnection) new URL(url).openConnection();
+                conn.setRequestMethod("POST");
+                conn.setDoOutput(true);
+                conn.setConnectTimeout(8000);
+                conn.setReadTimeout(8000);
+                conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
+
+                JSONObject body = new JSONObject();
+                body.put("stable_device_id", pref.getStableDeviceId());
+                body.put("device_id", pref.getDeviceId());
+
+                try (OutputStream os = conn.getOutputStream()) {
+                    os.write(body.toString().getBytes("UTF-8"));
+                }
+
+                if (conn.getResponseCode() == 200) {
+                    InputStream is = conn.getInputStream();
+                    BufferedReader br = new BufferedReader(new InputStreamReader(is));
+                    StringBuilder sb = new StringBuilder();
+                    String line;
+                    while ((line = br.readLine()) != null) sb.append(line);
+                    br.close();
+
+                    JSONObject json = new JSONObject(sb.toString());
+                    int count = json.optInt("invite_count", 0);
+                    int settledBlocks = json.optInt("settled_blocks", 0);
+                    int remain = json.optInt("remain_to_next", 3);
+                    int maxBlocks = json.optInt("max_blocks", 4);
+                    long vipExpireMs = json.optLong("vip_expire_at", 0L);
+
+                    if (vipExpireMs > 0) {
+                        pref.setVipExpireTimeMillis(vipExpireMs);
+                    }
+                    pref.setInviteCount(count);
+
+                    String progressText;
+                    if (settledBlocks >= maxBlocks) {
+                        progressText = "已邀请 " + count + " 人，已拿满 " + (maxBlocks * 3) + " 个月（封顶）";
+                    } else {
+                        progressText = "已邀请 " + count + " 人，还差 " + remain + " 人可 +3 个月（已得 " + (settledBlocks * 3) + " 个月）";
+                    }
+                    final String finalText = progressText;
+
+                    runOnUiThread(() -> {
+                        if (tvProgress != null) tvProgress.setText(finalText);
+                        updateVipCard();
+                        // 同步刷新「我的」页顶部 VIP 状态文字
+                        TextView tvMineVipStatus = findViewById(R.id.tvMineVipStatus);
+                        if (tvMineVipStatus != null && pref.isVipValid()) {
+                            long remainDays = (pref.getVipExpireTime() - System.currentTimeMillis()) / (1000 * 60 * 60 * 24);
+                            tvMineVipStatus.setText("VIP 生效中 (剩余 " + Math.max(1, remainDays) + " 天)");
+                            tvMineVipStatus.setTextColor(Color.parseColor("#4CAF50"));
+                        }
+                    });
+                }
+            } catch (Exception e) {
+                Log.w(TAG, "拉取邀请进度失败", e);
+                runOnUiThread(() -> {
+                    if (tvProgress != null) {
+                        int c = pref.getInviteCount();
+                        tvProgress.setText("已邀请 " + c + " 人（离线缓存，稍后自动同步）");
+                    }
+                });
+            } finally {
+                if (conn != null) conn.disconnect();
+            }
+        }).start();
     }
 
     private void showInputInviteDialog() {
         EditText input = new EditText(this);
         input.setHint("请输入对方给你的 6 位邀请码");
         input.setSingleLine(true);
-        
+
         new AlertDialog.Builder(this)
                 .setTitle("填写邀请码")
                 .setView(input)
@@ -573,7 +653,9 @@ public class MainActivity extends AppCompatActivity {
 
                 JSONObject postData = new JSONObject();
                 postData.put("invite_code", code);
-                postData.put("invitee_device", pref.getDeviceId()); 
+                // 🔴 传 stable_device_id，保证服务端反查/去重/成环检测按新指纹生效
+                postData.put("invitee_device", pref.getStableDeviceId());
+                postData.put("legacy_device", pref.getDeviceId());
 
                 try (OutputStream os = conn.getOutputStream()) {
                     os.write(postData.toString().getBytes("UTF-8"));
@@ -596,12 +678,12 @@ public class MainActivity extends AppCompatActivity {
 
                     runOnUiThread(() -> {
                         pref.setHasUsedInviteCode(true);
-                        pref.addVipExpireTime(rewardDays); 
+                        pref.addVipExpireTime(rewardDays);
                         toast(msg);
-                        setupMinePage(); 
+                        setupMinePage();
                     });
                 } else {
-                    runOnUiThread(() -> toast("邀请码无效或已被使用"));
+                    runOnUiThread(() -> toast("邀请码无效、已使用或存在互填限制"));
                 }
                 conn.disconnect();
             } catch (Exception e) {
@@ -634,7 +716,7 @@ public class MainActivity extends AppCompatActivity {
 
         String filterStr = pref.getFilterSubjects();
         List<String> selectedSubjects = new ArrayList<>();
-        
+
         if (filterStr != null && !filterStr.isEmpty()) {
             for (String s : filterStr.split(",")) {
                 if (!s.trim().isEmpty()) {
@@ -652,9 +734,9 @@ public class MainActivity extends AppCompatActivity {
         for (String sub : selectedSubjects) {
             int count = pref.getSubCount(sub);
             int correct = pref.getSubCorrect(sub);
-            
+
             String accuracyStr = count == 0 ? "0%" : Math.round((correct * 100.0f) / count) + "%";
-            
+
             String analysis;
             if (count == 0) {
                 analysis = "暂无数据，无法分析。";
@@ -669,7 +751,7 @@ public class MainActivity extends AppCompatActivity {
             View item = getLayoutInflater().inflate(android.R.layout.simple_list_item_2, null);
             TextView text1 = item.findViewById(android.R.id.text1);
             TextView text2 = item.findViewById(android.R.id.text2);
-            
+
             text1.setText(sub + "：" + count + "题 | 正确率 " + accuracyStr);
             text1.setTextColor(Color.parseColor("#333333"));
             text2.setText("成绩分析：" + analysis);
@@ -685,9 +767,9 @@ public class MainActivity extends AppCompatActivity {
         if (wrongContainer == null || wrongOverview == null) return;
 
         wrongContainer.removeAllViews();
-        
+
         int totalWrong = pref.getTotalAnswered() - pref.getTotalCorrect();
-        
+
         if (totalWrong <= 0) {
             TextView tv = new TextView(this);
             tv.setText("暂无数据。");
@@ -745,14 +827,14 @@ public class MainActivity extends AppCompatActivity {
                     }
                     currentGrade = grade;
                     updateSubjectsForGrade(grade);
-                    updateBankPreview(); 
+                    updateBankPreview();
                     pref.setGrade(currentGrade);
                 }
             });
         }
 
         cbLifeSafety.setOnCheckedChangeListener((buttonView, isChecked) -> updateBankPreview());
-        
+
         spinnerSemester.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
             @Override public void onItemSelected(AdapterView<?> parent, View view, int position, long id) { updateBankPreview(); }
             @Override public void onNothingSelected(AdapterView<?> parent) {}
@@ -771,8 +853,8 @@ public class MainActivity extends AppCompatActivity {
             ((CheckBox) findViewById(R.id.cbG1)).setChecked(true);
             updateSubjectsForGrade(1);
         }
-        
-        updateBankPreview(); 
+
+        updateBankPreview();
     }
 
     private void updateSubjectsForGrade(int grade) {
@@ -790,25 +872,25 @@ public class MainActivity extends AppCompatActivity {
         }
 
         String savedSubjectsStr = pref.getFilterSubjects();
-        
+
         for (String subject : subjects) {
             CheckBox cb = new CheckBox(this);
             cb.setText(subject);
             cb.setTextColor(Color.parseColor("#333333"));
-            
+
             if (savedSubjectsStr == null || savedSubjectsStr.isEmpty()) {
                 cb.setChecked(true);
             } else {
                 cb.setChecked(savedSubjectsStr.contains(subject));
             }
-            
+
             GridLayout.LayoutParams params = new GridLayout.LayoutParams();
             params.columnSpec = GridLayout.spec(GridLayout.UNDEFINED, 1f);
             params.setMargins(0, 0, 0, 16);
             cb.setLayoutParams(params);
-            
+
             cb.setOnCheckedChangeListener((buttonView, isChecked) -> updateBankPreview());
-            
+
             gridSubjects.addView(cb);
         }
     }
@@ -818,7 +900,7 @@ public class MainActivity extends AppCompatActivity {
         if (tvPreview == null) return;
 
         StringBuilder sb = new StringBuilder("当前配置：");
-        
+
         sb.append(gradeStrings[currentGrade]).append(" / ");
 
         List<String> selectedSubjects = new ArrayList<>();
@@ -848,12 +930,12 @@ public class MainActivity extends AppCompatActivity {
 
     private void syncBankFromCloud() {
         List<String> selectedGrades = new ArrayList<>();
-        
-        String uiGradeStr = gradeStrings[currentGrade]; 
+
+        String uiGradeStr = gradeStrings[currentGrade];
         String dbGradeStr = uiGradeStr;
-        
+
         if (currentGrade >= 1 && currentGrade <= 6) {
-            dbGradeStr = "小学" + uiGradeStr; 
+            dbGradeStr = "小学" + uiGradeStr;
         } else if (currentGrade == 7) {
             dbGradeStr = "初中一年级";
         } else if (currentGrade == 8) {
@@ -861,8 +943,8 @@ public class MainActivity extends AppCompatActivity {
         } else if (currentGrade == 9) {
             dbGradeStr = "初中三年级";
         }
-        
-        selectedGrades.add(dbGradeStr); 
+
+        selectedGrades.add(dbGradeStr);
 
         List<String> selectedSubjects = new ArrayList<>();
         for (int i = 0; i < gridSubjects.getChildCount(); i++) {
@@ -871,7 +953,7 @@ public class MainActivity extends AppCompatActivity {
                 selectedSubjects.add(cb.getText().toString());
             }
         }
-        
+
         boolean includeLifeSafety = cbLifeSafety.isChecked();
 
         if (selectedSubjects.isEmpty() && !includeLifeSafety) {
@@ -886,11 +968,11 @@ public class MainActivity extends AppCompatActivity {
         String selectedSemester = "0";
         int semPos = spinnerSemester.getSelectedItemPosition();
         if (semPos == 0) {
-            selectedSemester = "1"; 
+            selectedSemester = "1";
         } else if (semPos == 1) {
-            selectedSemester = "2"; 
+            selectedSemester = "2";
         } else if (semPos == 2) {
-            selectedSemester = "0"; 
+            selectedSemester = "0";
         }
 
         String selectedDiff = "all";
@@ -901,11 +983,11 @@ public class MainActivity extends AppCompatActivity {
         else if (diffPos == 3) selectedDiff = "all";
 
         pref.saveFilterSettings(
-            dbGradeStr, 
-            selectedDiff, 
-            String.join(",", selectedSubjects)
+                dbGradeStr,
+                selectedDiff,
+                String.join(",", selectedSubjects)
         );
-        
+
         pref.setGrade(currentGrade);
 
         toast("正在从云端同步题库...");
@@ -961,7 +1043,7 @@ public class MainActivity extends AppCompatActivity {
                         runOnUiThread(() -> toast("同步失败，返回内容：" + debugMsg));
                         Log.e("SERVER_DEBUG", "服务器返回了: " + jsonStr);
                         conn.disconnect();
-                        return; 
+                        return;
                     }
 
                     try (java.io.FileOutputStream fos = openFileOutput("questions_cache.json", MODE_PRIVATE)) {
@@ -972,7 +1054,7 @@ public class MainActivity extends AppCompatActivity {
                         try {
                             bank = QuestionBank.loadFromAssets(this);
                             toast("题库同步成功！锁屏将使用最新题库。");
-                            
+
                             TextView tvPreview = findViewById(R.id.tvBankPreview);
                             if (tvPreview != null) {
                                 tvPreview.setText("✅ 已同步 -> " + tvPreview.getText().toString().replace("当前配置：", ""));
@@ -993,14 +1075,14 @@ public class MainActivity extends AppCompatActivity {
     }
 
     // ================= 剩余代码（VIP、权限、PIN、设备管理器、UI更新） =================
-    
+
     private void showVipInputDialog() {
         if (vipDialog != null && vipDialog.isShowing()) return;
-        
+
         EditText input = new EditText(this);
         input.setHint("请输入激活码 (例如 VIP1-XXXX-XXXX)");
         input.setSingleLine(true);
-        
+
         vipDialog = new AlertDialog.Builder(this)
                 .setTitle("激活 VIP")
                 .setView(input)
@@ -1015,7 +1097,7 @@ public class MainActivity extends AppCompatActivity {
                 .setNegativeButton("取消", (dialog, which) -> dialog.dismiss())
                 .setCancelable(true)
                 .create();
-                
+
         vipDialog.setOnDismissListener(dialog -> refreshMainUI());
         vipDialog.show();
     }
@@ -1028,7 +1110,7 @@ public class MainActivity extends AppCompatActivity {
                 conn.setRequestMethod("POST");
                 conn.setDoOutput(true);
                 conn.setRequestProperty("Content-Type", "application/x-www-form-urlencoded");
-                // 🔴 补传 stable_device_id + device_id，让服务端 bind_vip_to_device 生效
+                // 🔴 补传 stable_device_id，让服务端 bind_vip_to_device 生效
                 String postData = "code=" + URLEncoder.encode(code, "UTF-8")
                         + "&device_id=" + URLEncoder.encode(pref.getStableDeviceId(), "UTF-8");
                 try (OutputStream os = conn.getOutputStream()) {
@@ -1128,13 +1210,13 @@ public class MainActivity extends AppCompatActivity {
 
     private void showPermissionGuideDialog(boolean needOverlay, boolean needBattery) {
         final AlertDialog[] holder = new AlertDialog[1];
-        
+
         // 1. 外层容器：暖色米白背景，大圆角
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setGravity(Gravity.CENTER_HORIZONTAL);
         box.setPadding(dp(24), dp(24), dp(24), dp(24));
-        
+
         try {
             android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
             bg.setColor(android.graphics.Color.parseColor("#FCF9F2")); // VIP页面的暖米白
@@ -1359,14 +1441,14 @@ public class MainActivity extends AppCompatActivity {
         box.setGravity(Gravity.CENTER_HORIZONTAL);
         box.setPadding(dp(32), dp(20), dp(32), dp(20));
         box.setMinimumWidth(dp(380));
-        
+
         TextView title = new TextView(this);
         title.setText("设置家长PIN码（4位数字）");
         title.setTextColor(getResources().getColor(R.color.accent));
         title.setTextSize(24);
         title.setGravity(Gravity.CENTER);
         box.addView(title);
-        
+
         final TextView display = new TextView(this);
         display.setText("○  ○  ○  ○");
         display.setTextColor(getResources().getColor(R.color.text_primary));
@@ -1377,7 +1459,7 @@ public class MainActivity extends AppCompatActivity {
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         displayLp.setMargins(dp(0), dp(16), dp(0), dp(16));
         box.addView(display, displayLp);
-        
+
         final Button save = pinPadButton("保存");
         save.setEnabled(false);
         save.setAlpha(0.5f);
@@ -1387,7 +1469,7 @@ public class MainActivity extends AppCompatActivity {
             toast("PIN码已设置");
             if (holder[0] != null) holder[0].dismiss();
         });
-        
+
         for (int row = 0; row < 3; row++) {
             LinearLayout line = new LinearLayout(this);
             line.setOrientation(LinearLayout.HORIZONTAL);
@@ -1400,11 +1482,11 @@ public class MainActivity extends AppCompatActivity {
             }
             box.addView(line);
         }
-        
+
         LinearLayout lastRow = new LinearLayout(this);
         lastRow.setOrientation(LinearLayout.HORIZONTAL);
         lastRow.setGravity(Gravity.CENTER);
-        
+
         Button clear = pinPadButton("清除");
         clear.setOnClickListener(v -> {
             pin.setLength(0);
@@ -1413,28 +1495,28 @@ public class MainActivity extends AppCompatActivity {
             save.setAlpha(0.5f);
         });
         lastRow.addView(clear);
-        
+
         Button zero = pinPadButton("0");
         zero.setOnClickListener(v -> appendPinDigit(pin, 0, display, save));
         lastRow.addView(zero);
-        
+
         Button cancel = pinPadButton("取消");
         cancel.setOnClickListener(v -> {
             if (holder[0] != null) holder[0].dismiss();
         });
         lastRow.addView(cancel);
         box.addView(lastRow);
-        
+
         LinearLayout.LayoutParams saveLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(56));
         saveLp.setMargins(dp(4), dp(12), dp(4), dp(4));
         box.addView(save, saveLp);
-        
+
         AlertDialog dialog = new AlertDialog.Builder(this)
                 .setView(box)
                 .create();
         holder[0] = dialog;
-        
+
         dialog.setOnDismissListener(d -> refreshMainUI());
         dialog.show();
     }
@@ -1494,14 +1576,14 @@ public class MainActivity extends AppCompatActivity {
         box.setGravity(Gravity.CENTER_HORIZONTAL);
         box.setPadding(dp(32), dp(20), dp(32), dp(20));
         box.setMinimumWidth(dp(380));
-        
+
         TextView title = new TextView(this);
         title.setText(titleText);
         title.setTextColor(getResources().getColor(R.color.accent));
         title.setTextSize(22);
         title.setGravity(Gravity.CENTER);
         box.addView(title);
-        
+
         TextView hint = new TextView(this);
         hint.setText("请输入 4 位出生年份，例如 1975");
         hint.setTextColor(getResources().getColor(R.color.text_secondary));
@@ -1511,7 +1593,7 @@ public class MainActivity extends AppCompatActivity {
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         hintLp.setMargins(dp(0), dp(8), dp(0), dp(8));
         box.addView(hint, hintLp);
-        
+
         final TextView display = new TextView(this);
         display.setTextColor(getResources().getColor(R.color.text_primary));
         display.setTextSize(28);
@@ -1522,7 +1604,7 @@ public class MainActivity extends AppCompatActivity {
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         displayLp.setMargins(dp(0), dp(8), dp(0), dp(12));
         box.addView(display, displayLp);
-        
+
         final Button action = pinPadButton(actionText);
         action.setEnabled(false);
         action.setAlpha(0.5f);
@@ -1540,7 +1622,7 @@ public class MainActivity extends AppCompatActivity {
             if (holder[0] != null) holder[0].dismiss();
             callback.onYearEntered(value);
         });
-        
+
         for (int row = 0; row < 3; row++) {
             LinearLayout line = new LinearLayout(this);
             line.setOrientation(LinearLayout.HORIZONTAL);
@@ -1553,11 +1635,11 @@ public class MainActivity extends AppCompatActivity {
             }
             box.addView(line);
         }
-        
+
         LinearLayout lastRow = new LinearLayout(this);
         lastRow.setOrientation(LinearLayout.HORIZONTAL);
         lastRow.setGravity(Gravity.CENTER);
-        
+
         Button clear = pinPadButton("清除");
         clear.setOnClickListener(v -> {
             year.setLength(0);
@@ -1566,28 +1648,28 @@ public class MainActivity extends AppCompatActivity {
             action.setAlpha(0.5f);
         });
         lastRow.addView(clear);
-        
+
         Button zero = pinPadButton("0");
         zero.setOnClickListener(v -> appendPinDigit(year, 0, display, action));
         lastRow.addView(zero);
-        
+
         Button cancel = pinPadButton("取消");
         cancel.setOnClickListener(v -> {
             if (holder[0] != null) holder[0].dismiss();
         });
         lastRow.addView(cancel);
         box.addView(lastRow);
-        
+
         LinearLayout.LayoutParams actionLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(56));
         actionLp.setMargins(dp(4), dp(12), dp(4), dp(4));
         box.addView(action, actionLp);
-        
+
         AlertDialog dialog = new AlertDialog.Builder(this)
                 .setView(box)
                 .create();
         holder[0] = dialog;
-        
+
         dialog.setOnDismissListener(d -> refreshMainUI());
         dialog.show();
     }
@@ -1601,14 +1683,14 @@ public class MainActivity extends AppCompatActivity {
 
         boolean child = pref.isChildMode();
         tvMode.setText("当前模式：" + (child ? "孩子模式（答题解锁）" : "家长模式（不弹题）"));
-        
+
         boolean canOverlay = Build.VERSION.SDK_INT < Build.VERSION_CODES.M
                 || Settings.canDrawOverlays(this);
         boolean canBattery = isIgnoringBatteryOptimizations();
 
         tvOverlayHint.setGravity(Gravity.START);
         StringBuilder sb = new StringBuilder();
-        
+
         if (canOverlay) {
             sb.append("✅「悬浮窗」权限：已开启\n开启孩子模式后会正常弹出答题面页，答对设定的题数会自动解锁，而且孩子按HOME也不能绕过锁屏。\n\n");
         } else {
@@ -1624,7 +1706,7 @@ public class MainActivity extends AppCompatActivity {
         sb.append("💡「开机自启动」：请手动确认\n若未开启，关机重启后可能无法自动恢复锁屏。请去系统安全中心/自启动管理中允许本应用。");
 
         tvOverlayHint.setText(sb.toString());
-        
+
         if (canOverlay && canBattery) {
             tvOverlayHint.setTextColor(getResources().getColor(R.color.correct_green));
         } else {
@@ -1633,7 +1715,7 @@ public class MainActivity extends AppCompatActivity {
 
         tvInterval.setText("出题间隔（自由观看）：" + formatInterval(pref.getIntervalSeconds()));
         tvUnlockCount.setText("解锁题数：" + pref.getUnlockCount() + " 道连续答对");
-        
+
         if (pref.isLocked()) {
             tvStatus.setText("当前状态：已锁屏");
             tvStatus.setTextColor(getResources().getColor(R.color.wrong_red));
@@ -1664,7 +1746,7 @@ public class MainActivity extends AppCompatActivity {
                 : "防卸载保护：未开启（孩子可以直接卸载本应用）");
         tvAdminHint.setTextColor(getResources().getColor(
                 adminActive ? R.color.correct_green : R.color.wrong_red));
-                
+
         DevicePolicyManager dpm = (DevicePolicyManager) getSystemService(Context.DEVICE_POLICY_SERVICE);
         try {
             if (!adminActive) {
