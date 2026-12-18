@@ -30,7 +30,7 @@
                 android:textStyle="bold"
                 android:layout_marginBottom="16dp" />
 
-                        <!-- 题干（去掉 bold，字号 18sp，行距 6dp） -->
+            <!-- 题干（去 bold，字号收敛，行距更舒适） -->
             <TextView
                 android:id="@+id/tvStem"
                 android:layout_width="match_parent"
@@ -61,11 +61,11 @@
                     android:id="@+id/btnOption1"
                     style="@style/Widget.AppCompat.Button.Borderless"
                     android:layout_width="match_parent"
-                    android:layout_height="56dp"
+                    android:layout_height="52dp"
                     android:layout_marginBottom="12dp"
                     android:background="@drawable/btn_option_bg"
                     android:textColor="@color/btn_text"
-                    android:textSize="17sp"
+                    android:textSize="16sp"
                     android:focusable="true"
                     android:clickable="true" />
 
@@ -73,11 +73,11 @@
                     android:id="@+id/btnOption2"
                     style="@style/Widget.AppCompat.Button.Borderless"
                     android:layout_width="match_parent"
-                    android:layout_height="56dp"
+                    android:layout_height="52dp"
                     android:layout_marginBottom="12dp"
                     android:background="@drawable/btn_option_bg"
                     android:textColor="@color/btn_text"
-                    android:textSize="17sp"
+                    android:textSize="16sp"
                     android:focusable="true"
                     android:clickable="true" />
 
@@ -85,11 +85,11 @@
                     android:id="@+id/btnOption3"
                     style="@style/Widget.AppCompat.Button.Borderless"
                     android:layout_width="match_parent"
-                    android:layout_height="56dp"
+                    android:layout_height="52dp"
                     android:layout_marginBottom="12dp"
                     android:background="@drawable/btn_option_bg"
                     android:textColor="@color/btn_text"
-                    android:textSize="17sp"
+                    android:textSize="16sp"
                     android:focusable="true"
                     android:clickable="true" />
 
@@ -97,11 +97,11 @@
                     android:id="@+id/btnOption4"
                     style="@style/Widget.AppCompat.Button.Borderless"
                     android:layout_width="match_parent"
-                    android:layout_height="56dp"
+                    android:layout_height="52dp"
                     android:layout_marginBottom="20dp"
                     android:background="@drawable/btn_option_bg"
                     android:textColor="@color/btn_text"
-                    android:textSize="17sp"
+                    android:textSize="16sp"
                     android:focusable="true"
                     android:clickable="true" />
 
@@ -137,7 +137,7 @@
                 android:layout_width="wrap_content"
                 android:layout_height="44dp"
                 android:text="家长解锁"
-                android:textColor="@color/btn_text"
+                android:textColor="@color/text_secondary"
                 android:textSize="15sp"
                 android:background="@drawable/btn_settings_bg"
                 android:paddingHorizontal="20dp"
@@ -147,8 +147,7 @@
         </LinearLayout>
     </ScrollView>
 
-    <!-- ===================== PIN 输入界面（保持原样即可，无需缩小） ===================== -->
-    <!-- 下方 PIN 布局与你原文件一致，不变 -->
+    <!-- ===================== PIN 输入界面 ===================== -->
     <ScrollView
         android:id="@+id/layoutPin"
         android:layout_width="match_parent"
@@ -173,6 +172,7 @@
                 android:textStyle="bold"
                 android:layout_marginBottom="20dp" />
 
+            <!-- 解锁问题二选一 -->
             <LinearLayout
                 android:id="@+id/layoutRecoveryQuestions"
                 android:layout_width="match_parent"
@@ -195,6 +195,7 @@
                     android:focusable="true" android:clickable="true" />
             </LinearLayout>
 
+            <!-- PIN 点 + “忘记密码”入口 -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -223,7 +224,7 @@
                     android:focusable="true" android:clickable="true" />
             </LinearLayout>
 
-            <!-- 数字键盘 3x4（保持原尺寸即可） -->
+            <!-- 数字键盘 3x4 -->
             <LinearLayout
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
