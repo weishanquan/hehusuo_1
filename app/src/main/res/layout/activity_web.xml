@@ -1,39 +1,40 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:orientation="vertical"
-    android:background="#FFFFFF"
-    android:layout_marginStart="2dp"
-    android:layout_marginEnd="2dp"
-    android:layout_marginTop="2dp"    
-    android:layout_marginBottom="20dp">
+    android:layout_height="match_parent"
+    android:background="#FCF9F2">
 
-    <!-- 顶部标题栏 + 关闭按钮 -->
-    <RelativeLayout
+    <!-- 暖米白顶栏，不再重复显示「呵护锁」 -->
+    <LinearLayout
+        android:id="@+id/topBar"
         android:layout_width="match_parent"
-        android:layout_height="48dp"
-        android:paddingHorizontal="12dp"
-        android:background="#F5F5F5"> 
+        android:layout_height="52dp"
+        android:layout_alignParentTop="true"
+        android:background="#FCF9F2"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingHorizontal="16dp"
+        android:elevation="2dp">
 
         <TextView
-            android:layout_width="wrap_content"
-            android:layout_height="match_parent"
-            android:text="VIP购买"
-            android:textColor="#333333"
-            android:textSize="16sp"
-            android:textStyle="bold"
-            android:gravity="center_vertical"/>
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="VIP 购买"
+            android:textColor="#1E5A46"
+            android:textSize="18sp"
+            android:textStyle="bold" />
 
-        <ImageView
+        <TextView
             android:id="@+id/ivClose"
-            android:layout_width="36dp"
-            android:layout_height="36dp"
-            android:layout_alignParentEnd="true"
-            android:layout_centerVertical="true"
-            android:src="@android:drawable/ic_menu_close_clear_cancel"/>
-
-    </RelativeLayout>
+            android:layout_width="40dp"
+            android:layout_height="40dp"
+            android:gravity="center"
+            android:text="✕"
+            android:textColor="#666666"
+            android:textSize="20sp"
+            android:background="@drawable/btn_settings_bg" />
+    </LinearLayout>
 
     <!-- 进度条 -->
     <ProgressBar
@@ -41,12 +42,14 @@
         style="?android:attr/progressBarStyleHorizontal"
         android:layout_width="match_parent"
         android:layout_height="3dp"
-        android:progressTint="@color/primary"/>
+        android:layout_below="@id/topBar"
+        android:progressTint="#D97706" />
 
-    <!-- 网页显示区域：固定一个高度，防止页面忽大忽小 -->
+    <!-- WebView 从顶栏下方开始，避免遮挡 -->
     <WebView
         android:id="@+id/webView"
         android:layout_width="match_parent"
-        android:layout_height="600dp" /> <!-- 这里固定高度，看起来就像一个卡片 -->
-
-</LinearLayout>
+        android:layout_height="match_parent"
+        android:layout_below="@id/topBar"
+        android:background="#FCF9F2" />
+</RelativeLayout>
