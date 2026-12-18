@@ -993,7 +993,10 @@ public class MainActivity extends AppCompatActivity {
         for (int i = 0; i < gridSubjects.getChildCount(); i++) {
             CheckBox cb = (CheckBox) gridSubjects.getChildAt(i);
             if (cb.isChecked()) {
-                selectedSubjects.add(cb.getText().toString());
+                String s = cb.getText().toString().trim();
+                // 🔴 简称转全称，与题库 subject 对齐
+                if (s.equals("道法")) s = "道德与法治";
+                selectedSubjects.add(s);
             }
         }
         if (selectedSubjects.isEmpty()) {
