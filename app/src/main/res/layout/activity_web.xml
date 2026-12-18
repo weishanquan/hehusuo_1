@@ -2,18 +2,22 @@
 <RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#FCF9F2">
+    android:background="#FCF9F2"
+    android:fitsSystemWindows="true">
 
     <!-- 顶部暖米白标题栏（只保留一个标题，不重复） -->
     <LinearLayout
         android:id="@+id/topBar"
         android:layout_width="match_parent"
-        android:layout_height="52dp"
+        android:layout_height="wrap_content"
         android:layout_alignParentTop="true"
         android:background="#FCF9F2"
         android:gravity="center_vertical"
+        android:minHeight="52dp"
         android:orientation="horizontal"
         android:paddingHorizontal="16dp"
+        android:paddingTop="8dp"
+        android:paddingBottom="8dp"
         android:elevation="2dp">
 
         <TextView
@@ -46,11 +50,13 @@
         android:layout_below="@id/topBar"
         android:progressTint="#D97706" />
 
-    <!-- WebView：从顶栏下方开始，避免内容被顶栏遮挡 -->
+    <!-- WebView：从进度条下方开始，底部加 padding 防止内容贴边 -->
     <WebView
         android:id="@+id/webView"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:layout_below="@id/topBar"
-        android:background="#FCF9F2" />
+        android:layout_below="@id/progressBar"
+        android:background="#FCF9F2"
+        android:paddingBottom="16dp"
+        android:clipToPadding="false" />
 </RelativeLayout>
