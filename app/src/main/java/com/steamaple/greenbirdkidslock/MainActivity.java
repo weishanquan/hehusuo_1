@@ -944,7 +944,9 @@ public class MainActivity extends AppCompatActivity {
         if (tvPage != null) tvPage.setText((wrongPage + 1) + "/" + totalPages);
 
         if (btnPrev != null) {
-            btnPrev.setEnabled(wrongPage > 0);
+            boolean canPrev = wrongPage > 0;
+            btnPrev.setEnabled(canPrev);
+            btnPrev.setAlpha(canPrev ? 1f : 0.4f);
             btnPrev.setOnClickListener(v -> {
                 if (wrongPage > 0) {
                     wrongPage--;
@@ -953,7 +955,9 @@ public class MainActivity extends AppCompatActivity {
             });
         }
         if (btnNext != null) {
-            btnNext.setEnabled(wrongPage < totalPages - 1);
+            boolean canNext = wrongPage < totalPages - 1;
+            btnNext.setEnabled(canNext);
+            btnNext.setAlpha(canNext ? 1f : 0.4f);
             btnNext.setOnClickListener(v -> {
                 if (wrongPage < totalPages - 1) {
                     wrongPage++;
