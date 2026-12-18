@@ -538,7 +538,8 @@ public class LockScreenActivity extends AppCompatActivity {
         currentOptions = current.options;
         tvSubject.setText(current.subject + " · " + (current.unit != null ? current.unit : "通用"));
         tvStem.setText(current.stem);
-        tvStem.setTextSize(current.stem.length() > 16 ? 28 : 40);
+        // 🔴 收敛题干字号：长题干 18sp，短题干最多 22sp（去掉粗体后更清爽）
+        tvStem.setTextSize(current.stem.length() > 16 ? 18 : 22);
 
         double maxOptionWidth = 0;
         for (String o : currentOptions) {
@@ -549,7 +550,8 @@ public class LockScreenActivity extends AppCompatActivity {
             }
             maxOptionWidth = Math.max(maxOptionWidth, w);
         }
-        float optionSp = (float) Math.min(20.0, 190.0 / Math.max(1.0, maxOptionWidth));
+        // 🔴 选项动态字号：上限 16sp，下限 14sp
+        float optionSp = (float) Math.max(14.0, Math.min(16.0, 165.0 / Math.max(1.0, maxOptionWidth)));
 
         for (int i = 0; i < optionButtons.length; i++) {
             if (i < currentOptions.size()) {
