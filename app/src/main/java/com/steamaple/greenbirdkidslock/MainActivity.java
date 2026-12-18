@@ -28,7 +28,6 @@ import android.widget.EditText;
 import android.widget.GridLayout;
 import android.widget.LinearLayout;
 import android.widget.RadioButton;
-import android.widget.RadioGroup;
 import android.widget.Spinner;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -46,6 +45,7 @@ import java.net.HttpURLConnection;
 import java.net.URL;
 import java.net.URLEncoder;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 
 public class MainActivity extends AppCompatActivity {
@@ -75,6 +75,11 @@ public class MainActivity extends AppCompatActivity {
     private boolean permissionPromptShown = false;
     private boolean batterySettingsAttempted = false;
     private boolean ownerUninstallBlocked = false;
+
+    // 🔴 错题本分页状态
+    private int wrongPage = 0;
+    private static final int WRONG_PAGE_SIZE = 20;
+    private JSONArray currentWrongArr = new JSONArray();
 
     private final Runnable updateRunnable = new Runnable() {
         @Override
@@ -502,7 +507,6 @@ public class MainActivity extends AppCompatActivity {
         final String myCode = pref.getInviteCode();
         tvMineInviteCode.setText(myCode);
 
-        // 先展示本地缓存，再异步拉取服务端真实进度
         int localCount = pref.getInviteCount();
         tvMineInviteProgress.setText("已邀请 " + localCount + " 人（正在同步最新进度...）");
 
@@ -539,7 +543,6 @@ public class MainActivity extends AppCompatActivity {
             showInputInviteDialog();
         });
 
-        // 异步向服务端拉取邀请进度
         syncInviteStatus(tvMineInviteProgress);
     }
 
@@ -595,7 +598,6 @@ public class MainActivity extends AppCompatActivity {
                     runOnUiThread(() -> {
                         if (tvProgress != null) tvProgress.setText(finalText);
                         updateVipCard();
-                        // 同步刷新「我的」页顶部 VIP 状态文字
                         TextView tvMineVipStatus = findViewById(R.id.tvMineVipStatus);
                         if (tvMineVipStatus != null && pref.isVipValid()) {
                             long remainDays = (pref.getVipExpireTime() - System.currentTimeMillis()) / (1000 * 60 * 60 * 24);
@@ -618,10 +620,10 @@ public class MainActivity extends AppCompatActivity {
         }).start();
     }
 
+    // 🔴 填写邀请码弹窗（暖米白统一样式 + 两行提示）
     private void showInputInviteDialog() {
         final AlertDialog[] holder = new AlertDialog[1];
 
-        // 1. 外层容器：暖米白背景，大圆角
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setGravity(Gravity.CENTER_HORIZONTAL);
@@ -634,7 +636,6 @@ public class MainActivity extends AppCompatActivity {
             box.setBackground(bg);
         } catch (Exception ignored) {}
 
-        // 2. 标题：深绿粗体
         TextView title = new TextView(this);
         title.setText("填写邀请码");
         title.setTextColor(Color.parseColor("#1E5A46"));
@@ -643,7 +644,6 @@ public class MainActivity extends AppCompatActivity {
         title.setGravity(Gravity.CENTER);
         box.addView(title);
 
-        // 3. 输入框：两行提示，浅灰底圆角
         final EditText input = new EditText(this);
         input.setHint("请输入对方给你的 6 位邀请码\n例如：4 7 2 C 0 F 去掉空格");
         input.setHintTextColor(Color.parseColor("#999999"));
@@ -666,7 +666,6 @@ public class MainActivity extends AppCompatActivity {
         } catch (Exception ignored) {}
         box.addView(input);
 
-        // 4. 主按钮：确定（橙色）
         Button btnOk = new Button(this);
         LinearLayout.LayoutParams btnLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(50));
@@ -697,7 +696,6 @@ public class MainActivity extends AppCompatActivity {
         });
         box.addView(btnOk);
 
-        // 5. 取消按钮（浅灰底）
         Button btnCancel = new Button(this);
         LinearLayout.LayoutParams btn2Lp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(50));
@@ -847,29 +845,121 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+    // ================= 🔴 错题本渲染（TOP10 + 分页总览） =================
     private void renderWrongQuestions() {
         LinearLayout wrongContainer = findViewById(R.id.llStatWrongQuestions);
         TextView wrongOverview = findViewById(R.id.tvStatWrongOverview);
         if (wrongContainer == null || wrongOverview == null) return;
 
         wrongContainer.removeAllViews();
+        wrongPage = 0;
 
-        int totalWrong = pref.getTotalAnswered() - pref.getTotalCorrect();
+        JSONArray arr = pref.getWrongQuestionsArray();
+        int total = arr.length();
+        int totalWrongCount = 0;
+        for (int i = 0; i < total; i++) {
+            try {
+                totalWrongCount += arr.getJSONObject(i).optInt("count", 1);
+            } catch (Exception ignored) {}
+        }
 
-        if (totalWrong <= 0) {
+        // ---- 1. 顽固错题 TOP 10（按 count 降序） ----
+        if (total == 0) {
             TextView tv = new TextView(this);
             tv.setText("暂无数据。");
             tv.setTextColor(Color.parseColor("#999999"));
             tv.setPadding(0, 16, 0, 16);
             wrongContainer.addView(tv);
-            wrongOverview.setText("累计错题：0 道。");
         } else {
-            TextView tv = new TextView(this);
-            tv.setText("暂无具体排行，请答题后查看。");
-            tv.setTextColor(Color.parseColor("#999999"));
-            tv.setPadding(0, 16, 0, 16);
-            wrongContainer.addView(tv);
-            wrongOverview.setText("累计错题：" + totalWrong + " 道。");
+            List<JSONObject> list = new ArrayList<>();
+            for (int i = 0; i < total; i++) {
+                try { list.add(arr.getJSONObject(i)); } catch (Exception ignored) {}
+            }
+            Collections.sort(list, (a, b) -> b.optInt("count", 0) - a.optInt("count", 0));
+
+            int topN = Math.min(10, list.size());
+            for (int i = 0; i < topN; i++) {
+                JSONObject o = list.get(i);
+                String stem = o.optString("stem", "");
+                String subject = o.optString("subject", "");
+                int count = o.optInt("count", 1);
+
+                TextView tv = new TextView(this);
+                tv.setText((i + 1) + ". [" + subject + "] " + stem + "（错 " + count + " 次）");
+                tv.setTextColor(Color.parseColor("#333333"));
+                tv.setTextSize(14);
+                tv.setPadding(0, 8, 0, 8);
+                wrongContainer.addView(tv);
+            }
+        }
+
+        // ---- 2. 错题总览（分页，每页 20 条） ----
+        wrongOverview.setText("累计错题：" + total + " 道（共答错 " + totalWrongCount + " 次）");
+        renderWrongOverviewPaged(arr);
+    }
+
+    private void renderWrongOverviewPaged(JSONArray arr) {
+        currentWrongArr = arr;
+        int total = arr.length();
+        int totalPages = Math.max(1, (total + WRONG_PAGE_SIZE - 1) / WRONG_PAGE_SIZE);
+        if (wrongPage >= totalPages) wrongPage = totalPages - 1;
+        if (wrongPage < 0) wrongPage = 0;
+
+        LinearLayout listBox = findViewById(R.id.llWrongOverviewList);
+        TextView tvPage = findViewById(R.id.tvWrongPage);
+        Button btnPrev = findViewById(R.id.btnWrongPrev);
+        Button btnNext = findViewById(R.id.btnWrongNext);
+
+        if (listBox != null) {
+            listBox.removeAllViews();
+            if (total == 0) {
+                TextView tv = new TextView(this);
+                tv.setText("暂无错题记录");
+                tv.setTextColor(Color.parseColor("#999999"));
+                tv.setPadding(0, 8, 0, 8);
+                listBox.addView(tv);
+            } else {
+                int start = wrongPage * WRONG_PAGE_SIZE;
+                int end = Math.min(total, start + WRONG_PAGE_SIZE);
+                for (int i = start; i < end; i++) {
+                    try {
+                        JSONObject o = arr.getJSONObject(i);
+                        String subject = o.optString("subject", "");
+                        String stem = o.optString("stem", "");
+                        String answer = o.optString("answer", "");
+                        int count = o.optInt("count", 1);
+
+                        TextView tv = new TextView(this);
+                        tv.setText((i + 1) + ". [" + subject + "] " + stem
+                                + "\n   正确答案：" + answer + " ｜ 答错 " + count + " 次");
+                        tv.setTextColor(Color.parseColor("#333333"));
+                        tv.setTextSize(14);
+                        tv.setPadding(0, 8, 0, 8);
+                        listBox.addView(tv);
+                    } catch (Exception ignored) {}
+                }
+            }
+        }
+
+        if (tvPage != null) tvPage.setText((wrongPage + 1) + "/" + totalPages);
+
+        if (btnPrev != null) {
+            btnPrev.setEnabled(wrongPage > 0);
+            btnPrev.setOnClickListener(v -> {
+                if (wrongPage > 0) {
+                    wrongPage--;
+                    renderWrongOverviewPaged(currentWrongArr);
+                }
+            });
+        }
+        if (btnNext != null) {
+            btnNext.setEnabled(wrongPage < totalPages - 1);
+            btnNext.setOnClickListener(v -> {
+                if (wrongPage < totalPages - 1) {
+                    wrongPage++;
+                    renderWrongOverviewPaged(currentWrongArr);
+                }
+            });
         }
     }
 
@@ -993,10 +1083,7 @@ public class MainActivity extends AppCompatActivity {
         for (int i = 0; i < gridSubjects.getChildCount(); i++) {
             CheckBox cb = (CheckBox) gridSubjects.getChildAt(i);
             if (cb.isChecked()) {
-                String s = cb.getText().toString().trim();
-                // 🔴 简称转全称，与题库 subject 对齐
-                if (s.equals("道法")) s = "道德与法治";
-                selectedSubjects.add(s);
+                selectedSubjects.add(cb.getText().toString());
             }
         }
         if (selectedSubjects.isEmpty()) {
@@ -1039,7 +1126,10 @@ public class MainActivity extends AppCompatActivity {
         for (int i = 0; i < gridSubjects.getChildCount(); i++) {
             CheckBox cb = (CheckBox) gridSubjects.getChildAt(i);
             if (cb.isChecked()) {
-                selectedSubjects.add(cb.getText().toString());
+                String s = cb.getText().toString().trim();
+                // 🔴 简称转全称，与题库 subject 对齐
+                if (s.equals("道法")) s = "道德与法治";
+                selectedSubjects.add(s);
             }
         }
 
@@ -1165,12 +1255,12 @@ public class MainActivity extends AppCompatActivity {
 
     // ================= 剩余代码（VIP、权限、PIN、设备管理器、UI更新） =================
 
+    // 🔴 激活 VIP 弹窗（暖米白统一样式 + 两行提示）
     private void showVipInputDialog() {
         if (vipDialog != null && vipDialog.isShowing()) return;
 
         final AlertDialog[] holder = new AlertDialog[1];
 
-        // 1. 外层容器：暖米白背景，大圆角
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setGravity(Gravity.CENTER_HORIZONTAL);
@@ -1183,7 +1273,6 @@ public class MainActivity extends AppCompatActivity {
             box.setBackground(bg);
         } catch (Exception ignored) {}
 
-        // 2. 标题：深绿粗体
         TextView title = new TextView(this);
         title.setText("激活 VIP");
         title.setTextColor(Color.parseColor("#1E5A46"));
@@ -1192,7 +1281,6 @@ public class MainActivity extends AppCompatActivity {
         title.setGravity(Gravity.CENTER);
         box.addView(title);
 
-        // 3. 输入框：两行提示，高度适中
         final EditText input = new EditText(this);
         input.setHint("请输入激活码\n例如：VIP1-XXXX-XXXX");
         input.setHintTextColor(Color.parseColor("#999999"));
@@ -1215,7 +1303,6 @@ public class MainActivity extends AppCompatActivity {
         } catch (Exception ignored) {}
         box.addView(input);
 
-        // 4. 主按钮：激活（橙色）
         Button btnActivate = new Button(this);
         LinearLayout.LayoutParams btnLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(50));
@@ -1242,7 +1329,6 @@ public class MainActivity extends AppCompatActivity {
         });
         box.addView(btnActivate);
 
-        // 5. 取消按钮（浅灰底）
         Button btnCancel = new Button(this);
         LinearLayout.LayoutParams btn2Lp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(50));
@@ -1265,7 +1351,7 @@ public class MainActivity extends AppCompatActivity {
 
         AlertDialog dialog = new AlertDialog.Builder(this).setView(box).create();
         holder[0] = dialog;
-        vipDialog = dialog; // 保留外部引用，兼容 onBackPressed() 的关闭判断
+        vipDialog = dialog;
 
         if (dialog.getWindow() != null) {
             dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
@@ -1333,11 +1419,11 @@ public class MainActivity extends AppCompatActivity {
         updateStatus();
     }
 
-        private void enterChildModeAndLock() {
+    // 🔴 悬浮窗权限提示弹窗（暖米白统一样式）
+    private void enterChildModeAndLock() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(this)) {
             final AlertDialog[] holder = new AlertDialog[1];
 
-            // 1. 外层容器：暖色米白背景，大圆角
             LinearLayout box = new LinearLayout(this);
             box.setOrientation(LinearLayout.VERTICAL);
             box.setGravity(Gravity.CENTER_HORIZONTAL);
@@ -1350,7 +1436,6 @@ public class MainActivity extends AppCompatActivity {
                 box.setBackground(bg);
             } catch (Exception ignored) {}
 
-            // 2. 顶部标题：深绿粗体
             TextView title = new TextView(this);
             title.setText("建议开启「悬浮窗」权限");
             title.setTextColor(Color.parseColor("#1E5A46"));
@@ -1359,7 +1444,6 @@ public class MainActivity extends AppCompatActivity {
             title.setGravity(Gravity.CENTER);
             box.addView(title);
 
-            // 3. 正文说明
             TextView desc = new TextView(this);
             desc.setText("从 Android 10 开始，系统会拦截后台自动弹出答题界面。\n\n"
                     + "开启「悬浮窗/显示在其他应用上层」后，到点会用全屏悬浮窗挡住屏幕，点击即可答题；"
@@ -1373,7 +1457,6 @@ public class MainActivity extends AppCompatActivity {
             descLp.setMargins(dp(0), dp(12), dp(0), dp(20));
             box.addView(desc, descLp);
 
-            // 4. 主按钮：去开启（橙色高亮）
             Button btnOpen = new Button(this);
             LinearLayout.LayoutParams btnLp = new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT, dp(50));
@@ -1395,7 +1478,6 @@ public class MainActivity extends AppCompatActivity {
             });
             box.addView(btnOpen);
 
-            // 5. 次按钮：仍要锁屏（浅灰底，深绿字）
             Button btnSkip = new Button(this);
             LinearLayout.LayoutParams btn2Lp = new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT, dp(50));
@@ -1418,7 +1500,6 @@ public class MainActivity extends AppCompatActivity {
             });
             box.addView(btnSkip);
 
-            // 6. 取消按钮（浅灰底，灰字）
             Button btnCancel = new Button(this);
             LinearLayout.LayoutParams btn3Lp = new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT, dp(50));
@@ -1495,21 +1576,19 @@ public class MainActivity extends AppCompatActivity {
 
         try {
             android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
-            bg.setColor(android.graphics.Color.parseColor("#FCF9F2")); // VIP页面的暖米白
-            bg.setCornerRadius(dp(24)); // 更圆润的卡片
+            bg.setColor(android.graphics.Color.parseColor("#FCF9F2"));
+            bg.setCornerRadius(dp(24));
             box.setBackground(bg);
         } catch (Exception ignored) {}
 
-        // 2. 顶部标题：深绿粗体
         TextView title = new TextView(this);
         title.setText("开机自动锁屏还需要以下设置");
-        title.setTextColor(android.graphics.Color.parseColor("#1E5A46")); // VIP页面的深绿
+        title.setTextColor(android.graphics.Color.parseColor("#1E5A46"));
         title.setTextSize(22);
         title.setTypeface(null, android.graphics.Typeface.BOLD);
         title.setGravity(Gravity.CENTER);
         box.addView(title);
 
-        // 3. 副标题：灰色提示
         TextView desc = new TextView(this);
         desc.setText("建议全部开启，否则关机重启或到点后可能无法自动弹题：");
         desc.setTextColor(android.graphics.Color.parseColor("#666666"));
@@ -1528,7 +1607,6 @@ public class MainActivity extends AppCompatActivity {
         }
         box.addView(guideButton("③ 允许「开机自启动」", v -> openAutoStartSettings()));
 
-        // 4. 底部确定按钮：橙色高亮按钮（呼应 VIP 页面的价格颜色）
         Button close = new Button(this);
         LinearLayout.LayoutParams closeLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(50));
@@ -1541,7 +1619,7 @@ public class MainActivity extends AppCompatActivity {
 
         try {
             android.graphics.drawable.GradientDrawable closeBg = new android.graphics.drawable.GradientDrawable();
-            closeBg.setColor(android.graphics.Color.parseColor("#D97706")); // VIP页面的橙色
+            closeBg.setColor(android.graphics.Color.parseColor("#D97706"));
             closeBg.setCornerRadius(dp(12));
             close.setBackground(closeBg);
         } catch (Exception ignored) {}
@@ -1570,14 +1648,14 @@ public class MainActivity extends AppCompatActivity {
         b.setLayoutParams(lp);
         b.setText(text);
         b.setTextSize(16);
-        b.setTextColor(android.graphics.Color.parseColor("#1E5A46")); // 深绿文字
+        b.setTextColor(android.graphics.Color.parseColor("#1E5A46"));
         b.setAllCaps(false);
 
         try {
             android.graphics.drawable.GradientDrawable btnBg = new android.graphics.drawable.GradientDrawable();
-            btnBg.setColor(android.graphics.Color.parseColor("#F5F5F5")); // 浅灰色底
+            btnBg.setColor(android.graphics.Color.parseColor("#F5F5F5"));
             btnBg.setCornerRadius(dp(12));
-            btnBg.setStroke(dp(1), android.graphics.Color.parseColor("#E0E0E0")); // 很浅的灰边框
+            btnBg.setStroke(dp(1), android.graphics.Color.parseColor("#E0E0E0"));
             b.setBackground(btnBg);
         } catch (Exception ignored) {}
 
@@ -1593,7 +1671,8 @@ public class MainActivity extends AppCompatActivity {
         return pm != null && pm.isIgnoringBatteryOptimizations(getPackageName());
     }
 
-        private void requestIgnoreBatteryOptimizations() {
+    // 🔴 电池白名单弹窗（暖米白统一样式）
+    private void requestIgnoreBatteryOptimizations() {
         if (isIgnoringBatteryOptimizations()) {
             toast("本应用已在省电白名单中，无需设置");
             return;
@@ -1601,7 +1680,6 @@ public class MainActivity extends AppCompatActivity {
 
         final AlertDialog[] holder = new AlertDialog[1];
 
-        // 1. 外层容器：暖色米白背景，大圆角（与权限引导弹窗一致）
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setGravity(Gravity.CENTER_HORIZONTAL);
@@ -1609,12 +1687,11 @@ public class MainActivity extends AppCompatActivity {
 
         try {
             android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
-            bg.setColor(Color.parseColor("#FCF9F2")); // 暖米白
+            bg.setColor(Color.parseColor("#FCF9F2"));
             bg.setCornerRadius(dp(24));
             box.setBackground(bg);
         } catch (Exception ignored) {}
 
-        // 2. 标题：深绿粗体
         TextView title = new TextView(this);
         title.setText("加入电池省电白名单");
         title.setTextColor(Color.parseColor("#1E5A46"));
@@ -1623,7 +1700,6 @@ public class MainActivity extends AppCompatActivity {
         title.setGravity(Gravity.CENTER);
         box.addView(title);
 
-        // 3. 正文：深灰，左对齐，行距适中
         TextView desc = new TextView(this);
         desc.setText("为避免锁屏服务被系统清理，请允许本应用后台运行。\n\n"
                 + "一般路径：设置 → 应用 → 呵护锁 → 电池/省电 → 允许后台运行（或“不限制”）。\n\n"
@@ -1637,7 +1713,6 @@ public class MainActivity extends AppCompatActivity {
         descLp.setMargins(dp(0), dp(12), dp(0), dp(20));
         box.addView(desc, descLp);
 
-        // 4. 主按钮：尝试打开系统设置（橙色高亮）
         Button btnTry = new Button(this);
         LinearLayout.LayoutParams btnLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(50));
@@ -1659,7 +1734,6 @@ public class MainActivity extends AppCompatActivity {
         });
         box.addView(btnTry);
 
-        // 5. 次按钮：打开应用详情（浅灰底，深绿字）
         Button btnDetails = new Button(this);
         LinearLayout.LayoutParams btn2Lp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(50));
@@ -1682,11 +1756,9 @@ public class MainActivity extends AppCompatActivity {
         });
         box.addView(btnDetails);
 
-        // 6. 取消按钮（浅灰底）
         Button btnCancel = new Button(this);
-        LinearLayout.LayoutParams btn3Lp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT, dp(50));
-        btnCancel.setLayoutParams(btn3Lp);
+        btnCancel.setLayoutParams(new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(50)));
         btnCancel.setText("取消");
         btnCancel.setTextSize(16);
         btnCancel.setTextColor(Color.parseColor("#666666"));
@@ -1777,6 +1849,7 @@ public class MainActivity extends AppCompatActivity {
         return dpm != null && dpm.isAdminActive(adminComponent());
     }
 
+    // 🔴 防卸载保护弹窗（暖米白统一样式）
     private void toggleAdminProtection() {
         DevicePolicyManager dpm = (DevicePolicyManager) getSystemService(Context.DEVICE_POLICY_SERVICE);
         ComponentName admin = adminComponent();
@@ -1785,7 +1858,6 @@ public class MainActivity extends AppCompatActivity {
             return;
         }
         if (dpm.isAdminActive(admin)) {
-            // 1. 外层容器：暖米白背景，大圆角（与其它弹窗统一）
             final AlertDialog[] holder = new AlertDialog[1];
             LinearLayout box = new LinearLayout(this);
             box.setOrientation(LinearLayout.VERTICAL);
@@ -1799,7 +1871,6 @@ public class MainActivity extends AppCompatActivity {
                 box.setBackground(bg);
             } catch (Exception ignored) {}
 
-            // 2. 标题：深绿粗体
             TextView title = new TextView(this);
             title.setText("关闭防卸载保护？");
             title.setTextColor(Color.parseColor("#1E5A46"));
@@ -1808,7 +1879,6 @@ public class MainActivity extends AppCompatActivity {
             title.setGravity(Gravity.CENTER);
             box.addView(title);
 
-            // 3. 正文
             TextView desc = new TextView(this);
             desc.setText("关闭后，本应用会像普通应用一样可以被直接卸载。\n\n"
                     + "如只是想临时卸载，可关闭后再重新开启。");
@@ -1821,7 +1891,6 @@ public class MainActivity extends AppCompatActivity {
             descLp.setMargins(dp(0), dp(12), dp(0), dp(20));
             box.addView(desc, descLp);
 
-            // 4. 主按钮：关闭（橙色）
             Button btnClose = new Button(this);
             LinearLayout.LayoutParams btnLp = new LinearLayout.LayoutParams(
                     LinearLayout.LayoutParams.MATCH_PARENT, dp(50));
@@ -1850,11 +1919,9 @@ public class MainActivity extends AppCompatActivity {
             });
             box.addView(btnClose);
 
-            // 5. 取消按钮（浅灰底）
             Button btnCancel = new Button(this);
-            LinearLayout.LayoutParams btn2Lp = new LinearLayout.LayoutParams(
-                    LinearLayout.LayoutParams.MATCH_PARENT, dp(50));
-            btnCancel.setLayoutParams(btn2Lp);
+            btnCancel.setLayoutParams(new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, dp(50)));
             btnCancel.setText("取消");
             btnCancel.setTextSize(16);
             btnCancel.setTextColor(Color.parseColor("#666666"));
@@ -1881,8 +1948,6 @@ public class MainActivity extends AppCompatActivity {
             dialog.show();
             return;
         }
-
-        // 开启防卸载保护：必须走系统设备管理器授权页
         Intent intent = new Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN);
         intent.putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, admin);
         intent.putExtra(DevicePolicyManager.EXTRA_ADD_EXPLANATION,
@@ -1894,10 +1959,10 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+    // 🔴 设置家长 PIN 弹窗（暖米白 + 密码圆点单行）
     private void showPinDialog() {
         final StringBuilder pin = new StringBuilder();
         final AlertDialog[] holder = new AlertDialog[1];
-
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setGravity(Gravity.CENTER_HORIZONTAL);
@@ -1924,10 +1989,10 @@ public class MainActivity extends AppCompatActivity {
         display.setTextColor(Color.parseColor("#333333"));
         display.setTextSize(28);
         display.setLetterSpacing(0.15f);
-        display.setSingleLine(true);   // 🔴 强制单行，防止折成两行
+        display.setSingleLine(true);
         display.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams displayLp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         displayLp.setMargins(dp(0), dp(16), dp(0), dp(16));
         box.addView(display, displayLp);
 
@@ -1995,16 +2060,36 @@ public class MainActivity extends AppCompatActivity {
 
     private Button pinPadButton(String text) {
         Button b = new Button(this);
-        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(76), dp(56));
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(dp(76), dp(52));
         lp.setMargins(dp(4), dp(4), dp(4), dp(4));
         b.setLayoutParams(lp);
         b.setText(text);
-        b.setTextSize(20);
-        b.setTextColor(getResources().getColor(R.color.btn_text));
-        b.setBackgroundResource(R.drawable.btn_pin_bg);
+        b.setTextSize(18);
+        b.setAllCaps(false);
         b.setFocusable(true);
         b.setClickable(true);
-        b.setAllCaps(false);
+
+        boolean isAction = "保存".equals(text) || "下一步".equals(text);
+        boolean isCancel = "取消".equals(text) || "清除".equals(text);
+
+        if (isAction) {
+            b.setTextColor(Color.WHITE);
+            try {
+                android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+                bg.setColor(Color.parseColor("#D97706"));
+                bg.setCornerRadius(dp(10));
+                b.setBackground(bg);
+            } catch (Exception ignored) {}
+        } else {
+            b.setTextColor(isCancel ? Color.parseColor("#666666") : Color.parseColor("#1E5A46"));
+            try {
+                android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+                bg.setColor(Color.parseColor("#F5F5F5"));
+                bg.setCornerRadius(dp(10));
+                bg.setStroke(dp(1), Color.parseColor("#E0E0E0"));
+                b.setBackground(bg);
+            } catch (Exception ignored) {}
+        }
         return b;
     }
 
@@ -2040,10 +2125,10 @@ public class MainActivity extends AppCompatActivity {
                 }));
     }
 
+    // 🔴 年份输入弹窗（暖米白 + 密码圆点单行）
     private void showYearEntryDialog(String titleText, String actionText, YearCallback callback) {
         final StringBuilder year = new StringBuilder();
         final AlertDialog[] holder = new AlertDialog[1];
-
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setGravity(Gravity.CENTER_HORIZONTAL);
@@ -2079,11 +2164,11 @@ public class MainActivity extends AppCompatActivity {
         display.setTextColor(Color.parseColor("#333333"));
         display.setTextSize(28);
         display.setLetterSpacing(0.15f);
-        display.setSingleLine(true);   // 🔴 强制单行，防止折成两行
+        display.setSingleLine(true);
         display.setGravity(Gravity.CENTER);
         updatePinDots(display, 0);
         LinearLayout.LayoutParams displayLp = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         displayLp.setMargins(dp(0), dp(8), dp(0), dp(12));
         box.addView(display, displayLp);
 
@@ -2222,7 +2307,7 @@ public class MainActivity extends AppCompatActivity {
 
         boolean adminActive = isAdminActive();
         btnAdminProtect.setText(adminActive
-                ? "关闭防卸载保护"
+                ? "关闭防卸载保护（关闭后才能卸载）"
                 : "开启防卸载保护");
         tvAdminHint.setText(adminActive
                 ? "防卸载保护：已开启（卸载前需先在系统设置里停用设备管理器）"
