@@ -97,32 +97,33 @@ public class QuestionBank {
 
     private static Question parseQuestion(JSONObject o) throws Exception {
         Question q = new Question();
-        
+
         q.id = o.optString("questionId", o.optString("id", String.valueOf(System.currentTimeMillis())));
         q.stem = o.optString("prompt", o.optString("question", o.optString("stem", "")));
         q.explanation = o.optString("explanation", "");
-        
+
         q.subject = o.optString("subject", "语文");
         if (q.subject.isEmpty() || q.subject.equals("综合")) q.subject = "语文";
 
-                // 精准提取年级数字，彻底封杀“初一变一年级”的 Bug
-        String gradeStr = o.optString("grade", "");
-q.grade = 1; // 默认兜底
+        // 🔴 精准提取年级数字，同时兼容纯数字和中文年级名
+        String gradeStr = o.optString("grade", "").trim();
+        q.grade = 1; // 默认兜底
 
-// 使用完整的年级名称进行匹配，优先级：初中 > 小学
-if (gradeStr.contains("一年级") || gradeStr.contains("小学一")) q.grade = 1;
-else if (gradeStr.contains("二年级") || gradeStr.contains("小学二")) q.grade = 2;
-else if (gradeStr.contains("三年级") || gradeStr.contains("小学三")) q.grade = 3;
-else if (gradeStr.contains("四年级") || gradeStr.contains("小学四")) q.grade = 4;
-else if (gradeStr.contains("五年级") || gradeStr.contains("小学五")) q.grade = 5;
-else if (gradeStr.contains("六年级") || gradeStr.contains("小学六")) q.grade = 6;
-else if (gradeStr.contains("初一") || gradeStr.contains("七年级") || gradeStr.contains("初中一")) q.grade = 7;
-else if (gradeStr.contains("初二") || gradeStr.contains("八年级") || gradeStr.contains("初中二")) q.grade = 8;
-else if (gradeStr.contains("初三") || gradeStr.contains("九年级") || gradeStr.contains("初中三")) q.grade = 9;
-else if (gradeStr.contains("家长") || gradeStr.contains("通用") || gradeStr.contains("全年级")) q.grade = 0;
+        if (gradeStr.matches("\\d+")) {
+            int g = Integer.parseInt(gradeStr);
+            q.grade = (g >= 1 && g <= 9) ? g : 0;
+        } else if (gradeStr.contains("一年级") || gradeStr.contains("小学一")) q.grade = 1;
+        else if (gradeStr.contains("二年级") || gradeStr.contains("小学二")) q.grade = 2;
+        else if (gradeStr.contains("三年级") || gradeStr.contains("小学三")) q.grade = 3;
+        else if (gradeStr.contains("四年级") || gradeStr.contains("小学四")) q.grade = 4;
+        else if (gradeStr.contains("五年级") || gradeStr.contains("小学五")) q.grade = 5;
+        else if (gradeStr.contains("六年级") || gradeStr.contains("小学六")) q.grade = 6;
+        else if (gradeStr.contains("初一") || gradeStr.contains("七年级") || gradeStr.contains("初中一")) q.grade = 7;
+        else if (gradeStr.contains("初二") || gradeStr.contains("八年级") || gradeStr.contains("初中二")) q.grade = 8;
+        else if (gradeStr.contains("初三") || gradeStr.contains("九年级") || gradeStr.contains("初中三")) q.grade = 9;
+        else if (gradeStr.contains("家长") || gradeStr.contains("通用") || gradeStr.contains("全年级")) q.grade = 0;
 
-// 🔴 关键调试：每次解析都打印，方便在 Logcat 中查看
-Log.d("QuestionBank", "解析年级字符串: '" + gradeStr + "' -> 最终数字: " + q.grade);
+        Log.d("QuestionBank", "解析年级字符串: '" + gradeStr + "' -> 最终数字: " + q.grade);
 
         q.unit = o.optString("scopeTextbook", "通用");
 
@@ -143,15 +144,15 @@ Log.d("QuestionBank", "解析年级字符串: '" + gradeStr + "' -> 最终数字
             }
         }
 
-        String answerStr = o.optString("answer", ""); 
+        String answerStr = o.optString("answer", "");
         int answerIdx = o.optInt("answerIndex", -1);
-        
+
         if (answerStr.length() == 1 && q.options.size() > 0) {
             int index = answerStr.charAt(0) - 'A';
             if (index >= 0 && index < q.options.size()) {
                 q.answer = q.options.get(index);
             } else {
-                q.answer = answerStr; 
+                q.answer = answerStr;
             }
         } else if (answerIdx >= 0 && answerIdx < q.options.size()) {
             q.answer = q.options.get(answerIdx);
@@ -173,7 +174,7 @@ Log.d("QuestionBank", "解析年级字符串: '" + gradeStr + "' -> 最终数字
         }
     }
 
-        private List<Question> filter(int grade, List<String> subjects) {
+    private List<Question> filter(int grade, List<String> subjects) {
         // 🔴 学科别名归一化：UI 上的简称与题库全称对齐
         List<String> normalizedSubjects = new ArrayList<>();
         if (subjects != null) {
@@ -222,7 +223,7 @@ Log.d("QuestionBank", "解析年级字符串: '" + gradeStr + "' -> 最终数字
 
         List<Question> picked = new ArrayList<>();
         List<Question> working = new ArrayList<>(pool);
-        
+
         for (int n = 0; n < count && !working.isEmpty(); n++) {
             int idx = random.nextInt(working.size());
             Question chosen = working.remove(idx);
@@ -242,13 +243,14 @@ Log.d("QuestionBank", "解析年级字符串: '" + gradeStr + "' -> 最终数字
         // 🔴 核心修改：绝不再去借用其他年级的题目，直接返回 -1
         return -1;
     }
-      // 🔴 核心透视：统计题库里真实的年级和学科分布
+
+    // 🔴 核心透视：统计题库里真实的年级和学科分布
     public String getDebugStats() {
         if (all.isEmpty()) return "题库为空(0题)";
-        
+
         java.util.Map<Integer, Integer> gradeCounts = new java.util.HashMap<>();
         java.util.Map<String, Integer> subjectCounts = new java.util.HashMap<>();
-        
+
         for (Question q : all) {
             gradeCounts.put(q.grade, gradeCounts.getOrDefault(q.grade, 0) + 1);
             subjectCounts.put(q.subject, subjectCounts.getOrDefault(q.subject, 0) + 1);
@@ -256,4 +258,3 @@ Log.d("QuestionBank", "解析年级字符串: '" + gradeStr + "' -> 最终数字
         return "真实年级分布: " + gradeCounts.toString() + "\n真实学科分布: " + subjectCounts.toString();
     }
 }
-  
