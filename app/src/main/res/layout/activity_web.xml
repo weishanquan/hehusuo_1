@@ -1,45 +1,48 @@
 <?xml version="1.0" encoding="utf-8"?>
-<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
+    android:orientation="vertical"
     android:background="#FCF9F2"
     android:fitsSystemWindows="true">
 
-    <!-- 顶部暖米白标题栏（只保留一个标题，不重复） -->
-    <LinearLayout
+    <!-- 顶部单行标题栏：只保留“VIP 购买”，不再出现“呵护锁” -->
+    <RelativeLayout
         android:id="@+id/topBar"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_alignParentTop="true"
+        android:layout_height="52dp"
         android:background="#FCF9F2"
-        android:gravity="center_vertical"
-        android:minHeight="52dp"
-        android:orientation="horizontal"
-        android:paddingHorizontal="16dp"
-        android:paddingTop="8dp"
-        android:paddingBottom="8dp"
-        android:elevation="2dp">
+        android:paddingStart="16dp"
+        android:paddingEnd="12dp">
 
         <TextView
-            android:layout_width="0dp"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
+            android:layout_centerVertical="true"
             android:text="VIP 购买"
             android:textColor="#1E5A46"
             android:textSize="18sp"
             android:textStyle="bold" />
 
-        <!-- 关闭按钮：保留 id ivClose，类型 ImageView 不变 -->
+        <!-- 关闭按钮：透明底 + 简洁叉，不再用橙色方块 -->
         <ImageView
             android:id="@+id/ivClose"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
-            android:padding="10dp"
+            android:layout_width="36dp"
+            android:layout_height="36dp"
+            android:layout_alignParentEnd="true"
+            android:layout_centerVertical="true"
+            android:padding="8dp"
             android:src="@android:drawable/ic_menu_close_clear_cancel"
             android:tint="#666666"
-            android:background="@drawable/btn_settings_bg"
+            android:background="@android:color/transparent"
             android:contentDescription="关闭" />
-    </LinearLayout>
+    </RelativeLayout>
+
+    <!-- 细分割线 -->
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="#E5E0D5" />
 
     <!-- 加载进度条 -->
     <ProgressBar
@@ -47,16 +50,15 @@
         style="?android:attr/progressBarStyleHorizontal"
         android:layout_width="match_parent"
         android:layout_height="3dp"
-        android:layout_below="@id/topBar"
         android:progressTint="#D97706" />
 
-    <!-- WebView：从进度条下方开始，底部加 padding 防止内容贴边 -->
+    <!-- WebView：填满剩余空间，底部留出安全距离 -->
     <WebView
         android:id="@+id/webView"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:layout_below="@id/progressBar"
+        android:layout_height="0dp"
+        android:layout_weight="1"
         android:background="#FCF9F2"
         android:paddingBottom="16dp"
         android:clipToPadding="false" />
-</RelativeLayout>
+</LinearLayout>
