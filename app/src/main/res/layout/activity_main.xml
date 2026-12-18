@@ -676,6 +676,39 @@
                     <TextView android:id="@+id/tvStatWrongOverview" android:layout_width="match_parent" android:layout_height="wrap_content"
                         android:text="暂无错题记录" android:textColor="#666666" android:textSize="14sp" />
                 </LinearLayout>
+                    <LinearLayout
+                        android:id="@+id/llWrongOverviewList"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical" />
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center"
+                        android:layout_marginTop="8dp">
+                        <Button
+                            android:id="@+id/btnWrongPrev"
+                            android:layout_width="wrap_content"
+                            android:layout_height="40dp"
+                            android:text="上一页"
+                            android:textSize="14sp" />
+                        <TextView
+                            android:id="@+id/tvWrongPage"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:layout_marginHorizontal="16dp"
+                            android:text="1/1"
+                            android:textColor="#666666"
+                            android:textSize="14sp" />
+                        <Button
+                            android:id="@+id/btnWrongNext"
+                            android:layout_width="wrap_content"
+                            android:layout_height="40dp"
+                            android:text="下一页"
+                            android:textSize="14sp" />
+                    </LinearLayout>
 
             </LinearLayout>
 
