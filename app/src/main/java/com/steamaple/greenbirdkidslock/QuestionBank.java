@@ -174,26 +174,40 @@ Log.d("QuestionBank", "解析年级字符串: '" + gradeStr + "' -> 最终数字
     }
 
         private List<Question> filter(int grade, List<String> subjects) {
+        // 🔴 学科别名归一化：UI 上的简称与题库全称对齐
+        List<String> normalizedSubjects = new ArrayList<>();
+        if (subjects != null) {
+            for (String s : subjects) {
+                if (s == null) continue;
+                String t = s.trim();
+                if (t.equals("道法") || t.equals("政治") || t.equals("品德")) {
+                    normalizedSubjects.add("道德与法治");
+                } else {
+                    normalizedSubjects.add(t);
+                }
+            }
+        }
+
         List<Question> out = new ArrayList<>();
         for (Question q : all) {
             // 1. 如果是独立抽取生活安全题
             if (grade == -1) {
-                boolean isLifeSafety = q.subject.contains("安全") || q.subject.contains("急救") || 
-                                       q.subject.contains("饮食") || q.subject.contains("健康") || 
-                                       q.subject.contains("睡眠") || q.subject.contains("亲子") || 
-                                       q.subject.contains("洗晒") || q.subject.contains("收纳") || 
+                boolean isLifeSafety = q.subject.contains("安全") || q.subject.contains("急救") ||
+                                       q.subject.contains("饮食") || q.subject.contains("健康") ||
+                                       q.subject.contains("睡眠") || q.subject.contains("亲子") ||
+                                       q.subject.contains("洗晒") || q.subject.contains("收纳") ||
                                        q.subject.contains("维修") || q.subject.equals("家长趣味");
                 if (isLifeSafety) out.add(q);
                 continue;
             }
 
-            // 2. 严格匹配年级：如果是 5 年级，必须出 5 年级（或通用 0 年级）的题，其他年级的一概不要！
+            // 2. 严格匹配年级：必须是本年级或通用（grade==0）
             if (q.grade != 0 && q.grade != grade) {
-                continue; 
+                continue;
             }
 
-            // 3. 严格匹配学科
-            if (subjects != null && !subjects.contains(q.subject)) {
+            // 3. 匹配学科（用归一化后的列表）
+            if (subjects != null && !normalizedSubjects.contains(q.subject)) {
                 continue;
             }
 
