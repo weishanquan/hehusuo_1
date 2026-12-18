@@ -45,12 +45,12 @@ public class WebActivity extends AppCompatActivity {
             @Override
             public void onPageFinished(WebView view, String url) {
                 super.onPageFinished(view, url);
-                // 兜底：网页底部留白 + 超大标题字号收敛
                 view.evaluateJavascript(
                         "javascript:(function(){" +
-                        "if(document.body){document.body.style.paddingBottom='40px';}" +
-                        "var h=document.querySelector('h1');" +
-                        "if(h){h.style.fontSize='24px';h.style.lineHeight='1.3';}" +
+                        "document.body.style.paddingBottom='48px';" +
+                        "document.body.style.paddingTop='12px';" +
+                        "var hs=document.querySelectorAll('h1,.vip-title,.big-title');" +
+                        "for(var i=0;i<hs.length;i++){hs[i].style.fontSize='24px';hs[i].style.lineHeight='1.3';}" +
                         "})()", null);
             }
         });
