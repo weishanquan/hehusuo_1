@@ -511,20 +511,25 @@ public class LockScreenActivity extends AppCompatActivity {
 
         // 4. 🔴 重点：彻底删除了去其他年级借题目的逻辑！
         // 如果严格筛选后依然没有题，就直接告诉家长，绝不乱出题
-        if (round.isEmpty()) {
+                if (round.isEmpty()) {
+            // 调试信息只打到 Logcat，不直接怼到用户界面上
             String debugStats = bank.getDebugStats();
-            String errorMsg = "";
-            
-            // 如果当前选的年级不在题库的统计范围内，说明是忘了点同步
-            if (!debugStats.contains(String.valueOf(grade))) {
-                errorMsg = "题库中缺少" + grade + "年级的题！\n请去【设置】页勾选" + grade + "年级，并点击“从云端同步题库”。\n\n当前题库详情：\n" + debugStats;
-            } else {
-                errorMsg = "当前年级题库异常，请联系管理员。\n" + debugStats;
-            }
+            Log.w(TAG, "题库为空，年级=" + grade + "，学科=" + subjects + "，统计=" + debugStats);
 
+            // 面向用户的友好引导语
+            String errorMsg = "当前还没有配置好这个年级的题目。\n\n"
+                    + "请点击下方「家长解锁」，\n"
+                    + "进入设置页选择对应年级并\n"
+                    + "点击「从云端同步题库」即可。";
+
+            tvStem.setTextSize(18);
             tvStem.setText(errorMsg);
-            tvProgress.setText("");
+            tvStem.setLineSpacing(8f, 1f);
+            tvSubject.setVisibility(View.GONE);
+            tvFeedback.setVisibility(View.GONE);
+            tvProgress.setText("提示：同步题库需要联网");
             for (Button b : optionButtons) b.setVisibility(View.GONE);
+            if (btnParentUnlock != null) btnParentUnlock.setEnabled(true);
             return;
         }
         
