@@ -1923,7 +1923,8 @@ public class MainActivity extends AppCompatActivity {
         display.setText("○  ○  ○  ○");
         display.setTextColor(Color.parseColor("#333333"));
         display.setTextSize(28);
-        display.setLetterSpacing(0.3f);
+        display.setLetterSpacing(0.15f);
+        display.setSingleLine(true);   // 🔴 强制单行，防止折成两行
         display.setGravity(Gravity.CENTER);
         LinearLayout.LayoutParams displayLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
@@ -2077,7 +2078,8 @@ public class MainActivity extends AppCompatActivity {
         final TextView display = new TextView(this);
         display.setTextColor(Color.parseColor("#333333"));
         display.setTextSize(28);
-        display.setLetterSpacing(0.3f);
+        display.setLetterSpacing(0.15f);
+        display.setSingleLine(true);   // 🔴 强制单行，防止折成两行
         display.setGravity(Gravity.CENTER);
         updatePinDots(display, 0);
         LinearLayout.LayoutParams displayLp = new LinearLayout.LayoutParams(
