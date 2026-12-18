@@ -7,6 +7,7 @@ import android.content.pm.PackageManager;
 import android.os.Build;
 import android.provider.Settings;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 import java.io.File;
@@ -60,10 +61,14 @@ public class PrefManager {
     private static final String KEY_STABLE_DEVICE_ID = "stable_device_id";   // 不随卸载变的设备指纹
     private static final String KEY_TRIAL_SYNCED_AT = "trial_synced_at";     // 上次同步时间
 
+    // 🔴 错题本（新增）
+    private static final String KEY_WRONG_QUESTIONS = "wrong_questions_json";
+
     private static final boolean DEFAULT_AUTO_START = true;
     private static final int DEFAULT_INTERVAL_MIN = 10;
     public static final int DEFAULT_INTERVAL_SECONDS = 10 * 60;
     // 补上MainActivity引用的常量，解决找不到符号
+    // 🔴 修复：测试用间隔应为 10 秒，不能等于默认 10 分钟
     public static final int TEST_INTERVAL_SECONDS = 10;
     private static final int DEFAULT_UNLOCK_COUNT = 3;
     private static final String DEFAULT_PARENT_PIN = "1234";
@@ -78,6 +83,8 @@ public class PrefManager {
 
     // 🔴 试用期同步间隔：24 小时
     private static final long TRIAL_SYNC_INTERVAL_MS = 24L * 60 * 60 * 1000;
+    // 🔴 错题本最大保留数量，防止 SharedPreferences 无限膨胀
+    private static final int MAX_WRONG_QUESTIONS = 300;
 
     private Context mContext;
 
@@ -247,6 +254,89 @@ public class PrefManager {
     }
     public int getSubCount(String subject) { return prefs.getInt("sub_" + subject + "_count", 0); }
     public int getSubCorrect(String subject) { return prefs.getInt("sub_" + subject + "_correct", 0); }
+
+    // ==================== 🔴 错题本（新增） ====================
+
+    /**
+     * 记录一道错题：
+     * - 以题干（stem）为唯一键去重；
+     * - 重复答错则 count + 1，并更新最近时间、学科、正确答案；
+     * - 超过 MAX_WRONG_QUESTIONS 时移除答错次数最少 / 最旧的条目，防止无限膨胀。
+     */
+    public synchronized void recordWrongQuestion(String subject, String stem, String answer) {
+        if (stem == null || stem.trim().isEmpty()) return;
+
+        JSONArray arr = getWrongQuestionsArray();
+        long now = System.currentTimeMillis();
+        boolean found = false;
+
+        try {
+            for (int i = 0; i < arr.length(); i++) {
+                JSONObject o = arr.optJSONObject(i);
+                if (o == null) continue;
+                if (stem.equals(o.optString("stem", ""))) {
+                    int count = o.optInt("count", 0) + 1;
+                    o.put("count", count);
+                    o.put("last_wrong", now);
+                    o.put("answer", answer == null ? "" : answer);
+                    o.put("subject", subject == null ? "" : subject);
+                    arr.put(i, o);
+                    found = true;
+                    break;
+                }
+            }
+
+            if (!found) {
+                JSONObject o = new JSONObject();
+                o.put("subject", subject == null ? "" : subject);
+                o.put("stem", stem);
+                o.put("answer", answer == null ? "" : answer);
+                o.put("count", 1);
+                o.put("last_wrong", now);
+                arr.put(o);
+            }
+
+            // 容量控制：超限时丢弃最不顽固的（count 最小、其次 last_wrong 最旧）
+            if (arr.length() > MAX_WRONG_QUESTIONS) {
+                java.util.List<JSONObject> list = new java.util.ArrayList<>();
+                for (int i = 0; i < arr.length(); i++) {
+                    JSONObject o = arr.optJSONObject(i);
+                    if (o != null) list.add(o);
+                }
+                java.util.Collections.sort(list, (a, b) -> {
+                    int c = a.optInt("count", 0) - b.optInt("count", 0);
+                    if (c != 0) return c;
+                    return Long.compare(a.optLong("last_wrong", 0), b.optLong("last_wrong", 0));
+                });
+                int drop = list.size() - MAX_WRONG_QUESTIONS;
+                JSONArray trimmed = new JSONArray();
+                for (int i = drop; i < list.size(); i++) {
+                    trimmed.put(list.get(i));
+                }
+                arr = trimmed;
+            }
+        } catch (Exception ignored) {
+        }
+
+        prefs.edit().putString(KEY_WRONG_QUESTIONS, arr.toString()).apply();
+    }
+
+    public JSONArray getWrongQuestionsArray() {
+        String raw = prefs.getString(KEY_WRONG_QUESTIONS, "[]");
+        try {
+            return new JSONArray(raw);
+        } catch (Exception e) {
+            return new JSONArray();
+        }
+    }
+
+    public int getWrongQuestionDistinctCount() {
+        return getWrongQuestionsArray().length();
+    }
+
+    public void clearWrongQuestions() {
+        prefs.edit().putString(KEY_WRONG_QUESTIONS, "[]").apply();
+    }
 
     public int getIntervalSeconds() {
         if (!prefs.contains(KEY_INTERVAL_SEC) && prefs.contains(KEY_INTERVAL_MIN)) {
