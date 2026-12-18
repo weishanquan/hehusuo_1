@@ -3,10 +3,14 @@ package com.steamaple.greenbirdkidslock;
 import android.app.AlertDialog;
 import android.app.Dialog;
 import android.content.Intent;
+import android.graphics.Color;
+import android.graphics.Typeface;
+import android.graphics.drawable.GradientDrawable;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
 import android.util.Log;
+import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
 import android.view.WindowManager;
@@ -16,6 +20,7 @@ import android.webkit.WebView;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.ImageView;
+import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.TextView;
 import android.widget.Toast;
@@ -194,7 +199,7 @@ public class LockScreenActivity extends AppCompatActivity {
                 updatePinDisplay();
             }
         });
-        
+
         findViewById(R.id.btnPinBack).setOnClickListener(v -> {
             handler.removeCallbacks(pinWrongRunnable);
 
@@ -238,7 +243,6 @@ public class LockScreenActivity extends AppCompatActivity {
         layoutPin.setVisibility(View.GONE);
 
         View dialogView = LayoutInflater.from(this).inflate(R.layout.dialog_vip_expired, null);
-        TextView tvTitle = dialogView.findViewById(R.id.tvTitle);
         TextView tvMessage = dialogView.findViewById(R.id.tvMessage);
         Button btnGetCode = dialogView.findViewById(R.id.btnGetCode);
         Button btnInputCode = dialogView.findViewById(R.id.btnInputCode);
@@ -317,56 +321,58 @@ public class LockScreenActivity extends AppCompatActivity {
     }
 
     private void showVipInputDialog() {
-        // 外层容器：暖米白圆角卡片
-        android.widget.LinearLayout box = new android.widget.LinearLayout(this);
-        box.setOrientation(android.widget.LinearLayout.VERTICAL);
-        box.setGravity(android.view.Gravity.CENTER_HORIZONTAL);
-        int pad = (int) (24 * getResources().getDisplayMetrics().density);
+        final AlertDialog[] holder = new AlertDialog[1];
+        int pad = dp(24);
+
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setGravity(Gravity.CENTER_HORIZONTAL);
         box.setPadding(pad, pad, pad, pad);
 
-        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
-        bg.setColor(android.graphics.Color.parseColor("#FCF9F2"));
+        GradientDrawable bg = new GradientDrawable();
+        bg.setColor(Color.parseColor("#FCF9F2"));
         bg.setCornerRadius(pad);
         box.setBackground(bg);
 
         TextView title = new TextView(this);
         title.setText("激活 VIP");
-        title.setTextColor(android.graphics.Color.parseColor("#1E5A46"));
+        title.setTextColor(Color.parseColor("#1E5A46"));
         title.setTextSize(20);
-        title.setTypeface(null, android.graphics.Typeface.BOLD);
-        title.setGravity(android.view.Gravity.CENTER);
+        title.setTypeface(null, Typeface.BOLD);
+        title.setGravity(Gravity.CENTER);
         box.addView(title);
 
         final EditText input = new EditText(this);
         input.setHint("请输入激活码\n例如：VIP1-XXXX-XXXX");
-        input.setHintTextColor(android.graphics.Color.parseColor("#999999"));
-        input.setTextColor(android.graphics.Color.parseColor("#333333"));
+        input.setHintTextColor(Color.parseColor("#999999"));
+        input.setTextColor(Color.parseColor("#333333"));
         input.setTextSize(15);
         input.setSingleLine(false);
         input.setMinLines(2);
-        input.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        input.setGravity(Gravity.CENTER_VERTICAL);
         input.setPadding(pad / 2, pad / 2, pad / 2, pad / 2);
-        android.widget.LinearLayout.LayoutParams inputLp = new android.widget.LinearLayout.LayoutParams(
-                android.widget.LinearLayout.LayoutParams.MATCH_PARENT,
-                android.widget.LinearLayout.LayoutParams.WRAP_CONTENT);
+        LinearLayout.LayoutParams inputLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         inputLp.setMargins(0, pad / 2, 0, pad);
         input.setLayoutParams(inputLp);
-        android.graphics.drawable.GradientDrawable inputBg = new android.graphics.drawable.GradientDrawable();
-        inputBg.setColor(android.graphics.Color.parseColor("#F5F5F5"));
+        GradientDrawable inputBg = new GradientDrawable();
+        inputBg.setColor(Color.parseColor("#F5F5F5"));
         inputBg.setCornerRadius(pad / 2);
-        inputBg.setStroke(2, android.graphics.Color.parseColor("#E0E0E0"));
+        inputBg.setStroke(dp(1), Color.parseColor("#E0E0E0"));
         input.setBackground(inputBg);
         box.addView(input);
 
         Button btnOk = new Button(this);
         btnOk.setText("激活");
         btnOk.setTextSize(16);
-        btnOk.setTextColor(android.graphics.Color.WHITE);
+        btnOk.setTextColor(Color.WHITE);
         btnOk.setAllCaps(false);
-        btnOk.setLayoutParams(new android.widget.LinearLayout.LayoutParams(
-                android.widget.LinearLayout.LayoutParams.MATCH_PARENT, pad * 2));
-        android.graphics.drawable.GradientDrawable okBg = new android.graphics.drawable.GradientDrawable();
-        okBg.setColor(android.graphics.Color.parseColor("#D97706"));
+        LinearLayout.LayoutParams okLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(50));
+        okLp.setMargins(0, 0, 0, pad / 2);
+        btnOk.setLayoutParams(okLp);
+        GradientDrawable okBg = new GradientDrawable();
+        okBg.setColor(Color.parseColor("#D97706"));
         okBg.setCornerRadius(pad / 2);
         btnOk.setBackground(okBg);
         box.addView(btnOk);
@@ -374,20 +380,19 @@ public class LockScreenActivity extends AppCompatActivity {
         Button btnCancel = new Button(this);
         btnCancel.setText("取消");
         btnCancel.setTextSize(16);
-        btnCancel.setTextColor(android.graphics.Color.parseColor("#666666"));
+        btnCancel.setTextColor(Color.parseColor("#666666"));
         btnCancel.setAllCaps(false);
-        android.widget.LinearLayout.LayoutParams cancelLp = new android.widget.LinearLayout.LayoutParams(
-                android.widget.LinearLayout.LayoutParams.MATCH_PARENT, pad * 2);
-        cancelLp.setMargins(0, pad / 2, 0, 0);
-        btnCancel.setLayoutParams(cancelLp);
-        android.graphics.drawable.GradientDrawable cancelBg = new android.graphics.drawable.GradientDrawable();
-        cancelBg.setColor(android.graphics.Color.parseColor("#F5F5F5"));
+        btnCancel.setLayoutParams(new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, dp(50)));
+        GradientDrawable cancelBg = new GradientDrawable();
+        cancelBg.setColor(Color.parseColor("#F5F5F5"));
         cancelBg.setCornerRadius(pad / 2);
-        cancelBg.setStroke(2, android.graphics.Color.parseColor("#E0E0E0"));
+        cancelBg.setStroke(dp(1), Color.parseColor("#E0E0E0"));
         btnCancel.setBackground(cancelBg);
         box.addView(btnCancel);
 
         AlertDialog dialog = new AlertDialog.Builder(this).setView(box).create();
+        holder[0] = dialog;
 
         btnOk.setOnClickListener(v -> {
             String code = input.getText().toString().trim();
@@ -410,6 +415,10 @@ public class LockScreenActivity extends AppCompatActivity {
         dialog.show();
     }
 
+    private int dp(int v) {
+        return (int) (v * getResources().getDisplayMetrics().density);
+    }
+
     private void verifyVipCode(String code) {
         new Thread(() -> {
             try {
@@ -418,7 +427,9 @@ public class LockScreenActivity extends AppCompatActivity {
                 conn.setRequestMethod("POST");
                 conn.setDoOutput(true);
                 conn.setRequestProperty("Content-Type", "application/x-www-form-urlencoded");
-                String postData = "code=" + URLEncoder.encode(code, "UTF-8");
+                // 🔴 同步带上 stable_device_id，让服务端 bind_vip_to_device 生效
+                String postData = "code=" + URLEncoder.encode(code, "UTF-8")
+                        + "&device_id=" + URLEncoder.encode(pref.getStableDeviceId(), "UTF-8");
                 try (OutputStream os = conn.getOutputStream()) {
                     os.write(postData.getBytes("UTF-8"));
                 }
@@ -448,12 +459,12 @@ public class LockScreenActivity extends AppCompatActivity {
                     runOnUiThread(() -> {
                         pref.setVipExpireTime(finalValidDays);
                         Toast.makeText(this, "激活成功！有效期已增加 " + finalValidDays + " 天", Toast.LENGTH_LONG).show();
-                        recreate(); 
+                        recreate();
                     });
                 } else {
                     runOnUiThread(() -> {
                         Toast.makeText(this, "激活失败，激活码无效或已被使用", Toast.LENGTH_SHORT).show();
-                        showVipInputDialog(); 
+                        showVipInputDialog();
                     });
                 }
                 conn.disconnect();
@@ -465,7 +476,7 @@ public class LockScreenActivity extends AppCompatActivity {
             }
         }).start();
     }
-    
+
     // ==================== 出题 ====================
 
     private void loadRound() {
@@ -483,7 +494,7 @@ public class LockScreenActivity extends AppCompatActivity {
         int grade = pref.getGrade();
         String filterSubjectsStr = pref.getFilterSubjects();
         List<String> subjects = new ArrayList<>();
-        
+
         if (filterSubjectsStr != null && !filterSubjectsStr.isEmpty()) {
             for (String s : filterSubjectsStr.split(",")) {
                 if (!s.trim().isEmpty() && !s.equals("生活安全")) {
@@ -496,11 +507,11 @@ public class LockScreenActivity extends AppCompatActivity {
 
         boolean includeLife = filterSubjectsStr != null && filterSubjectsStr.contains("生活安全");
 
-        // 2. 尝试拉取普通年级+普通学科题（内部 filter 会严格比对数字）
+        // 2. 尝试拉取普通年级+普通学科题
         round = bank.getRound(grade, subjects, requiredCount, pref.getMasteryJson());
         bankNotice = "";
 
-        // 3. 如果没拉够（说明这个年级题不够），且勾选了生活安全，加入生活安全题
+        // 3. 如果没拉够，且勾选了生活安全，加入生活安全题
         if (round.size() < requiredCount && includeLife) {
             List<QuestionBank.Question> lifeRound = bank.getRound(-1, null, requiredCount - round.size(), pref.getMasteryJson());
             if (!lifeRound.isEmpty()) {
@@ -509,14 +520,11 @@ public class LockScreenActivity extends AppCompatActivity {
             }
         }
 
-        // 4. 🔴 重点：彻底删除了去其他年级借题目的逻辑！
-        // 如果严格筛选后依然没有题，就直接告诉家长，绝不乱出题
-                if (round.isEmpty()) {
-            // 调试信息只打到 Logcat，不直接怼到用户界面上
+        // 4. 🔴 题库为空：不打调试 Map 到界面，只打 Logcat，给友好提示
+        if (round.isEmpty()) {
             String debugStats = bank.getDebugStats();
             Log.w(TAG, "题库为空，年级=" + grade + "，学科=" + subjects + "，统计=" + debugStats);
 
-            // 面向用户的友好引导语
             String errorMsg = "当前还没有配置好这个年级的题目。\n\n"
                     + "请点击下方「家长解锁」，\n"
                     + "进入设置页选择对应年级并\n"
@@ -532,7 +540,7 @@ public class LockScreenActivity extends AppCompatActivity {
             if (btnParentUnlock != null) btnParentUnlock.setEnabled(true);
             return;
         }
-        
+
         // 5. 正常出题
         roundIndex = 0;
         loadCurrent();
@@ -541,10 +549,15 @@ public class LockScreenActivity extends AppCompatActivity {
     private void loadCurrent() {
         current = round.get(roundIndex);
         currentOptions = current.options;
+
+        // 🔴 异常页可能把 tvSubject 隐藏过，正常出题时恢复
+        tvSubject.setVisibility(View.VISIBLE);
+
         tvSubject.setText(current.subject + " · " + (current.unit != null ? current.unit : "通用"));
         tvStem.setText(current.stem);
-        // 🔴 收敛题干字号：长题干 18sp，短题干最多 22sp（去掉粗体后更清爽）
+        // 🔴 收敛题干字号：长题干 18sp，短题干最多 22sp
         tvStem.setTextSize(current.stem.length() > 16 ? 18 : 22);
+        tvStem.setLineSpacing(6f, 1f);
 
         double maxOptionWidth = 0;
         for (String o : currentOptions) {
@@ -602,6 +615,9 @@ public class LockScreenActivity extends AppCompatActivity {
             }
         } else {
             pref.recordAnswer(current.knowledge, false);
+            // 🔴 写入错题本：按题干去重，累加答错次数
+            pref.recordWrongQuestion(current.subject, current.stem, current.answer);
+
             optionButtons[index].setBackgroundResource(R.drawable.btn_option_wrong);
             for (int i = 0; i < currentOptions.size(); i++) {
                 if (currentOptions.get(i).equals(current.answer)) {
@@ -638,7 +654,7 @@ public class LockScreenActivity extends AppCompatActivity {
         pref.setHomeAliasEnabled(this, false);
         pref.resetPinFailures();
         pref.startTimerSeconds(pref.getIntervalSeconds());
-        LockService.requestFreeWindow(this); 
+        LockService.requestFreeWindow(this);
         finishAffinity();
     }
 
@@ -649,7 +665,7 @@ public class LockScreenActivity extends AppCompatActivity {
         pref.stopTimer();
         pref.resetPinFailures();
         pref.resetSecurityFailures();
-        LockService.requestUnlock(this); 
+        LockService.requestUnlock(this);
         Toast.makeText(this, "已切换到家长模式，不再弹题", Toast.LENGTH_SHORT).show();
         if (parentGate) {
             Intent intent = new Intent(this, MainActivity.class);
@@ -879,7 +895,7 @@ public class LockScreenActivity extends AppCompatActivity {
                 return;
             }
             layoutPin.setVisibility(View.GONE);
-            
+
             if (isVipBlocked) {
                 finishAffinity();
             } else {
@@ -901,7 +917,7 @@ public class LockScreenActivity extends AppCompatActivity {
         super.onPause();
         sShowing = false;
         LockService.setLockScreenVisible(false);
-        
+
         if (pref.isLocked() && !isShowingWeb) {
             handler.postDelayed(reLockRunnable, RELOCK_DELAY_MS);
         }
