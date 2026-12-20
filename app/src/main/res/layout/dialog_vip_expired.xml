@@ -33,7 +33,7 @@
         android:layout_height="50dp"
         android:text="获取激活码"
         android:textSize="16sp"
-        android:textColor="#ffffff"
+        android:textColor="#FFFFFF"
         android:background="@drawable/btn_option_bg"
         android:paddingVertical="12dp"/>
 
@@ -43,8 +43,20 @@
         android:layout_height="50dp"
         android:text="输入激活码"
         android:textSize="16sp"
-        android:background="@drawable/btn_settings_bg"
         android:textColor="#FFFFFF"
+        android:background="@drawable/btn_option_bg"
+        android:paddingVertical="12dp"
+        android:layout_marginTop="12dp"/>
+
+    <!-- 新增：家长出题 -->
+    <Button
+        android:id="@+id/btnParentQuiz"
+        android:layout_width="match_parent"
+        android:layout_height="50dp"
+        android:text="家长出题"
+        android:textSize="16sp"
+        android:textColor="#FFFFFF"
+        android:background="@drawable/btn_option_bg"
         android:paddingVertical="12dp"
         android:layout_marginTop="12dp"/>
 
@@ -54,8 +66,8 @@
         android:layout_height="50dp"
         android:text="家长解锁"
         android:textSize="16sp"
-        android:background="@drawable/btn_settings_bg"
         android:textColor="#FFFFFF"
+        android:background="@drawable/btn_option_bg"
         android:paddingVertical="12dp"
         android:layout_marginTop="12dp"/>
 </LinearLayout>
