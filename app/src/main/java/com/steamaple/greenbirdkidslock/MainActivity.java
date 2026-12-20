@@ -217,7 +217,7 @@ public class MainActivity extends AppCompatActivity {
         if (pref.isVipValid()) {
             long remainDays = (pref.getVipExpireTime() - System.currentTimeMillis()) / (1000 * 60 * 60 * 24);
             tvVipTitle.setText("VIP 会员生效中");
-            tvVipTitle.setTextColor(getResources().getColor(android.R.color.holo_green_dark));
+            tvVipTitle.setTextColor(Color.parseColor("#E53935"));
             tvVipSubtitle.setText("剩余有效期：" + Math.max(1, remainDays) + " 天。感谢您的支持！");
             btnBuyVip.setText("续费");
         } else if (!pref.isTrialExpired()) {
@@ -602,7 +602,7 @@ public class MainActivity extends AppCompatActivity {
                         if (tvMineVipStatus != null && pref.isVipValid()) {
                             long remainDays = (pref.getVipExpireTime() - System.currentTimeMillis()) / (1000 * 60 * 60 * 24);
                             tvMineVipStatus.setText("VIP 生效中 (剩余 " + Math.max(1, remainDays) + " 天)");
-                            tvMineVipStatus.setTextColor(Color.parseColor("#4CAF50"));
+                            tvMineVipStatus.setTextColor(Color.parseColor("#E53935"));
                         }
                     });
                 }
@@ -1105,7 +1105,7 @@ public class MainActivity extends AppCompatActivity {
         }
 
         tvPreview.setText(sb.toString());
-        tvPreview.setTextColor(Color.parseColor("#1E5A46"));
+        tvPreview.setTextColor(Color.parseColor("#E53935"));
     }
 
     private void syncBankFromCloud() {
@@ -2286,7 +2286,10 @@ public class MainActivity extends AppCompatActivity {
         }
 
         tvInterval.setText("出题间隔（自由观看）：" + formatInterval(pref.getIntervalSeconds()));
+        tvInterval.setTextColor(Color.parseColor("#E53935"));
+
         tvUnlockCount.setText("解锁题数：" + pref.getUnlockCount() + " 道连续答对");
+        tvUnlockCount.setTextColor(Color.parseColor("#E53935"));
 
         if (pref.isLocked()) {
             tvStatus.setText("当前状态：已锁屏");
@@ -2305,7 +2308,7 @@ public class MainActivity extends AppCompatActivity {
             }
         } else {
             tvStatus.setText("当前状态：待命");
-            tvStatus.setTextColor(getResources().getColor(R.color.text_secondary));
+            tvStatus.setTextColor(Color.parseColor("#E53935"));
             tvRemaining.setText("");
         }
 
