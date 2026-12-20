@@ -462,7 +462,7 @@ public class PrefManager {
         // 2. 本地兜底
         long first = getFirstLaunchTime();
         long diffDays = (now - first) / (1000 * 60 * 60 * 24);
-        return diffDays >= 7;
+        return diffDays >= 0;
     }
 
     // ==================== VIP 相关（新增毫秒级覆盖） ====================
