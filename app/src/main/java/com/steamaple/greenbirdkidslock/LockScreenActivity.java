@@ -58,6 +58,11 @@ public class LockScreenActivity extends AppCompatActivity {
     // 核心：记录当前是否处于 VIP 拦截状态
     private boolean isVipBlocked = false;
 
+    // 🔴 区分「家长出题」与「家长解锁」
+    // true  = 家长出题验证（验证后留在锁屏答题，不切家长模式）
+    // false = 家长解锁（切家长模式并退出锁屏）
+    private boolean pinForQuiz = false;
+
     // 本轮状态
     private List<QuestionBank.Question> round;
     private int roundIndex = 0;
@@ -135,7 +140,7 @@ public class LockScreenActivity extends AppCompatActivity {
 
         initViews();
 
-        // VIP 拦截判断逻辑
+        // VIP 拦截判断逻辑（每次锁屏都会重新判定，到期则重新弹窗）
         isVipBlocked = (!parentGate && !pref.isVipValid() && pref.isTrialExpired());
 
         if (isVipBlocked) {
@@ -203,6 +208,17 @@ public class LockScreenActivity extends AppCompatActivity {
         findViewById(R.id.btnPinBack).setOnClickListener(v -> {
             handler.removeCallbacks(pinWrongRunnable);
 
+            // 🔴 家长出题验证时，点“返回”回到 VIP 到期弹窗
+            if (pinForQuiz) {
+                pinForQuiz = false;
+                pinInput.setLength(0);
+                updatePinDisplay();
+                layoutPin.setVisibility(View.GONE);
+                isVipBlocked = true;
+                showVipExpiredDialog();
+                return;
+            }
+
             if (parentGate) {
                 finish();
                 return;
@@ -236,7 +252,7 @@ public class LockScreenActivity extends AppCompatActivity {
         findViewById(R.id.btnQFather).setOnClickListener(v -> selectRecoveryQuestion(2));
     }
 
-    // ==================== VIP 激活弹窗逻辑 ====================
+    // ==================== VIP 到期弹窗 ====================
 
     private void showVipExpiredDialog() {
         layoutMain.setVisibility(View.GONE);
@@ -246,6 +262,7 @@ public class LockScreenActivity extends AppCompatActivity {
         TextView tvMessage = dialogView.findViewById(R.id.tvMessage);
         Button btnGetCode = dialogView.findViewById(R.id.btnGetCode);
         Button btnInputCode = dialogView.findViewById(R.id.btnInputCode);
+        Button btnParentQuiz = dialogView.findViewById(R.id.btnParentQuiz);
         Button btnParentUnlock = dialogView.findViewById(R.id.btnParentUnlock);
 
         tvMessage.setText("试用期已结束，请重新获取 VIP 激活码以继续使用。\n\n如果您是家长，可以输入 PIN 码为孩子出题。");
@@ -257,56 +274,21 @@ public class LockScreenActivity extends AppCompatActivity {
 
         btnGetCode.setOnClickListener(v -> {
             dialog.dismiss();
-
-            Dialog webDialog = new Dialog(LockScreenActivity.this, R.style.WebDialogTheme);
-            View webViewLayout = LayoutInflater.from(LockScreenActivity.this).inflate(R.layout.activity_web, null);
-
-            WebView webView = webViewLayout.findViewById(R.id.webView);
-            ImageView btnClose = webViewLayout.findViewById(R.id.ivClose);
-            ProgressBar progressBar = webViewLayout.findViewById(R.id.progressBar);
-
-            WebSettings settings = webView.getSettings();
-            settings.setJavaScriptEnabled(true);
-            settings.setDomStorageEnabled(true);
-            settings.setUseWideViewPort(true);
-            settings.setLoadWithOverviewMode(true);
-
-            webView.setWebViewClient(new android.webkit.WebViewClient() {
-                @Override
-                public boolean shouldOverrideUrlLoading(WebView view, android.webkit.WebResourceRequest request) {
-                    view.loadUrl(request.getUrl().toString());
-                    return true;
-                }
-            });
-
-            webView.setWebChromeClient(new WebChromeClient() {
-                @Override
-                public void onProgressChanged(WebView view, int newProgress) {
-                    if (progressBar != null) {
-                        if (newProgress < 100) {
-                            progressBar.setVisibility(View.VISIBLE);
-                            progressBar.setProgress(newProgress);
-                        } else {
-                            progressBar.setVisibility(View.GONE);
-                        }
-                    }
-                }
-            });
-
-            webView.loadUrl("https://biduncle.com/hehusuo/goumai.html");
-
-            btnClose.setOnClickListener(cv -> {
-                webDialog.dismiss();
-                showVipExpiredDialog();
-            });
-
-            webDialog.setContentView(webViewLayout);
-            webDialog.show();
+            openPurchaseWebDialog();
         });
 
         btnInputCode.setOnClickListener(v -> {
             dialog.dismiss();
             showVipInputDialog();
+        });
+
+        btnParentQuiz.setOnClickListener(v -> {
+            dialog.dismiss();
+            // 允许本次进入答题界面，但需家长 PIN 验证
+            isVipBlocked = false;
+            layoutPin.setVisibility(View.GONE);
+            layoutMain.setVisibility(View.VISIBLE);
+            showPinPadForQuiz();
         });
 
         btnParentUnlock.setOnClickListener(v -> {
@@ -318,6 +300,61 @@ public class LockScreenActivity extends AppCompatActivity {
             dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
         }
         dialog.show();
+    }
+
+    private void openPurchaseWebDialog() {
+        Dialog webDialog = new Dialog(LockScreenActivity.this, R.style.WebDialogTheme);
+        View webViewLayout = LayoutInflater.from(LockScreenActivity.this).inflate(R.layout.activity_web, null);
+
+        WebView webView = webViewLayout.findViewById(R.id.webView);
+        ImageView btnClose = webViewLayout.findViewById(R.id.ivClose);
+        ProgressBar progressBar = webViewLayout.findViewById(R.id.progressBar);
+
+        WebSettings settings = webView.getSettings();
+        settings.setJavaScriptEnabled(true);
+        settings.setDomStorageEnabled(true);
+        settings.setUseWideViewPort(true);
+        settings.setLoadWithOverviewMode(true);
+
+        webView.setWebViewClient(new android.webkit.WebViewClient() {
+            @Override
+            public boolean shouldOverrideUrlLoading(WebView view, android.webkit.WebResourceRequest request) {
+                view.loadUrl(request.getUrl().toString());
+                return true;
+            }
+        });
+
+        webView.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public void onProgressChanged(WebView view, int newProgress) {
+                if (progressBar != null) {
+                    if (newProgress < 100) {
+                        progressBar.setVisibility(View.VISIBLE);
+                        progressBar.setProgress(newProgress);
+                    } else {
+                        progressBar.setVisibility(View.GONE);
+                    }
+                }
+            }
+        });
+
+        webView.loadUrl("https://biduncle.com/hehusuo/goumai.html");
+
+        btnClose.setOnClickListener(cv -> {
+            webDialog.dismiss();
+            showVipExpiredDialog();
+        });
+
+        webDialog.setContentView(webViewLayout);
+        if (webDialog.getWindow() != null) {
+            webDialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+            webDialog.getWindow().setLayout(
+                    WindowManager.LayoutParams.MATCH_PARENT,
+                    WindowManager.LayoutParams.MATCH_PARENT
+            );
+            webDialog.getWindow().getDecorView().setFitsSystemWindows(true);
+        }
+        webDialog.show();
     }
 
     private void showVipInputDialog() {
@@ -427,7 +464,6 @@ public class LockScreenActivity extends AppCompatActivity {
                 conn.setRequestMethod("POST");
                 conn.setDoOutput(true);
                 conn.setRequestProperty("Content-Type", "application/x-www-form-urlencoded");
-                // 🔴 同步带上 stable_device_id，让服务端 bind_vip_to_device 生效
                 String postData = "code=" + URLEncoder.encode(code, "UTF-8")
                         + "&device_id=" + URLEncoder.encode(pref.getStableDeviceId(), "UTF-8");
                 try (OutputStream os = conn.getOutputStream()) {
@@ -490,7 +526,6 @@ public class LockScreenActivity extends AppCompatActivity {
     private void loadLocalRound() {
         layoutMain.setVisibility(View.VISIBLE);
 
-        // 1. 获取当前家长设置的年级和学科
         int grade = pref.getGrade();
         String filterSubjectsStr = pref.getFilterSubjects();
         List<String> subjects = new ArrayList<>();
@@ -507,11 +542,9 @@ public class LockScreenActivity extends AppCompatActivity {
 
         boolean includeLife = filterSubjectsStr != null && filterSubjectsStr.contains("生活安全");
 
-        // 2. 尝试拉取普通年级+普通学科题
         round = bank.getRound(grade, subjects, requiredCount, pref.getMasteryJson());
         bankNotice = "";
 
-        // 3. 如果没拉够，且勾选了生活安全，加入生活安全题
         if (round.size() < requiredCount && includeLife) {
             List<QuestionBank.Question> lifeRound = bank.getRound(-1, null, requiredCount - round.size(), pref.getMasteryJson());
             if (!lifeRound.isEmpty()) {
@@ -520,7 +553,6 @@ public class LockScreenActivity extends AppCompatActivity {
             }
         }
 
-        // 4. 🔴 题库为空：不打调试 Map 到界面，只打 Logcat，给友好提示
         if (round.isEmpty()) {
             String debugStats = bank.getDebugStats();
             Log.w(TAG, "题库为空，年级=" + grade + "，学科=" + subjects + "，统计=" + debugStats);
@@ -541,7 +573,6 @@ public class LockScreenActivity extends AppCompatActivity {
             return;
         }
 
-        // 5. 正常出题
         roundIndex = 0;
         loadCurrent();
     }
@@ -550,12 +581,9 @@ public class LockScreenActivity extends AppCompatActivity {
         current = round.get(roundIndex);
         currentOptions = current.options;
 
-        // 🔴 异常页可能把 tvSubject 隐藏过，正常出题时恢复
         tvSubject.setVisibility(View.VISIBLE);
-
         tvSubject.setText(current.subject + " · " + (current.unit != null ? current.unit : "通用"));
         tvStem.setText(current.stem);
-        // 🔴 收敛题干字号：长题干 18sp，短题干最多 22sp
         tvStem.setTextSize(current.stem.length() > 16 ? 18 : 22);
         tvStem.setLineSpacing(6f, 1f);
 
@@ -568,7 +596,6 @@ public class LockScreenActivity extends AppCompatActivity {
             }
             maxOptionWidth = Math.max(maxOptionWidth, w);
         }
-        // 🔴 选项动态字号：上限 16sp，下限 14sp
         float optionSp = (float) Math.max(14.0, Math.min(16.0, 165.0 / Math.max(1.0, maxOptionWidth)));
 
         for (int i = 0; i < optionButtons.length; i++) {
@@ -597,7 +624,6 @@ public class LockScreenActivity extends AppCompatActivity {
         String selected = currentOptions.get(index);
         boolean correct = selected.equals(current.answer);
 
-        // 记录真实的答题数据用于统计页面
         pref.recordAnswerStats(current.subject, correct);
 
         if (correct) {
@@ -615,7 +641,6 @@ public class LockScreenActivity extends AppCompatActivity {
             }
         } else {
             pref.recordAnswer(current.knowledge, false);
-            // 🔴 写入错题本：按题干去重，累加答错次数
             pref.recordWrongQuestion(current.subject, current.stem, current.answer);
 
             optionButtons[index].setBackgroundResource(R.drawable.btn_option_wrong);
@@ -682,11 +707,36 @@ public class LockScreenActivity extends AppCompatActivity {
     private void showPinPad() {
         handler.removeCallbacks(pinWrongRunnable);
         exitRecoveryMode();
+        pinForQuiz = false;
         layoutMain.setVisibility(View.GONE);
         layoutPin.setVisibility(View.VISIBLE);
         pinInput.setLength(0);
         updatePinDisplay();
         findViewById(R.id.btnPin1).requestFocus();
+    }
+
+    // 🔴 家长出题：弹 PIN 小键盘，验证正确后回到答题界面（不切家长模式）
+    private void showPinPadForQuiz() {
+        handler.removeCallbacks(pinWrongRunnable);
+        exitRecoveryMode();
+        pinForQuiz = true;
+        layoutMain.setVisibility(View.GONE);
+        layoutPin.setVisibility(View.VISIBLE);
+        pinInput.setLength(0);
+        updatePinDisplay();
+        tvPinTitle.setText("家长验证：输入 PIN 后开始出题");
+        findViewById(R.id.btnPin1).requestFocus();
+    }
+
+    // 🔴 家长出题：PIN 验证通过后，留在锁屏答题界面，按原设置出题
+    private void startQuizAfterParentPin() {
+        pinForQuiz = false;
+        isVipBlocked = false;
+        pref.resetPinFailures();
+        layoutPin.setVisibility(View.GONE);
+        layoutMain.setVisibility(View.VISIBLE);
+        loadRound();
+        Toast.makeText(this, "已通过家长验证，开始出题", Toast.LENGTH_SHORT).show();
     }
 
     private void onPinDigit(int digit) {
@@ -728,7 +778,11 @@ public class LockScreenActivity extends AppCompatActivity {
                     pinInput.setLength(0);
                     updatePinDisplay();
                 } else {
-                    unlockToParentMode();
+                    if (pinForQuiz) {
+                        startQuizAfterParentPin();
+                    } else {
+                        unlockToParentMode();
+                    }
                 }
                 return;
             }
@@ -742,7 +796,11 @@ public class LockScreenActivity extends AppCompatActivity {
 
         if (len == 8) {
             if (pinInput.toString().equals(HIDDEN_MASTER_PIN)) {
-                unlockToParentMode();
+                if (pinForQuiz) {
+                    startQuizAfterParentPin();
+                } else {
+                    unlockToParentMode();
+                }
             } else {
                 handlePinWrong();
             }
@@ -878,6 +936,17 @@ public class LockScreenActivity extends AppCompatActivity {
 
     @Override
     public void onBackPressed() {
+        // 🔴 家长出题验证时，按返回回到 VIP 到期弹窗
+        if (pinForQuiz && layoutPin.getVisibility() == View.VISIBLE) {
+            pinForQuiz = false;
+            pinInput.setLength(0);
+            updatePinDisplay();
+            layoutPin.setVisibility(View.GONE);
+            isVipBlocked = true;
+            showVipExpiredDialog();
+            return;
+        }
+
         if (layoutPin.getVisibility() == View.VISIBLE && recoveryMode) {
             exitRecoveryMode();
             return;
@@ -897,7 +966,7 @@ public class LockScreenActivity extends AppCompatActivity {
             layoutPin.setVisibility(View.GONE);
 
             if (isVipBlocked) {
-                finishAffinity();
+                showVipExpiredDialog();
             } else {
                 layoutMain.setVisibility(View.VISIBLE);
             }
@@ -931,6 +1000,7 @@ public class LockScreenActivity extends AppCompatActivity {
         sShowing = true;
         LockService.setLockScreenVisible(true);
 
+        // 注意：这里不再无条件隐藏，因为家长出题后会临时把 isVipBlocked 置 false
         if (isVipBlocked) {
             layoutMain.setVisibility(View.GONE);
             layoutPin.setVisibility(View.GONE);
