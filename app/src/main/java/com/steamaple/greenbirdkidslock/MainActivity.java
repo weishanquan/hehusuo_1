@@ -93,6 +93,8 @@ public class MainActivity extends AppCompatActivity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         pref = new PrefManager(this);
+        // 🔴 临时测试：强制试用已过期（测完删除这行）
+        pref.saveServerTrial(System.currentTimeMillis() - 1000L, 7);
 
         // 🔴 同步服务端试用期（防卸载重装重置）
         syncTrialFromServerIfNeeded();
@@ -247,6 +249,8 @@ public class MainActivity extends AppCompatActivity {
 
     // 🔴 同步服务端试用期 + VIP 到期时间
     private void syncTrialFromServerIfNeeded() {
+        // 🔴 测试已结束，删除下面这行
+        if (true) return;
         if (!pref.needSyncTrial()) return;
 
         new Thread(() -> {
