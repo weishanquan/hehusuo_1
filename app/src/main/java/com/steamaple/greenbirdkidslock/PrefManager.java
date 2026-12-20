@@ -74,7 +74,7 @@ public class PrefManager {
     private static final String DEFAULT_PARENT_PIN = "1234";
     private static final String DEFAULT_MOTHER_YEAR = "1975";
     private static final String DEFAULT_FATHER_YEAR = "1976";
-    private static final int DEFAULT_GRADE = 5;
+    private static final int DEFAULT_GRADE = 1;
     private static final String DEFAULT_EDITION = "通用";
     private static final int MAX_PIN_FAILS = 2;
     private static final long PIN_LOCKOUT_MS = 10 * 60 * 1000L;
