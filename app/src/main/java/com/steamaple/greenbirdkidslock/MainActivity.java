@@ -2311,7 +2311,7 @@ public class MainActivity extends AppCompatActivity {
 
         boolean adminActive = isAdminActive();
         btnAdminProtect.setText(adminActive
-                ? "关闭防卸载保护（关闭后才能卸载）"
+                ? "关闭防卸载保护"
                 : "开启防卸载保护");
         tvAdminHint.setText(adminActive
                 ? "防卸载保护：已开启（卸载前需先在系统设置里停用设备管理器）"
