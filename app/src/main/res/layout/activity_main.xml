@@ -614,6 +614,45 @@
                         android:textSize="14sp"
                         android:gravity="center" />
                 </LinearLayout>
+                
+                <!-- 10. 图标隐藏卡片 -->
+                <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="图标隐藏"
+                        android:textColor="@color/highlight"
+                        android:textSize="18sp"
+                        android:textStyle="bold"
+                        android:layout_marginBottom="10dp" />
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:background="@drawable/card_round"
+                    android:padding="20dp"
+                    android:layout_marginBottom="24dp"
+                    android:elevation="4dp">
+
+                    <TextView
+                        android:id="@+id/tvHideIconHint"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="隐藏桌面图标后，孩子不能直接在桌面找到本应用。隐藏后可通过拨号、快捷方式或重新安装恢复，建议先记住恢复方法。"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="14sp"
+                        android:lineSpacingExtra="4dp"
+                        android:layout_marginBottom="16dp" />
+
+                    <Button
+                        android:id="@+id/btnHideIcon"
+                        android:layout_width="match_parent"
+                        android:layout_height="50dp"
+                        android:text="隐藏桌面图标"
+                        android:textSize="16sp"
+                        android:background="@drawable/btn_settings_bg"
+                        android:textColor="@color/btn_text" />
+                </LinearLayout>
+
             </LinearLayout>
 
             <!-- ================= 统计模块 (layoutStatsContainer) ================= -->
