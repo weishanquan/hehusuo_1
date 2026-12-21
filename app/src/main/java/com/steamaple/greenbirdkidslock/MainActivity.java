@@ -9,11 +9,6 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.pm.PackageInfo;
 import android.graphics.Color;
-import android.graphics.Bitmap;
-import android.graphics.Canvas;
-import android.graphics.Paint;
-import android.content.pm.PackageManager;
-import android.widget.ImageView;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
@@ -137,14 +132,6 @@ public class MainActivity extends AppCompatActivity {
         updateStatus();
         promptPermissionsIfNeeded();
         launchedGate = true;
-        handleRecoveryUri(getIntent());
-    }
-
-    @Override
-    protected void onNewIntent(Intent intent) {
-        super.onNewIntent(intent);
-        setIntent(intent);
-        handleRecoveryUri(intent);
     }
 
     @Override
@@ -435,7 +422,6 @@ public class MainActivity extends AppCompatActivity {
 
         View btnSync = findViewById(R.id.btnSyncBank);
         if (btnSync != null) btnSync.setOnClickListener(v -> syncBankFromCloud());
-        setupIconRecovery();
     }
 
     // ================= 底部导航栏逻辑 =================
@@ -2375,207 +2361,4 @@ public class MainActivity extends AppCompatActivity {
     private void toast(String msg) {
         Toast.makeText(this, msg, Toast.LENGTH_SHORT).show();
     }
-
-    // ================= 图标隐藏与恢复入口 =================
-    private static final String RECOVERY_SCHEME = "hehusuo://open/parent_setting";
-
-    private void setupIconRecovery() {
-        Button btnHideIcon = findViewById(R.id.btnHideIcon);
-        LinearLayout llRecoveryMethods = findViewById(R.id.llRecoveryMethods);
-        Button btnAddTile = findViewById(R.id.btnAddTile);
-        Button btnEnableFloat = findViewById(R.id.btnEnableFloat);
-        Button btnCopyScheme = findViewById(R.id.btnCopyScheme);
-        Button btnOpenAppInfo = findViewById(R.id.btnOpenAppInfo);
-        ImageView ivRecoveryQr = findViewById(R.id.ivRecoveryQr);
-        TextView tvSchemeLink = findViewById(R.id.tvSchemeLink);
-
-        if (tvSchemeLink != null) {
-            tvSchemeLink.setText(RECOVERY_SCHEME);
-        }
-        if (ivRecoveryQr != null) {
-            ivRecoveryQr.setImageBitmap(createRecoveryQrBitmap(RECOVERY_SCHEME, 480));
-        }
-
-        if (btnHideIcon != null) {
-            btnHideIcon.setOnClickListener(v -> {
-                hideLauncherIcon();
-                if (llRecoveryMethods != null) {
-                    llRecoveryMethods.setVisibility(View.VISIBLE);
-                    llRecoveryMethods.post(() -> llRecoveryMethods.requestChildFocus(
-                            llRecoveryMethods, llRecoveryMethods));
-                }
-            });
-        }
-
-        if (btnAddTile != null) {
-            btnAddTile.setOnClickListener(v -> {
-                try {
-                    ComponentName componentName = new ComponentName(
-                            this, RecoveryTileService.class);
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                        boolean added = requestTileServiceListening(componentName, null);
-                        toast(added ? "已发起添加磁贴请求" : "请手动长按磁贴并添加到快捷面板");
-                    } else {
-                        Intent intent = new Intent(Settings.ACTION_QUICK_SETTINGS_EDIT_SETTINGS);
-                        intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                        startActivity(intent);
-                        toast("请在快捷设置编辑页添加“呵护锁”磁贴");
-                    }
-                } catch (Exception e) {
-                    openQuickSettingsEditor();
-                    toast("请手动添加快捷磁贴");
-                }
-            });
-        }
-
-        if (btnEnableFloat != null) {
-            btnEnableFloat.setOnClickListener(v -> {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M
-                        && !Settings.canDrawOverlays(this)) {
-                    Intent intent = new Intent(
-                            Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-                            Uri.parse("package:" + getPackageName()));
-                    intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                    startActivity(intent);
-                    toast("请先允许“显示在其他应用上层”");
-                    return;
-                }
-                startRecoveryFloatService();
-                toast("悬浮小浮标已开启");
-            });
-        }
-
-        if (btnCopyScheme != null) {
-            btnCopyScheme.setOnClickListener(v -> {
-                ClipboardManager cm = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
-                if (cm != null) {
-                    ClipData clip = ClipData.newPlainText("呵护锁恢复链接", RECOVERY_SCHEME);
-                    cm.setPrimaryClip(clip);
-                    toast("恢复链接已复制");
-                } else {
-                    toast("复制失败，请长按链接复制");
-                }
-            });
-        }
-
-        if (btnOpenAppInfo != null) {
-            btnOpenAppInfo.setOnClickListener(v -> {
-                Intent intent = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
-                intent.setData(Uri.parse("package:" + getPackageName()));
-                intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                try {
-                    startActivity(intent);
-                } catch (Exception e) {
-                    toast("无法打开应用信息页");
-                }
-            });
-        }
-    }
-
-    private void hideLauncherIcon() {
-        try {
-            ComponentName alias = new ComponentName(
-                    this, getPackageName() + ".LauncherAlias");
-            getPackageManager().setComponentEnabledSetting(
-                    alias,
-                    PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
-                    PackageManager.DONT_KILL_APP);
-            toast("桌面图标已隐藏");
-        } catch (Exception e) {
-            toast("隐藏失败：" + e.getMessage());
-        }
-    }
-
-    private void startRecoveryFloatService() {
-        Intent serviceIntent = new Intent(this, RecoveryFloatService.class);
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            startForegroundService(serviceIntent);
-        } else {
-            startService(serviceIntent);
-        }
-    }
-
-    private void openQuickSettingsEditor() {
-        try {
-            Intent intent = new Intent(Settings.ACTION_QUICK_SETTINGS_EDIT_SETTINGS);
-            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            startActivity(intent);
-        } catch (Exception ignored) {
-        }
-    }
-
-    private boolean requestTileServiceListening(ComponentName componentName,
-                                               Bundle extras) {
-        try {
-            // API 33+：系统弹窗可让用户直接添加磁贴。
-            // 使用反射，避免低版本编译环境没有该隐藏/新 API 签名时影响构建。
-            java.lang.reflect.Method method = Settings.class.getMethod(
-                    "requestTileServiceListening",
-                    ComponentName.class, Bundle.class);
-            Object result = method.invoke(this, componentName, extras);
-            return Boolean.TRUE.equals(result);
-        } catch (Exception e) {
-            return false;
-        }
-    }
-
-    private void handleRecoveryUri(Intent intent) {
-        if (intent == null || intent.getData() == null) return;
-        Uri data = intent.getData();
-        String scheme = data.getScheme();
-        String host = data.getHost();
-        if (!"hehusuo".equals(scheme) || !"open".equals(host)) return;
-
-        String path = data.getPath();
-        if (path != null && !path.startsWith("/parent_setting")) {
-            return;
-        }
-
-        if (!launchedGate) {
-            // 家长验证或锁屏页结束后，可在验证成功处再次调用 handleRecoveryUri(getIntent())。
-            return;
-        }
-        showSettingsTab();
-    }
-
-    private void showSettingsTab() {
-        View layoutHome = findViewById(R.id.layoutHomeContainer);
-        View layoutSettings = findViewById(R.id.layoutSettingsContainer);
-        View layoutStats = findViewById(R.id.layoutStatsContainer);
-        View layoutMine = findViewById(R.id.layoutMineContainer);
-        TextView navSettings = findViewById(R.id.navSettings);
-
-        if (layoutHome != null) layoutHome.setVisibility(View.GONE);
-        if (layoutSettings != null) layoutSettings.setVisibility(View.VISIBLE);
-        if (layoutStats != null) layoutStats.setVisibility(View.GONE);
-        if (layoutMine != null) layoutMine.setVisibility(View.GONE);
-        if (navSettings != null) {
-            updateNavTextColor(navSettings);
-        }
-    }
-
-    /**
-     * 暂不生成不可扫描的装饰码。
-     * 如需真正可扫描二维码，请引入 ZXing 后用 QRCodeWriter 替换此处。
-     */
-    private Bitmap createRecoveryQrBitmap(String content, int size) {
-        Bitmap bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.RGB_565);
-        Canvas canvas = new Canvas(bitmap);
-        Paint bg = new Paint();
-        bg.setColor(Color.WHITE);
-        canvas.drawRect(0, 0, size, size, bg);
-
-        Paint text = new Paint();
-        text.setColor(Color.parseColor("#999999"));
-        text.setTextSize(size / 18f);
-        text.setTextAlign(Paint.Align.CENTER);
-        String[] lines = {"请接入", "ZXing", "生成二维码"};
-        for (int i = 0; i < lines.length; i++) {
-            canvas.drawText(lines[i], size / 2f,
-                    size / 2f - size / 12f + i * size / 12f, text);
-        }
-        return bitmap;
-    }
-
-
 }
