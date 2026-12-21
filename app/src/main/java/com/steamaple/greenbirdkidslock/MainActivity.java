@@ -1,4 +1,4 @@
-package com.steamaple.hehusuo;
+package com.steamaple.greenbirdkidslock;
 
 import android.app.AlertDialog;
 import android.app.admin.DevicePolicyManager;
