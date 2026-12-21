@@ -71,7 +71,7 @@
 
                     <TextView
                         android:id="@+id/tvVipSubtitle"
-                        android:layout_width="wrap_content"
+                        android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:text="试用结束后，请获取 VIP 激活码以继续使用。"
                         android:textColor="#666666"
@@ -190,7 +190,6 @@
                         android:id="@+id/btnEnableParent"
                         android:layout_width="match_parent"
                         android:layout_height="50dp"
-                        android:layout_marginBottom="16dp"
                         android:text="切换到家长模式"
                         android:textSize="16sp"
                         android:background="@drawable/btn_settings_bg"
@@ -350,16 +349,16 @@
                     android:layout_marginBottom="16dp"
                     android:elevation="4dp">
 
-                 <TextView
-                    android:id="@+id/tvInterval"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:textColor="#E53935"
-                    android:textSize="15sp"
-                    android:textStyle="bold"
-                    android:background="#F5F5F5"
-                    android:padding="12dp"
-                    android:layout_marginBottom="16dp" />
+                    <TextView
+                        android:id="@+id/tvInterval"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:textColor="#E53935"
+                        android:textSize="15sp"
+                        android:textStyle="bold"
+                        android:background="#F5F5F5"
+                        android:padding="12dp"
+                        android:layout_marginBottom="16dp" />
 
                     <LinearLayout
                         android:id="@+id/rgInterval"
@@ -373,6 +372,7 @@
                             android:layout_height="wrap_content"
                             android:orientation="horizontal"
                             android:layout_marginBottom="8dp">
+
                             <RadioButton android:id="@+id/rbInt10" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="10分钟" android:textColor="#333333" android:textSize="16sp" />
                             <RadioButton android:id="@+id/rbInt15" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="15分钟" android:textColor="#333333" android:textSize="16sp" />
                         </LinearLayout>
@@ -382,6 +382,7 @@
                             android:layout_height="wrap_content"
                             android:orientation="horizontal"
                             android:layout_marginBottom="8dp">
+
                             <RadioButton android:id="@+id/rbInt30" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="30分钟" android:textColor="#333333" android:textSize="16sp" />
                             <RadioButton android:id="@+id/rbInt45" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="45分钟" android:textColor="#333333" android:textSize="16sp" />
                         </LinearLayout>
@@ -391,6 +392,7 @@
                             android:layout_height="wrap_content"
                             android:orientation="horizontal"
                             android:layout_marginBottom="8dp">
+
                             <RadioButton android:id="@+id/rbInt60" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="60分钟" android:textColor="#333333" android:textSize="16sp" />
                             <RadioButton android:id="@+id/rbInt90" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="90分钟" android:textColor="#333333" android:textSize="16sp" />
                         </LinearLayout>
@@ -400,6 +402,7 @@
                             android:layout_height="wrap_content"
                             android:orientation="horizontal"
                             android:layout_marginBottom="8dp">
+
                             <RadioButton android:id="@+id/rbInt120" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="120分钟" android:textColor="#333333" android:textSize="16sp" />
                             <RadioButton android:id="@+id/rbInt10s" android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="10秒·测试" android:textColor="@color/highlight" android:textSize="16sp" />
                         </LinearLayout>
@@ -614,16 +617,17 @@
                         android:textSize="14sp"
                         android:gravity="center" />
                 </LinearLayout>
-                
+
                 <!-- 10. 图标隐藏卡片 -->
                 <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="图标隐藏"
-                        android:textColor="@color/highlight"
-                        android:textSize="16sp"
-                        android:layout_marginTop="16dp"
-                        android:layout_marginBottom="8dp"/>
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="图标隐藏"
+                    android:textColor="@color/highlight"
+                    android:textSize="16sp"
+                    android:layout_marginTop="16dp"
+                    android:layout_marginBottom="8dp"/>
+
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -651,14 +655,15 @@
                         android:textSize="16sp"
                         android:background="@drawable/btn_settings_bg"
                         android:textColor="@color/btn_text" />
-                </LinearLayout>
-                <LinearLayout
+
+                    <!-- 图标隐藏后的恢复方法 -->
+                    <LinearLayout
                         android:id="@+id/llRecoveryMethods"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:orientation="vertical"
                         android:visibility="gone"
-                        android:layout_marginTop="16dp">
+                        android:layout_marginTop="18dp">
 
                         <View
                             android:layout_width="match_parent"
@@ -814,7 +819,7 @@
                             android:background="@drawable/btn_settings_bg"
                             android:textColor="@color/btn_text" />
                     </LinearLayout>
-
+                </LinearLayout>
             </LinearLayout>
 
             <!-- ================= 统计模块 (layoutStatsContainer) ================= -->
@@ -1331,7 +1336,6 @@
                         android:textSize="12sp" />
                 </LinearLayout>
             </LinearLayout>
-
         </LinearLayout>
     </ScrollView>
 
@@ -1386,5 +1390,4 @@
             android:textColor="#999999"
             android:textSize="16sp" />
     </LinearLayout>
-
 </RelativeLayout>
