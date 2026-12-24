@@ -26,7 +26,7 @@ android {
                 storePassword releaseStorePassword
                 keyAlias releaseKeyAlias
                 keyPassword releaseKeyPassword
-                storeType 'JKS'
+                storeType 'PKCS12'
             }
         }
     }
