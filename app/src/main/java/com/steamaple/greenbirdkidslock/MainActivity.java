@@ -47,6 +47,7 @@ import java.net.URLEncoder;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.regex.Pattern;
 
 public class MainActivity extends AppCompatActivity {
     private static final String TAG = "MainActivity";
@@ -81,6 +82,11 @@ public class MainActivity extends AppCompatActivity {
     private static final int WRONG_PAGE_SIZE = 20;
     private JSONArray currentWrongArr = new JSONArray();
 
+    // 🔴 ref 深链预填相关
+    private static final String QL_PREF = "kids_lock_prefs";
+    private static final String QL_KEY_PENDING_REF = "QL_pending_ref";
+    private static final Pattern QL_REF_PATTERN = Pattern.compile("^[A-Z0-9]{6}$");
+
     private final Runnable updateRunnable = new Runnable() {
         @Override
         public void run() {
@@ -98,6 +104,9 @@ public class MainActivity extends AppCompatActivity {
 
         // 🔴 同步服务端试用期（防卸载重装重置）
         syncTrialFromServerIfNeeded();
+
+        // 🔴 深链读取 ref（只预填，不自动绑定）
+        qlCaptureRefFromIntent(getIntent());
 
         try {
             bank = QuestionBank.loadFromAssets(this);
@@ -132,6 +141,64 @@ public class MainActivity extends AppCompatActivity {
         updateStatus();
         promptPermissionsIfNeeded();
         launchedGate = true;
+    }
+
+    @Override
+    protected void onNewIntent(Intent intent) {
+        super.onNewIntent(intent);
+        setIntent(intent);
+        qlCaptureRefFromIntent(intent);
+    }
+
+    // 🔴 读取深链 ref：仅接受 6 位 A-Z0-9，写入 pending_ref，可选上报 /ref/hit
+    private void qlCaptureRefFromIntent(Intent intent) {
+        if (intent == null || intent.getData() == null) return;
+        String raw = intent.getData().getQueryParameter("ref");
+        if (raw == null) return;
+        String ref = raw.trim().toUpperCase();
+        if (!QL_REF_PATTERN.matcher(ref).matches()) return;
+
+        getSharedPreferences(QL_PREF, MODE_PRIVATE)
+                .edit().putString(QL_KEY_PENDING_REF, ref).apply();
+
+        qlReportRefHit(ref);
+    }
+
+    private String qlGetPendingRef() {
+        return getSharedPreferences(QL_PREF, MODE_PRIVATE)
+                .getString(QL_KEY_PENDING_REF, null);
+    }
+
+    private void qlClearPendingRef() {
+        getSharedPreferences(QL_PREF, MODE_PRIVATE)
+                .edit().remove(QL_KEY_PENDING_REF).apply();
+    }
+
+    // 🔴 上报到达统计 /ref/hit，失败不阻断
+    private void qlReportRefHit(String ref) {
+        new Thread(() -> {
+            HttpURLConnection conn = null;
+            try {
+                String url = "https://hehusuo.com/wp-json/quizlock/v1/ref/hit";
+                conn = (HttpURLConnection) new URL(url).openConnection();
+                conn.setRequestMethod("POST");
+                conn.setDoOutput(true);
+                conn.setConnectTimeout(8000);
+                conn.setReadTimeout(8000);
+                conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
+
+                JSONObject body = new JSONObject();
+                body.put("ref", ref);
+                try (OutputStream os = conn.getOutputStream()) {
+                    os.write(body.toString().getBytes("UTF-8"));
+                }
+                conn.getResponseCode();
+            } catch (Exception e) {
+                Log.w(TAG, "ref hit 上报失败（忽略）", e);
+            } finally {
+                if (conn != null) conn.disconnect();
+            }
+        }).start();
     }
 
     @Override
@@ -529,10 +596,14 @@ public class MainActivity extends AppCompatActivity {
 
         findViewById(R.id.btnShareCode).setOnClickListener(v -> {
             Intent sendIntent = new Intent();
-            sendIntent.setAction(Intent.ACTION_SEND);
-            sendIntent.putExtra(Intent.EXTRA_TEXT, "我在用《呵护锁》给孩子防沉迷，答题才能解锁手机，特别好用！填我的邀请码 " + finalInviteCode + " ，咱们俩都能增加 VIP 时长！下载链接：https://hehusuo.com/download/latest.php");
-            sendIntent.setType("text/plain");
-            startActivity(Intent.createChooser(sendIntent, "分享给好友"));
+           sendIntent.setAction(Intent.ACTION_SEND);
+           sendIntent.putExtra(Intent.EXTRA_TEXT,
+        "推荐一个家长管控小工具「答题锁」，孩子答题解锁才能玩手机，特别好用！填我的邀请码 "
+                + finalInviteCode
+                + " ，咱们俩都能增加 VIP 时长！下载链接：https://hehusuo.com/?ref="
+                + finalInviteCode);
+           sendIntent.setType("text/plain");
+           startActivity(Intent.createChooser(sendIntent, "分享给好友"));
         });
 
         findViewById(R.id.btnInputInviteCode).setOnClickListener(v -> {
@@ -666,6 +737,13 @@ public class MainActivity extends AppCompatActivity {
         } catch (Exception ignored) {}
         box.addView(input);
 
+        // 🔴 用深链/剪贴板带来的 pending_ref 预填，不自动绑定
+        String pendingRef = qlGetPendingRef();
+        if (pendingRef != null && !pendingRef.isEmpty()) {
+            input.setText(pendingRef);
+            input.setSelection(pendingRef.length());
+        }
+
         Button btnOk = new Button(this);
         LinearLayout.LayoutParams btnLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(50));
@@ -763,6 +841,7 @@ public class MainActivity extends AppCompatActivity {
                     runOnUiThread(() -> {
                         pref.setHasUsedInviteCode(true);
                         pref.addVipExpireTime(rewardDays);
+                        qlClearPendingRef(); // 🔴 绑定成功后清除 pending_ref
                         toast(msg);
                         setupMinePage();
                     });
