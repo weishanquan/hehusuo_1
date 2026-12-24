@@ -338,7 +338,7 @@ public class LockScreenActivity extends AppCompatActivity {
             }
         });
 
-        webView.loadUrl("https://biduncle.com/hehusuo/goumai.html");
+        webView.loadUrl("https://hehusuo.com/hehusuo/goumai.html");
 
         btnClose.setOnClickListener(cv -> {
             webDialog.dismiss();
@@ -459,7 +459,7 @@ public class LockScreenActivity extends AppCompatActivity {
     private void verifyVipCode(String code) {
         new Thread(() -> {
             try {
-                String url = "https://biduncle.com/wp-json/quizlock/v1/vip/verify";
+                String url = "https://hehusuo.com/wp-json/quizlock/v1/vip/verify";
                 HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
                 conn.setRequestMethod("POST");
                 conn.setDoOutput(true);
