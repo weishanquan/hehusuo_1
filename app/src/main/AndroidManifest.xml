@@ -48,6 +48,16 @@
                     android:pathPrefix="/" />
             </intent-filter>
 
+            <!-- 🔴 https://hehusuo.com App Links 深链（用于 ?ref= 邀请码自动带入） -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data
+                    android:scheme="https"
+                    android:host="hehusuo.com" />
+            </intent-filter>
+
             <!-- 桌面启动入口：兼容手机和 Android TV / 小米电视桌面 -->
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
