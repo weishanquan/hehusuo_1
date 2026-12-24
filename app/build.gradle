@@ -16,10 +16,29 @@ android {
         minSdk 21
         targetSdk 33
 
-        // GitHub Actions 会通过 -PversionCode 和 -PversionName 传入版本号
-        // 本地直接构建时使用下面的默认值
-        versionCode (project.findProperty("versionCode") ?: 1).toInteger()
-        versionName project.findProperty("versionName") ?: "1.0.00"
+        def getVersionCode = {
+            def value = project.findProperty("versionCode")
+            if (value == null || value.toString().trim().isEmpty()) {
+                return 1
+            }
+
+            try {
+                return value.toString().trim().toInteger()
+            } catch (Exception ignored) {
+                return 1
+            }
+        }
+
+        def getVersionName = {
+            def value = project.findProperty("versionName")
+            if (value == null || value.toString().trim().isEmpty()) {
+                return "1.0.00"
+            }
+            return value.toString().trim()
+        }
+
+        versionCode getVersionCode()
+        versionName getVersionName()
     }
 
     signingConfigs {
