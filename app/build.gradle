@@ -24,7 +24,7 @@ android {
         minSdk 21
         targetSdk 33
         versionCode 1
-        versionName "1.0"
+        versionName "1.0.00"
     }
 
     signingConfigs {
@@ -61,29 +61,25 @@ android {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
     }
-
-    // Bundle APK splits for different ABIs - smaller APK for TV
     splits {
-        abi {
-            enable true
-            reset()
-            include 'armeabi-v7a', 'arm64-v8a'
-            universalApk true
-        }
+    abi {
+        enable false
     }
+}
 
     // 🔴 核心新增：自定义打包生成的 APK 名称
     applicationVariants.all { variant ->
-        variant.outputs.all { output ->
-            def buildType = variant.buildType.name
-            // 判断是不是 universal 包（通用包没有 ABI 过滤）
-            if (output.getFilter(com.android.build.OutputFile.ABI) == null) {
-                outputFileName = "hehusuo-${buildType}.apk"
-            } else {
-                outputFileName = "hehusuo-${buildType}-${output.getFilter(com.android.build.OutputFile.ABI)}.apk"
-            }
+    variant.outputs.all { output ->
+        def versionName = variant.versionName
+
+        if (output.getFilter(com.android.build.OutputFile.ABI) == null) {
+            outputFileName = "hehusuo-${versionName}.apk"
+        } else {
+            def abi = output.getFilter(com.android.build.OutputFile.ABI)
+            outputFileName = "hehusuo-${versionName}-${abi}.apk"
         }
     }
+}
 }
 
 dependencies {
