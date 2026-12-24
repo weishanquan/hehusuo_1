@@ -1,142 +1,116 @@
-name: Build TV Quiz Lock APK
+name: Build Hehusuo APK
 
 on:
   push:
-    branches: [main, master]
-    paths-ignore: ['**/*.md']
-    tags: ['v*']
+    branches:
+      - main
   workflow_dispatch:
-  release:
-    types: [created]
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   build:
     runs-on: ubuntu-latest
 
-    env:
-      KEYSTORE_BASE64: ${{ secrets.KEYSTORE_FILE }}
-      KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
-      KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
-      KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
-
     steps:
-      - name: Checkout
+      - name: Checkout code
         uses: actions/checkout@v4
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: 17
+          java-version: '17'
 
-      - name: Init Gradle Mirror
+      - name: Grant execute permission for gradlew
+        run: chmod +x gradlew
+
+      - name: Calculate version
+        id: version
+        shell: bash
         run: |
-          mkdir -p ~/.gradle
-          echo "org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8" > ~/.gradle/gradle.properties
+          # GitHub Actions 第几次运行
+          RUN_NUMBER="${{ github.run_number }}"
 
-      - name: Install Android cmdline-tools
+          # versionCode 必须是整数
+          VERSION_CODE="$RUN_NUMBER"
+
+          # 第一次为 1.0.00，第二次为 1.0.01，第三次为 1.0.02
+          PATCH_NUMBER=$((RUN_NUMBER - 1))
+          VERSION_NAME="1.0.$(printf '%02d' "$PATCH_NUMBER")"
+
+          # 最终 APK 文件名
+          APK_NAME="hehusuo-${VERSION_NAME}.apk"
+
+          echo "version_code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
+          echo "version_name=$VERSION_NAME" >> "$GITHUB_OUTPUT"
+          echo "apk_name=$APK_NAME" >> "$GITHUB_OUTPUT"
+
+          echo "========================================"
+          echo "GitHub Run Number: $RUN_NUMBER"
+          echo "versionCode: $VERSION_CODE"
+          echo "versionName: $VERSION_NAME"
+          echo "APK Name: $APK_NAME"
+          echo "========================================"
+
+      - name: Decode release keystore
+        env:
+          KEYSTORE_FILE: ${{ secrets.KEYSTORE_FILE }}
         run: |
-          SDK=$HOME/android-sdk
-          mkdir -p "$SDK/cmdline-tools"
-          curl -sSL https://dl.google.com/android/repository/commandlinetools-linux-11076708_latest.zip -o /tmp/cmdtools.zip
-          unzip -q /tmp/cmdtools.zip -d "$SDK/cmdline-tools"
-          mv "$SDK/cmdline-tools/cmdline-tools" "$SDK/cmdline-tools/latest"
-          echo "ANDROID_HOME=$SDK" >> "$GITHUB_ENV"
-          echo "ANDROID_SDK_ROOT=$SDK" >> "$GITHUB_ENV"
-          echo "$SDK/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
-          echo "$SDK/platform-tools" >> "$GITHUB_PATH"
-
-      - name: Install SDK packages & accept licenses
-        run: |
-          yes | sdkmanager --licenses > /dev/null || true
-          sdkmanager "platforms;android-34" "build-tools;34.0.0"
-
-      - name: Install Gradle 8.4
-        run: |
-          GRADLE_VERSION=8.4
-          curl -sL https://services.gradle.org/distributions/gradle-${GRADLE_VERSION}-bin.zip -o gradle.zip
-          unzip -q gradle.zip
-          mv gradle-${GRADLE_VERSION} gradle-dist
-
-      - name: Prepare signing key
-        if: env.KEYSTORE_BASE64 != ''
-        run: |
-          mkdir -p app
-          echo "$KEYSTORE_BASE64" | base64 -d > app/release.jks
-          echo "KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
-          echo "KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
-          echo "KEY_PASSWORD=$KEY_PASSWORD" >> "$GITHUB_ENV"
-
-      - name: Build signed release APK
-        if: env.KEYSTORE_BASE64 != ''
-        run: |
-          sed -i '/repositories {/a\        maven { url "https://maven.aliyun.com/repository/public" }\n        maven { url "https://maven.aliyun.com/repository/google" }\n        maven { url "https://maven.aliyun.com/repository/gradle-plugin" }' build.gradle || true
-
-          ./gradle-dist/bin/gradle assembleRelease --no-daemon --stacktrace \
-            -Dorg.gradle.internal.http.connectionTimeout=120000 \
-            -Dorg.gradle.internal.http.socketTimeout=120000
-
-      - name: Build debug APK fallback
-        if: env.KEYSTORE_BASE64 == ''
-        run: |
-          sed -i '/repositories {/a\        maven { url "https://maven.aliyun.com/repository/public" }\n        maven { url "https://maven.aliyun.com/repository/google" }\n        maven { url "https://maven.aliyun.com/repository/gradle-plugin" }' build.gradle || true
-
-          ./gradle-dist/bin/gradle assembleDebug --no-daemon --stacktrace \
-            -Dorg.gradle.internal.http.connectionTimeout=120000 \
-            -Dorg.gradle.internal.http.socketTimeout=120000
-
-      - name: Resolve APK path
-        id: apk
-        run: |
-          if [ "${{ env.KEYSTORE_BASE64 != '' }}" = "true" ]; then
-            P=$(find app/build/outputs/apk/release -maxdepth 1 -type f -name "hehusuo-*.apk" | head -n 1)
-            if [ -z "$P" ]; then
-              P=$(find app/build/outputs/apk/release -maxdepth 1 -type f -name "*.apk" | head -n 1)
-            fi
-          else
-            P=$(find app/build/outputs/apk/debug -maxdepth 1 -type f -name "*.apk" | head -n 1)
-          fi
-
-          if [ -z "$P" ]; then
-            echo "APK not found" >&2
-            find app/build/outputs/apk -type f -name "*.apk" >&2 || true
+          if [ -z "$KEYSTORE_FILE" ]; then
+            echo "KEYSTORE_FILE is not configured"
             exit 1
           fi
 
-          echo "path=$P" >> "$GITHUB_OUTPUT"
-          echo "APK: $P"
-          ls -lh "$P"
+          echo "$KEYSTORE_FILE" | base64 -d > app/release.jks
 
-      - name: Rename APK with version
-        id: rename
-        run: |
-          SRC="${{ steps.apk.outputs.path }}"
-
-          if [ "${{ env.KEYSTORE_BASE64 != '' }}" = "true" ]; then
-            DEST="hehusuo-1.0.0.00-release.apk"
-          else
-            DEST="hehusuo-1.0.0.00-debug.apk"
+          if [ ! -s app/release.jks ]; then
+            echo "release.jks is empty"
+            exit 1
           fi
 
-          cp "$SRC" "$DEST"
-          echo "path=$DEST" >> "$GITHUB_OUTPUT"
-          ls -lh "$DEST"
+          ls -lh app/release.jks
+
+      - name: Build signed release APK
+        env:
+          KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+          KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          ./gradlew assembleRelease \
+            -PversionCode="${{ steps.version.outputs.version_code }}" \
+            -PversionName="${{ steps.version.outputs.version_name }}"
+
+      - name: Show generated APK files
+        run: |
+          echo "Generated APK files:"
+          find app/build/outputs/apk/release -maxdepth 1 -type f -name "*.apk" -print -exec ls -lh {} \;
+
+      - name: Rename APK to expected filename
+        shell: bash
+        run: |
+          set -e
+
+          APK_DIR="app/build/outputs/apk/release"
+          TARGET_NAME="${{ steps.version.outputs.apk_name }}"
+
+          # 只取第一个 APK；当前项目没有 ABI 分包时，通常只有一个
+          SOURCE_APK=$(find "$APK_DIR" -maxdepth 1 -type f -name "*.apk" | head -n 1)
+
+          if [ -z "$SOURCE_APK" ]; then
+            echo "No APK found in $APK_DIR"
+            exit 1
+          fi
+
+          cp "$SOURCE_APK" "$APK_DIR/$TARGET_NAME"
+
+          echo "Renamed/copied APK:"
+          ls -lh "$APK_DIR/$TARGET_NAME"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: hehusuo-1.0.0.00-apk
-          path: ${{ steps.rename.outputs.path }}
+          name: ${{ steps.version.outputs.apk_name }}
+          path: app/build/outputs/apk/release/${{ steps.version.outputs.apk_name }}
           if-no-files-found: error
-
-      - name: Publish GitHub Release
-        if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'release'
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: ${{ github.ref_name }}
-          name: ${{ github.ref_name }}
-          files: ${{ steps.rename.outputs.path }}
-          generate_release_notes: true
