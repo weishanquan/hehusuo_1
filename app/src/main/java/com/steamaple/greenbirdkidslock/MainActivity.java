@@ -246,11 +246,7 @@ public class MainActivity extends AppCompatActivity {
         long diff = (now - pref.getFirstLaunchTime()) / (1000 * 60 * 60 * 24);
         return Math.max(1, 7 - diff);
     }
-
-    // 🔴 同步服务端试用期 + VIP 到期时间
     private void syncTrialFromServerIfNeeded() {
-        // 🔴 测试已结束，删除下面这行
-        if (true) return;
         if (!pref.needSyncTrial()) return;
 
         new Thread(() -> {
