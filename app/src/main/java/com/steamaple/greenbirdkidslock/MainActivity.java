@@ -207,7 +207,7 @@ public class MainActivity extends AppCompatActivity {
 
         btnBuyVip.setOnClickListener(v -> {
             Intent intent = new Intent(MainActivity.this, WebActivity.class);
-            intent.putExtra(WebActivity.EXTRA_URL, "https://biduncle.com/hehusuo/goumai.html");
+            intent.putExtra(WebActivity.EXTRA_URL, "https://hehusuo.com/hehusuo/goumai.html");
             startActivity(intent);
         });
         btnInputVip.setOnClickListener(v -> showVipInputDialog());
@@ -252,7 +252,7 @@ public class MainActivity extends AppCompatActivity {
         new Thread(() -> {
             HttpURLConnection conn = null;
             try {
-                String url = "https://biduncle.com/wp-json/quizlock/v1/device/check";
+                String url = "https://hehusuo.com/wp-json/quizlock/v1/device/check";
                 conn = (HttpURLConnection) new URL(url).openConnection();
                 conn.setRequestMethod("POST");
                 conn.setDoOutput(true);
@@ -530,7 +530,7 @@ public class MainActivity extends AppCompatActivity {
         findViewById(R.id.btnShareCode).setOnClickListener(v -> {
             Intent sendIntent = new Intent();
             sendIntent.setAction(Intent.ACTION_SEND);
-            sendIntent.putExtra(Intent.EXTRA_TEXT, "我在用《呵护锁》给孩子防沉迷，答题才能解锁手机，特别好用！填我的邀请码 " + finalInviteCode + " ，咱们俩都能增加 VIP 时长！下载链接：https://biduncle.com/hehusuo/");
+            sendIntent.putExtra(Intent.EXTRA_TEXT, "我在用《呵护锁》给孩子防沉迷，答题才能解锁手机，特别好用！填我的邀请码 " + finalInviteCode + " ，咱们俩都能增加 VIP 时长！下载链接：https://hehusuo.com/download/latest.php");
             sendIntent.setType("text/plain");
             startActivity(Intent.createChooser(sendIntent, "分享给好友"));
         });
@@ -551,7 +551,7 @@ public class MainActivity extends AppCompatActivity {
         new Thread(() -> {
             HttpURLConnection conn = null;
             try {
-                String url = "https://biduncle.com/wp-json/quizlock/v1/invite/status";
+                String url = "https://hehusuo.com/wp-json/quizlock/v1/invite/status";
                 conn = (HttpURLConnection) new URL(url).openConnection();
                 conn.setRequestMethod("POST");
                 conn.setDoOutput(true);
@@ -729,7 +729,7 @@ public class MainActivity extends AppCompatActivity {
     private void requestBindInviteCode(String code) {
         new Thread(() -> {
             try {
-                String url = "https://biduncle.com/wp-json/quizlock/v1/invite/bind";
+                String url = "https://hehusuo.com/wp-json/quizlock/v1/invite/bind";
                 HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
                 conn.setRequestMethod("POST");
                 conn.setDoOutput(true);
@@ -1179,7 +1179,7 @@ public class MainActivity extends AppCompatActivity {
 
         new Thread(() -> {
             try {
-                String url = "https://biduncle.com/wp-json/quizlock/v1/bank/fetch";
+                String url = "https://hehusuo.com/wp-json/quizlock/v1/bank/fetch";
                 HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
                 conn.setRequestMethod("POST");
                 conn.setDoOutput(true);
@@ -1367,7 +1367,7 @@ public class MainActivity extends AppCompatActivity {
     private void verifyVipCode(String code) {
         new Thread(() -> {
             try {
-                String url = "https://biduncle.com/wp-json/quizlock/v1/vip/verify";
+                String url = "https://hehusuo.com/wp-json/quizlock/v1/vip/verify";
                 HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
                 conn.setRequestMethod("POST");
                 conn.setDoOutput(true);
