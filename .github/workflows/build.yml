@@ -100,18 +100,32 @@ jobs:
 
           APK_DIR="app/build/outputs/apk/release"
           TARGET_NAME="${{ steps.version.outputs.apk_name }}"
+          TARGET_PATH="$APK_DIR/$TARGET_NAME"
 
-          SOURCE_APK=$(find "$APK_DIR" -maxdepth 1 -type f -name "*.apk" | head -n 1)
+          echo "Target APK: $TARGET_PATH"
+
+          # 如果已经存在目标文件，就不重复复制
+          if [ -f "$TARGET_PATH" ]; then
+            echo "Target APK already exists, skip copy."
+            ls -lh "$TARGET_PATH"
+            exit 0
+          fi
+
+          # 找到第一个不是目标文件名的 APK
+          SOURCE_APK=$(find "$APK_DIR" -maxdepth 1 -type f -name "*.apk" \
+            ! -name "$TARGET_NAME" | head -n 1)
 
           if [ -z "$SOURCE_APK" ]; then
-            echo "No APK found in $APK_DIR"
+            echo "No source APK found."
+            echo "Existing APK files:"
+            find "$APK_DIR" -maxdepth 1 -type f -name "*.apk" -print
             exit 1
           fi
 
-          cp "$SOURCE_APK" "$APK_DIR/$TARGET_NAME"
+          cp "$SOURCE_APK" "$TARGET_PATH"
 
           echo "Renamed/copied APK:"
-          ls -lh "$APK_DIR/$TARGET_NAME"
+          ls -lh "$TARGET_PATH"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
