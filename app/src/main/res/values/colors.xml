@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- ========== 主色系（取自 biduncle.com/hehusuo/goumai.html 购买页） ========== -->
+    <!-- ========== 主色系 ========== -->
     <!-- 主色调：琥珀橙/暖橘，页面按钮、标题强调色 -->
     <color name="primary">#E67E22</color>
     <!-- 强调色（高亮、选中、标签） -->
