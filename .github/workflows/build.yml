@@ -23,8 +23,17 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Grant execute permission for gradlew
-        run: chmod +x gradlew
+      - name: Show project structure
+        shell: bash
+        run: |
+          echo "Current directory:"
+          pwd
+          echo
+          echo "Root files:"
+          ls -la
+          echo
+          echo "Find gradlew and build.gradle:"
+          find . -maxdepth 3 \( -name "gradlew" -o -name "build.gradle" -o -name "build.gradle.kts" \) -print
 
       - name: Calculate version
         id: version
@@ -57,6 +66,7 @@ jobs:
       - name: Decode release keystore
         env:
           KEYSTORE_FILE: ${{ secrets.KEYSTORE_FILE }}
+        shell: bash
         run: |
           if [ -z "$KEYSTORE_FILE" ]; then
             echo "KEYSTORE_FILE is not configured"
@@ -77,12 +87,26 @@ jobs:
           KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
           KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        shell: bash
         run: |
-          ./gradlew assembleRelease \
+          set -e
+
+          # 自动判断使用项目自带的 gradlew，还是 GitHub Runner 的 gradle
+          if [ -f "./gradlew" ]; then
+            chmod +x ./gradlew
+            GRADLE_CMD="./gradlew"
+          else
+            GRADLE_CMD="gradle"
+          fi
+
+          echo "Using Gradle command: $GRADLE_CMD"
+
+          $GRADLE_CMD assembleRelease \
             -PversionCode="${{ steps.version.outputs.version_code }}" \
             -PversionName="${{ steps.version.outputs.version_name }}"
 
       - name: Show generated APK files
+        shell: bash
         run: |
           echo "Generated APK files:"
           find app/build/outputs/apk/release -maxdepth 1 -type f -name "*.apk" -print -exec ls -lh {} \;
