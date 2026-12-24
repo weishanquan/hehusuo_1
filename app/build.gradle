@@ -58,10 +58,10 @@ android {
             def buildType = variant.buildType.name
 
             if (output.getFilter(com.android.build.OutputFile.ABI) == null) {
-                outputFileName = "hehusuo-${versionName}-${buildType}.apk"
+                outputFileName = "hehusuo-${versionName}.apk"
             } else {
                 def abi = output.getFilter(com.android.build.OutputFile.ABI)
-                outputFileName = "hehusuo-${versionName}-${buildType}-${abi}.apk"
+                outputFileName = "hehusuo-${versionName}.apk"
             }
         }
     }
