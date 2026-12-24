@@ -11,22 +11,16 @@ android {
     namespace 'com.steamaple.greenbirdkidslock'
     compileSdk 34
 
-defaultConfig {
-    applicationId "com.steamaple.hehusuo"
-    minSdk 21
-    targetSdk 33
+    defaultConfig {
+        applicationId "com.steamaple.hehusuo"
+        minSdk 21
+        targetSdk 33
 
-    // GitHub 每次运行自动递增
-    def buildNumber = System.getenv("GITHUB_RUN_NUMBER")
-    def runNumber = buildNumber ? buildNumber.toInteger() : 1
-
-    // versionCode 必须是整数
-    versionCode runNumber
-
-    // 第一次是 1.0.00，第二次是 1.0.01，第三次是 1.0.02
-    def patchNumber = runNumber - 1
-    versionName "1.0.${String.format('%02d', patchNumber)}"
-}
+        // GitHub Actions 会通过 -PversionCode 和 -PversionName 传入版本号
+        // 本地直接构建时使用下面的默认值
+        versionCode (project.findProperty("versionCode") ?: 1).toInteger()
+        versionName project.findProperty("versionName") ?: "1.0.00"
+    }
 
     signingConfigs {
         release {
@@ -64,14 +58,11 @@ defaultConfig {
     applicationVariants.all { variant ->
         variant.outputs.all { output ->
             def versionName = variant.versionName
-            def buildType = variant.buildType.name
 
-            if (output.getFilter(com.android.build.OutputFile.ABI) == null) {
-                outputFileName = "hehusuo-${versionName}.apk"
-            } else {
-                def abi = output.getFilter(com.android.build.OutputFile.ABI)
-                outputFileName = "hehusuo-${versionName}.apk"
-            }
+            // 最终文件名格式：
+            // hehusuo-1.0.00.apk
+            // hehusuo-1.0.01.apk
+            outputFileName = "hehusuo-${versionName}.apk"
         }
     }
 }
