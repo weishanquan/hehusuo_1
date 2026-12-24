@@ -23,33 +23,19 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Show project structure
-        shell: bash
-        run: |
-          echo "Current directory:"
-          pwd
-          echo
-          echo "Root files:"
-          ls -la
-          echo
-          echo "Find gradlew and build.gradle:"
-          find . -maxdepth 3 \( -name "gradlew" -o -name "build.gradle" -o -name "build.gradle.kts" \) -print
+      - name: Setup Gradle 8.11.1
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: 8.11.1
 
       - name: Calculate version
         id: version
         shell: bash
         run: |
-          # GitHub Actions 第几次运行
           RUN_NUMBER="${{ github.run_number }}"
-
-          # versionCode 必须是整数
           VERSION_CODE="$RUN_NUMBER"
-
-          # 第一次为 1.0.00，第二次为 1.0.01，第三次为 1.0.02
           PATCH_NUMBER=$((RUN_NUMBER - 1))
           VERSION_NAME="1.0.$(printf '%02d' "$PATCH_NUMBER")"
-
-          # 最终 APK 文件名
           APK_NAME="hehusuo-${VERSION_NAME}.apk"
 
           echo "version_code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
@@ -91,17 +77,13 @@ jobs:
         run: |
           set -e
 
-          # 自动判断使用项目自带的 gradlew，还是 GitHub Runner 的 gradle
-          if [ -f "./gradlew" ]; then
-            chmod +x ./gradlew
-            GRADLE_CMD="./gradlew"
-          else
-            GRADLE_CMD="gradle"
+          if [ ! -f "./gradlew" ]; then
+            gradle wrapper --gradle-version 8.11.1 --distribution-type bin
           fi
 
-          echo "Using Gradle command: $GRADLE_CMD"
+          chmod +x ./gradlew
 
-          $GRADLE_CMD assembleRelease \
+          ./gradlew assembleRelease \
             -PversionCode="${{ steps.version.outputs.version_code }}" \
             -PversionName="${{ steps.version.outputs.version_name }}"
 
@@ -119,7 +101,6 @@ jobs:
           APK_DIR="app/build/outputs/apk/release"
           TARGET_NAME="${{ steps.version.outputs.apk_name }}"
 
-          # 只取第一个 APK；当前项目没有 ABI 分包时，通常只有一个
           SOURCE_APK=$(find "$APK_DIR" -maxdepth 1 -type f -name "*.apk" | head -n 1)
 
           if [ -z "$SOURCE_APK" ]; then
