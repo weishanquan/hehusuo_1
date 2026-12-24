@@ -15,8 +15,13 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+
     env:
-      KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+      KEYSTORE_BASE64: ${{ secrets.KEYSTORE_FILE }}
+      KEYSTORE_PASSWORD: ${{ secrets.KEYSTORE_PASSWORD }}
+      KEY_ALIAS: ${{ secrets.KEY_ALIAS }}
+      KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -27,7 +32,6 @@ jobs:
           distribution: temurin
           java-version: 17
 
-      # 🔴 核心修复 1：强制给 Gradle 注入阿里云镜像，彻底解决 429 报错
       - name: Init Gradle Mirror
         run: |
           mkdir -p ~/.gradle
@@ -61,27 +65,26 @@ jobs:
         if: env.KEYSTORE_BASE64 != ''
         run: |
           mkdir -p "$HOME/keys"
-          echo "$KEYSTORE_BASE64" | base64 -d > "$HOME/keys/release.p12"
-          echo "KEYSTORE_FILE=$HOME/keys/release.p12" >> "$GITHUB_ENV"
-          echo "KEYSTORE_PASSWORD=${{ secrets.KEYSTORE_PASSWORD }}" >> "$GITHUB_ENV"
-          echo "KEY_ALIAS=${{ secrets.KEY_ALIAS }}" >> "$GITHUB_ENV"
-          echo "KEY_PASSWORD=${{ secrets.KEY_PASSWORD }}" >> "$GITHUB_ENV"
+          echo "$KEYSTORE_BASE64" | base64 -d > "$HOME/keys/hehusuo-release.jks"
+          echo "KEYSTORE_FILE=$HOME/keys/hehusuo-release.jks" >> "$GITHUB_ENV"
+          echo "KEYSTORE_PASSWORD=$KEYSTORE_PASSWORD" >> "$GITHUB_ENV"
+          echo "KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
+          echo "KEY_PASSWORD=$KEY_PASSWORD" >> "$GITHUB_ENV"
 
-      # 🔴 核心修复 2：在 build.gradle 里注入镜像，并增加超时时间
       - name: Build signed release APK
         if: env.KEYSTORE_BASE64 != ''
         run: |
-          # 给项目根目录的 build.gradle 注入阿里云镜像
           sed -i '/repositories {/a\        maven { url "https://maven.aliyun.com/repository/public" }\n        maven { url "https://maven.aliyun.com/repository/google" }\n        maven { url "https://maven.aliyun.com/repository/gradle-plugin" }' build.gradle || true
+
           ./gradle-dist/bin/gradle assembleRelease --no-daemon --stacktrace \
             -Dorg.gradle.internal.http.connectionTimeout=120000 \
             -Dorg.gradle.internal.http.socketTimeout=120000
 
-      - name: Build debug APK (fallback：未配置签名密钥)
+      - name: Build debug APK fallback
         if: env.KEYSTORE_BASE64 == ''
         run: |
-          # 同样注入镜像给 debug 包
           sed -i '/repositories {/a\        maven { url "https://maven.aliyun.com/repository/public" }\n        maven { url "https://maven.aliyun.com/repository/google" }\n        maven { url "https://maven.aliyun.com/repository/gradle-plugin" }' build.gradle || true
+
           ./gradle-dist/bin/gradle assembleDebug --no-daemon --stacktrace \
             -Dorg.gradle.internal.http.connectionTimeout=120000 \
             -Dorg.gradle.internal.http.socketTimeout=120000
@@ -90,18 +93,45 @@ jobs:
         id: apk
         run: |
           if [ "${{ env.KEYSTORE_BASE64 != '' }}" = "true" ]; then
-            P="app/build/outputs/apk/release/hehusuo-release.apk"
+            P=$(find app/build/outputs/apk/release -maxdepth 1 -type f -name "hehusuo-*.apk" | head -n 1)
+            if [ -z "$P" ]; then
+              P=$(find app/build/outputs/apk/release -maxdepth 1 -type f -name "*.apk" | head -n 1)
+            fi
           else
-            P="app/build/outputs/apk/debug/hehusuo-debug.apk"
+            P=$(find app/build/outputs/apk/debug -maxdepth 1 -type f -name "*.apk" | head -n 1)
           fi
+
+          if [ -z "$P" ]; then
+            echo "APK not found" >&2
+            find app/build/outputs/apk -type f -name "*.apk" >&2 || true
+            exit 1
+          fi
+
           echo "path=$P" >> "$GITHUB_OUTPUT"
-          ls -l "$P"
+          echo "APK: $P"
+          ls -lh "$P"
+
+      - name: Rename APK with version
+        id: rename
+        run: |
+          SRC="${{ steps.apk.outputs.path }}"
+
+          if [ "${{ env.KEYSTORE_BASE64 != '' }}" = "true" ]; then
+            DEST="hehusuo-1.0.0.00-release.apk"
+          else
+            DEST="hehusuo-1.0.0.00-debug.apk"
+          fi
+
+          cp "$SRC" "$DEST"
+          echo "path=$DEST" >> "$GITHUB_OUTPUT"
+          ls -lh "$DEST"
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: tv-quiz-lock-apk
-          path: ${{ steps.apk.outputs.path }}
+          name: hehusuo-1.0.0.00-apk
+          path: ${{ steps.rename.outputs.path }}
+          if-no-files-found: error
 
       - name: Publish GitHub Release
         if: startsWith(github.ref, 'refs/tags/v') || github.event_name == 'release'
@@ -109,5 +139,5 @@ jobs:
         with:
           tag_name: ${{ github.ref_name }}
           name: ${{ github.ref_name }}
-          files: ${{ steps.apk.outputs.path }}
+          files: ${{ steps.rename.outputs.path }}
           generate_release_notes: true
