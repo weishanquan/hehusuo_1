@@ -33,9 +33,22 @@ jobs:
         shell: bash
         run: |
           RUN_NUMBER="${{ github.run_number }}"
+
+          # versionCode 必须是整数
           VERSION_CODE="$RUN_NUMBER"
-          PATCH_NUMBER=$((RUN_NUMBER - 1))
-          VERSION_NAME="1.0.$(printf '%02d' "$PATCH_NUMBER")"
+
+          # 第一次运行对应 0，作为 1.0.00
+          INDEX=$((RUN_NUMBER - 1))
+
+          # 每 100 次进一个次版本号
+          MINOR=$((INDEX / 100))
+
+          # 每 100 次内的序号
+          PATCH=$((INDEX % 100))
+
+          # 格式化为两位
+          VERSION_NAME="1.${MINOR}.$(printf '%02d' "$PATCH")"
+
           APK_NAME="hehusuo-${VERSION_NAME}.apk"
 
           echo "version_code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
@@ -48,6 +61,7 @@ jobs:
           echo "versionName: $VERSION_NAME"
           echo "APK Name: $APK_NAME"
           echo "========================================"
+
 
       - name: Decode release keystore
         env:
