@@ -11,13 +11,22 @@ android {
     namespace 'com.steamaple.greenbirdkidslock'
     compileSdk 34
 
-    defaultConfig {
-        applicationId "com.steamaple.hehusuo"
-        minSdk 21
-        targetSdk 33
-        versionCode 1
-        versionName "1.0.00"
-    }
+defaultConfig {
+    applicationId "com.steamaple.hehusuo"
+    minSdk 21
+    targetSdk 33
+
+    // GitHub 每次运行自动递增
+    def buildNumber = System.getenv("GITHUB_RUN_NUMBER")
+    def runNumber = buildNumber ? buildNumber.toInteger() : 1
+
+    // versionCode 必须是整数
+    versionCode runNumber
+
+    // 第一次是 1.0.00，第二次是 1.0.01，第三次是 1.0.02
+    def patchNumber = runNumber - 1
+    versionName "1.0.${String.format('%02d', patchNumber)}"
+}
 
     signingConfigs {
         release {
