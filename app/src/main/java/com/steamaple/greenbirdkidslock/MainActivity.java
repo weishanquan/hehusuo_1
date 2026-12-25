@@ -1703,38 +1703,6 @@ if (permissionReturnPending) {
         return items;
     }
 
-    private void refreshPermissionCard() {
-        if (permissionList == null || tvPermissionSummary == null || btnEnableAllPermissions == null) {
-            return;
-        }
-
-        permissionList.removeAllViews();
-        List<PermissionItem> all = buildPermissionItems();
-        List<PermissionItem> remaining = new ArrayList<>();
-
-        for (PermissionItem item : all) {
-            boolean granted = isPermissionGranted(item.key);
-            if (!granted) {
-                remaining.add(item);
-            }
-            permissionList.addView(createPermissionRow(item, granted));
-        }
-
-        if (remaining.isEmpty()) {
-            tvPermissionSummary.setText("全部权限已开启，锁屏功能可以正常使用。");
-            tvPermissionSummary.setTextColor(getResources().getColor(R.color.correct_green));
-            btnEnableAllPermissions.setText("全部已开启");
-            btnEnableAllPermissions.setEnabled(false);
-            btnEnableAllPermissions.setAlpha(0.65f);
-        } else {
-            tvPermissionSummary.setText("还差 " + remaining.size() + " 项没开。点下面的按钮，App 会自己跳到对应的系统页面。");
-            tvPermissionSummary.setTextColor(getResources().getColor(R.color.wrong_red));
-            btnEnableAllPermissions.setText("一键开启剩余 " + remaining.size() + " 项");
-            btnEnableAllPermissions.setEnabled(true);
-            btnEnableAllPermissions.setAlpha(1f);
-        }
-    }
-
     private View createPermissionRow(PermissionItem item, boolean granted) {
         LinearLayout row = new LinearLayout(this);
         row.setOrientation(LinearLayout.HORIZONTAL);
@@ -1810,15 +1778,6 @@ if (permissionReturnPending) {
         }
     }
 
-    private boolean isNotificationEnabled() {
-        NotificationManager manager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
-        if (manager == null) return false;
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            return manager.areNotificationsEnabled();
-        }
-        return true;
-    }
-
     private boolean isAccessibilityEnabled() {
         try {
             String enabledServices = Settings.Secure.getString(
@@ -1831,21 +1790,6 @@ if (permissionReturnPending) {
             return enabledServices.contains(packageName);
         } catch (Exception e) {
             Log.w(TAG, "检测无障碍服务失败", e);
-            return false;
-        }
-    }
-
-    private boolean isUsageAccessGranted() {
-        try {
-            android.app.usage.UsageStatsManager manager =
-                    (android.app.usage.UsageStatsManager) getSystemService(Context.USAGE_STATS_SERVICE);
-            if (manager == null) return false;
-            long now = System.currentTimeMillis();
-            java.util.List<android.app.usage.UsageStats> stats = manager.queryUsageStats(
-        android.app.usage.UsageStatsManager.INTERVAL_DAILY, now - 200000L, now);
-        return stats != null && !stats.isEmpty();
-        } catch (Exception e) {
-            Log.w(TAG, "检测使用情况访问权限失败", e);
             return false;
         }
     }
