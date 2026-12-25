@@ -2028,19 +2028,15 @@ private void showStartupCrash(Throwable t) {
                 + "\n\n当前页面如果找不到「" + currentTitle
                 + "」，可以在系统设置顶部搜索“无障碍”，进入后找到“呵护锁”并打开。";
 
-        permissionDialogShowing = true;
-        AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle("还剩 " + pendingPermissionItems.size() + " 项没开")
-                .setMessage(message)
-                .setCancelable(false)
-                .setNegativeButton("取消", (d, which) -> {
-                    permissionDialogShowing = false;
+        showPermissionQueueDialog(
+                "还剩 " + pendingPermissionItems.size() + " 项没开",
+                message,
+                () -> {
                     permissionQueueRunning = false;
                     waitingPermissionReturn = false;
                     refreshPermissionCard();
-                })
-                .setPositiveButton("继续", (d, which) -> {
-                    permissionDialogShowing = false;
+                },
+                () -> {
                     refreshPendingPermissions();
                     if (pendingPermissionItems.isEmpty()) {
                         permissionQueueRunning = false;
@@ -2049,11 +2045,7 @@ private void showStartupCrash(Throwable t) {
                         return;
                     }
                     openNextPermission();
-                })
-                .setOnDismissListener(d -> permissionDialogShowing = false)
-                .show();
-
-        dialog.setCanceledOnTouchOutside(false);
+                });
     }
 
     /**
@@ -2080,19 +2072,15 @@ private void showStartupCrash(Throwable t) {
         String message = "还没开的：" + missing
                 + "\n\n当前页面如果找不到「使用情况访问权限」，可以在系统设置顶部搜索“使用情况访问”，进入后找到“呵护锁”并允许。";
 
-        permissionDialogShowing = true;
-        AlertDialog dialog = new AlertDialog.Builder(this)
-                .setTitle("还剩 " + pendingPermissionItems.size() + " 项没开")
-                .setMessage(message)
-                .setCancelable(false)
-                .setNegativeButton("取消", (d, which) -> {
-                    permissionDialogShowing = false;
+        showPermissionQueueDialog(
+                "还剩 " + pendingPermissionItems.size() + " 项没开",
+                message,
+                () -> {
                     permissionQueueRunning = false;
                     waitingPermissionReturn = false;
                     refreshPermissionCard();
-                })
-                .setPositiveButton("继续", (d, which) -> {
-                    permissionDialogShowing = false;
+                },
+                () -> {
                     refreshPendingPermissions();
                     if (pendingPermissionItems.isEmpty()) {
                         permissionQueueRunning = false;
@@ -2101,11 +2089,118 @@ private void showStartupCrash(Throwable t) {
                         return;
                     }
                     openNextPermission();
-                })
-                .setOnDismissListener(d -> permissionDialogShowing = false)
-                .show();
+                });
+    }
 
+    /**
+     * 权限队列统一弹窗：米白圆角卡片、棕色标题、深灰正文、暖橙按钮。
+     */
+    private void showPermissionQueueDialog(
+            String titleText,
+            String messageText,
+            Runnable onCancel,
+            Runnable onContinue) {
+        if (isFinishing() || isDestroyed()) return;
+        if (permissionDialogShowing) return;
+
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(24), dp(24), dp(24), dp(18));
+
+        android.graphics.drawable.GradientDrawable background =
+                new android.graphics.drawable.GradientDrawable();
+        background.setColor(Color.parseColor("#FFF8EE"));
+        background.setCornerRadius(dp(22));
+        box.setBackground(background);
+
+        TextView title = new TextView(this);
+        title.setText(titleText);
+        title.setTextColor(Color.parseColor("#6B3D18"));
+        title.setTextSize(21);
+        title.setTypeface(null, android.graphics.Typeface.BOLD);
+        box.addView(title);
+
+        TextView message = new TextView(this);
+        message.setText(messageText);
+        message.setTextColor(Color.parseColor("#4B3A2B"));
+        message.setTextSize(15);
+        message.setLineSpacing(dp(4), 1f);
+        LinearLayout.LayoutParams messageLp =
+                new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT);
+        messageLp.topMargin = dp(14);
+        box.addView(message, messageLp);
+
+        LinearLayout buttonRow = new LinearLayout(this);
+        buttonRow.setOrientation(LinearLayout.HORIZONTAL);
+        buttonRow.setGravity(Gravity.END);
+        LinearLayout.LayoutParams rowLp =
+                new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.MATCH_PARENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT);
+        rowLp.topMargin = dp(18);
+        box.addView(buttonRow, rowLp);
+
+        Button cancelButton = createPermissionDialogButton("取消", false);
+        Button continueButton = createPermissionDialogButton("继续", true);
+        buttonRow.addView(cancelButton);
+        buttonRow.addView(continueButton);
+
+        permissionDialogShowing = true;
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setView(box)
+                .setCancelable(false)
+                .create();
+
+        cancelButton.setOnClickListener(v -> {
+            permissionDialogShowing = false;
+            dialog.dismiss();
+            if (onCancel != null) onCancel.run();
+        });
+        continueButton.setOnClickListener(v -> {
+            permissionDialogShowing = false;
+            dialog.dismiss();
+            if (onContinue != null) onContinue.run();
+        });
+        dialog.setOnDismissListener(d -> permissionDialogShowing = false);
         dialog.setCanceledOnTouchOutside(false);
+
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setBackgroundDrawableResource(
+                    android.R.color.transparent);
+        }
+        dialog.show();
+    }
+
+    private Button createPermissionDialogButton(String text, boolean primary) {
+        Button button = new Button(this);
+        button.setText(text);
+        button.setTextSize(16);
+        button.setAllCaps(false);
+        button.setMinWidth(dp(88));
+        button.setMinimumHeight(dp(44));
+        button.setPadding(dp(18), dp(8), dp(18), dp(8));
+
+        android.graphics.drawable.GradientDrawable drawable =
+                new android.graphics.drawable.GradientDrawable();
+        drawable.setCornerRadius(dp(14));
+        if (primary) {
+            drawable.setColor(Color.parseColor("#B96A22"));
+            button.setTextColor(Color.WHITE);
+        } else {
+            drawable.setColor(Color.parseColor("#F3E4D1"));
+            button.setTextColor(Color.parseColor("#7A4B25"));
+        }
+        button.setBackground(drawable);
+
+        LinearLayout.LayoutParams params =
+                new LinearLayout.LayoutParams(
+                        LinearLayout.LayoutParams.WRAP_CONTENT,
+                        LinearLayout.LayoutParams.WRAP_CONTENT);
+        if (!primary) params.rightMargin = dp(10);
+        button.setLayoutParams(params);
+        return button;
     }
 
     private boolean needsOverlayPermission() {
