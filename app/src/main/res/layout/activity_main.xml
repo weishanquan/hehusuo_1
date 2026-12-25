@@ -617,6 +617,70 @@
 
             </LinearLayout>
 
+                                   <!-- 10. 使用权限卡片 -->
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="使用权限"
+                    android:textColor="@color/highlight"
+                    android:textSize="16sp"
+                    android:layout_marginTop="16dp"
+                    android:layout_marginBottom="8dp"/>
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:background="@drawable/card_round"
+                    android:padding="20dp"
+                    android:layout_marginBottom="24dp"
+                    android:elevation="4dp">
+
+                    <TextView
+                        android:id="@+id/tvPermissionSummary"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:textColor="@color/wrong_red"
+                        android:textSize="16sp"
+                        android:textStyle="bold"
+                        android:lineSpacingExtra="4dp"
+                        android:layout_marginBottom="12dp" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="开完自动返回，会接着带你开启下一项。"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="14sp"
+                        android:layout_marginBottom="16dp" />
+
+                    <Button
+                        android:id="@+id/btnEnableAllPermissions"
+                        android:layout_width="match_parent"
+                        android:layout_height="50dp"
+                        android:layout_marginBottom="20dp"
+                        android:text="一键开启剩余权限"
+                        android:textSize="16sp"
+                        android:background="@drawable/btn_settings_bg"
+                        android:textColor="@color/btn_text" />
+
+                    <LinearLayout
+                        android:id="@+id/permissionList"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical" />
+
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="带红色状态的权限未开启，锁屏可能无法正常工作。部分系统页面需要手动确认，返回后会自动检测并继续。"
+                        android:textColor="@color/text_secondary"
+                        android:textSize="13sp"
+                        android:lineSpacingExtra="3dp"
+                        android:layout_marginTop="16dp" />
+                </LinearLayout>
+
+
             <!-- ================= 统计模块 (layoutStatsContainer) ================= -->
             <LinearLayout
                 android:id="@+id/layoutStatsContainer"
