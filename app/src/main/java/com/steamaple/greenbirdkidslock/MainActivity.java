@@ -100,7 +100,7 @@ public class MainActivity extends AppCompatActivity {
         super.onCreate(savedInstanceState);
         pref = new PrefManager(this);
         // 🔴 临时测试：强制试用已过期（测完删除这行）
-        pref.saveServerTrial(System.currentTimeMillis() - 1000L, 7);
+        // pref.saveServerTrial(System.currentTimeMillis() - 1000L, 7);
 
         // 🔴 同步服务端试用期（防卸载重装重置）
         syncTrialFromServerIfNeeded();
