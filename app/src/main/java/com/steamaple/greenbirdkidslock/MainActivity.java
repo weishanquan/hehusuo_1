@@ -92,6 +92,7 @@ public class MainActivity extends AppCompatActivity {
     private final List<PermissionItem> pendingPermissionItems = new ArrayList<>();
     private boolean permissionQueueRunning = false;
     private boolean waitingPermissionReturn = false;
+    private boolean permissionDialogShowing = false;
 
     private static final class PermissionItem {
         final String key;
@@ -1852,6 +1853,7 @@ private void showStartupCrash(Throwable t) {
         }
 
         permissionQueueRunning = true;
+        waitingPermissionReturn = false;
         openNextPermission();
     }
 
@@ -1859,18 +1861,52 @@ private void showStartupCrash(Throwable t) {
         if (!permissionQueueRunning || !waitingPermissionReturn) return;
         waitingPermissionReturn = false;
 
-        // 从系统设置页返回后，先刷新页面，再继续处理队列。
+        // 从系统设置页返回后，先刷新页面，再重新计算未开启项。
         refreshPermissionCard();
+        refreshPendingPermissions();
+
+        if (pendingPermissionItems.isEmpty()) {
+            permissionQueueRunning = false;
+            waitingPermissionReturn = false;
+            refreshPermissionCard();
+            toast("权限设置流程已完成");
+            return;
+        }
+
+        // 无障碍页可能被 ROM 降级成应用信息页，或用户未找到服务。
+        // 只要仍未开启，就弹“继续/取消”，不要直接再次跳转到同一个页面。
+        PermissionItem current = pendingPermissionItems.get(0);
+        if ("accessibility".equals(current.key)
+                && !isPermissionGranted(current.key)) {
+            showAccessibilityReturnDialog();
+            return;
+        }
+
+        // 使用情况访问也可能没有精确详情页；返回后仍未开启时，同样先确认。
+        if ("usage".equals(current.key)
+                && !isPermissionGranted(current.key)) {
+            showUsageReturnDialog();
+            return;
+        }
+
         openNextPermission();
     }
 
-    private void openNextPermission() {
-        // 已开启的权限直接移出队列，避免停留在系统页面。
-        while (!pendingPermissionItems.isEmpty()
-                && isPermissionGranted(pendingPermissionItems.get(0).key)) {
-            pendingPermissionItems.remove(0);
+    /**
+     * 每次从系统设置返回后，都按最新授权状态重建队列，避免已授权项仍留在队列中。
+     */
+    private void refreshPendingPermissions() {
+        List<PermissionItem> stillMissing = new ArrayList<>();
+        for (PermissionItem item : buildPermissionItems()) {
+            if (!isPermissionGranted(item.key)) {
+                stillMissing.add(item);
+            }
         }
+        pendingPermissionItems.clear();
+        pendingPermissionItems.addAll(stillMissing);
+    }
 
+    private void openNextPermission() {
         if (pendingPermissionItems.isEmpty()) {
             permissionQueueRunning = false;
             waitingPermissionReturn = false;
@@ -1914,7 +1950,7 @@ private void showStartupCrash(Throwable t) {
                     break;
                 }
                 case "accessibility":
-                    startActivity(buildAccessibilityDetailsIntent());
+                    openAccessibilitySettings();
                     break;
                 case "usage":
                     startActivity(new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS));
@@ -1925,41 +1961,151 @@ private void showStartupCrash(Throwable t) {
             }
         } catch (Exception e) {
             Log.w(TAG, "无法打开权限设置：" + key, e);
-            toast("该手机未找到对应设置页，请手动到应用设置中开启");
-            openAppDetailsSettings();
+            if (!"accessibility".equals(key)) {
+                toast("该手机未找到对应设置页，请手动到应用设置中开启");
+                openAppDetailsSettings();
+            }
         }
     }
 
     /**
-     * 优先定位到本应用的无障碍服务详情；
-     * 系统不支持精确详情页时，退回到无障碍总列表。
+     * 优先打开无障碍总列表。部分国产 ROM 虽然存在 ACCESSIBILITY_DETAILS_SETTINGS，
+     * 但会把它降级到应用信息页，因此这里不优先使用精确详情页。
      */
-    private Intent buildAccessibilityDetailsIntent() {
+    private void openAccessibilitySettings() {
         ComponentName component = new ComponentName(
                 this, KidsLockAccessibilityService.class);
-
-        // 部分编译 SDK 没有该常量，因此直接使用系统 Action 字符串。
-        String accessibilityDetailsAction =
-                "android.settings.ACCESSIBILITY_DETAILS_SETTINGS";
-
-        try {
-            Intent intent = new Intent(accessibilityDetailsAction);
-            intent.putExtra(Intent.EXTRA_COMPONENT_NAME, component);
-            intent.putExtra("android.provider.extra.ACCESSIBILITY_COMPONENT", component);
-            intent.setData(Uri.parse("package:" + getPackageName()));
-            return intent;
-        } catch (Exception ignored) {
-        }
 
         try {
             Intent intent = new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS);
             String componentString = component.flattenToString();
             intent.putExtra(":settings:fragment_args_key", componentString);
             intent.putExtra("settings:fragment_args_key", componentString);
-            return intent;
-        } catch (Exception ignored) {
-            return new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS);
+            startActivity(intent);
+            return;
+        } catch (Exception e) {
+            Log.w(TAG, "打开无障碍总列表失败", e);
         }
+
+        try {
+            Intent intent = new Intent(
+                    "android.settings.ACCESSIBILITY_DETAILS_SETTINGS");
+            intent.putExtra(Intent.EXTRA_COMPONENT_NAME, component);
+            intent.putExtra(
+                    "android.provider.extra.ACCESSIBILITY_COMPONENT", component);
+            intent.setData(Uri.parse("package:" + getPackageName()));
+            startActivity(intent);
+        } catch (Exception e) {
+            Log.w(TAG, "打开无障碍详情页失败", e);
+            toast("未找到无障碍设置页，请在系统设置中搜索“无障碍”");
+        }
+    }
+
+    /**
+     * 从系统页面返回后，如果无障碍仍未开启，用弹窗说明当前剩余权限，
+     * 并允许用户继续尝试，或取消当前队列。
+     */
+    private void showAccessibilityReturnDialog() {
+        if (isFinishing() || isDestroyed()) return;
+        if (permissionDialogShowing) return;
+
+        refreshPendingPermissions();
+        if (pendingPermissionItems.isEmpty()) {
+            permissionQueueRunning = false;
+            waitingPermissionReturn = false;
+            refreshPermissionCard();
+            return;
+        }
+
+        StringBuilder missing = new StringBuilder();
+        for (int i = 0; i < pendingPermissionItems.size(); i++) {
+            if (i > 0) missing.append("、");
+            missing.append(pendingPermissionItems.get(i).title);
+        }
+
+        String currentTitle = pendingPermissionItems.get(0).title;
+        String message = "还没开的：" + missing
+                + "\n\n当前页面如果找不到「" + currentTitle
+                + "」，可以在系统设置顶部搜索“无障碍”，进入后找到“呵护锁”并打开。";
+
+        permissionDialogShowing = true;
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle("还剩 " + pendingPermissionItems.size() + " 项没开")
+                .setMessage(message)
+                .setCancelable(false)
+                .setNegativeButton("取消", (d, which) -> {
+                    permissionDialogShowing = false;
+                    permissionQueueRunning = false;
+                    waitingPermissionReturn = false;
+                    refreshPermissionCard();
+                })
+                .setPositiveButton("继续", (d, which) -> {
+                    permissionDialogShowing = false;
+                    refreshPendingPermissions();
+                    if (pendingPermissionItems.isEmpty()) {
+                        permissionQueueRunning = false;
+                        waitingPermissionReturn = false;
+                        refreshPermissionCard();
+                        return;
+                    }
+                    openNextPermission();
+                })
+                .setOnDismissListener(d -> permissionDialogShowing = false)
+                .show();
+
+        dialog.setCanceledOnTouchOutside(false);
+    }
+
+    /**
+     * 使用情况访问页返回后仍未授权时，提示用户去系统设置搜索“使用情况访问”。
+     */
+    private void showUsageReturnDialog() {
+        if (isFinishing() || isDestroyed()) return;
+        if (permissionDialogShowing) return;
+
+        refreshPendingPermissions();
+        if (pendingPermissionItems.isEmpty()) {
+            permissionQueueRunning = false;
+            waitingPermissionReturn = false;
+            refreshPermissionCard();
+            return;
+        }
+
+        StringBuilder missing = new StringBuilder();
+        for (int i = 0; i < pendingPermissionItems.size(); i++) {
+            if (i > 0) missing.append("、");
+            missing.append(pendingPermissionItems.get(i).title);
+        }
+
+        String message = "还没开的：" + missing
+                + "\n\n当前页面如果找不到「使用情况访问权限」，可以在系统设置顶部搜索“使用情况访问”，进入后找到“呵护锁”并允许。";
+
+        permissionDialogShowing = true;
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setTitle("还剩 " + pendingPermissionItems.size() + " 项没开")
+                .setMessage(message)
+                .setCancelable(false)
+                .setNegativeButton("取消", (d, which) -> {
+                    permissionDialogShowing = false;
+                    permissionQueueRunning = false;
+                    waitingPermissionReturn = false;
+                    refreshPermissionCard();
+                })
+                .setPositiveButton("继续", (d, which) -> {
+                    permissionDialogShowing = false;
+                    refreshPendingPermissions();
+                    if (pendingPermissionItems.isEmpty()) {
+                        permissionQueueRunning = false;
+                        waitingPermissionReturn = false;
+                        refreshPermissionCard();
+                        return;
+                    }
+                    openNextPermission();
+                })
+                .setOnDismissListener(d -> permissionDialogShowing = false)
+                .show();
+
+        dialog.setCanceledOnTouchOutside(false);
     }
 
     private boolean needsOverlayPermission() {
