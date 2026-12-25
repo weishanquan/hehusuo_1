@@ -241,8 +241,6 @@ public class MainActivity extends AppCompatActivity {
         continuePermissionQueueIfNeeded();
     }
 
-    }
-
     @Override
     protected void onPause() {
         super.onPause();
