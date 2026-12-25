@@ -57,6 +57,10 @@ public class LockService extends Service {
     /** 自动拉起答题界面的节流时间，避免每 800ms 重复 startActivity 造成闪烁。 */
     private long lastPullMs = 0;
 
+    /** 无障碍事件连续触发时，避免频繁拉答题页和重复显示悬浮窗。 */
+     private long lastAccessibilityReturnMs = 0;
+
+
     @Override
     public void onCreate() {
         super.onCreate();
@@ -84,6 +88,60 @@ public class LockService extends Service {
         }
     }
 
+       /**
+     * 无障碍服务检测到前台应用变化后调用。
+     *
+     * 注意：这里只做“已锁屏状态下的辅助返回”，不会读取屏幕内容，
+     * 也不会自动操作其他应用。
+     */
+    public static void onForegroundPackageChanged(
+            Context context, String packageName) {
+        if (context == null || packageName == null) return;
+
+        Context appContext = context.getApplicationContext();
+        Intent intent = new Intent(appContext, LockService.class);
+        intent.setAction("com.steamaple.greenbirdkidslock.ACTION_ACCESSIBILITY_RETURN");
+        intent.putExtra("package_name", packageName);
+
+        try {
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+                appContext.startForegroundService(intent);
+            } else {
+                appContext.startService(intent);
+            }
+        } catch (Exception e) {
+            Log.w(TAG, "启动无障碍返回处理失败", e);
+        }
+    }
+
+    /**
+     * 处理无障碍服务上报的前台包名变化。
+     */
+    private void handleForegroundPackageChanged(String packageName) {
+        if (pref == null) return;
+
+        // 家长模式、未锁定、答题页正在显示时不干预。
+        if (!pref.isChildMode() || !pref.isLocked()) return;
+        if (lockScreenVisible || LockScreenActivity.isShowing()) return;
+
+        if (packageName == null || getPackageName().equals(packageName)) {
+            return;
+        }
+
+        long now = System.currentTimeMillis();
+        if (now - lastAccessibilityReturnMs < 1200) {
+            return;
+        }
+        lastAccessibilityReturnMs = now;
+
+        Log.i(TAG, "无障碍检测到切换应用：" + packageName + "，尝试返回答题页");
+
+        // 先尝试直接拉起答题页；后台启动被系统拦截时，由悬浮窗兜底。
+        startLockScreenActivity();
+        showOverlayIfPermitted();
+    }
+
+    
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         startForeground(NOTIFICATION_ID, buildNotification());
@@ -97,6 +155,16 @@ public class LockService extends Service {
             unlockAndStop();
             return START_NOT_STICKY;
         }
+
+               if ("com.steamaple.greenbirdkidslock.ACTION_ACCESSIBILITY_RETURN".equals(action)) {
+            String packageName = intent != null ? intent.getStringExtra("package_name") : null;
+            handleForegroundPackageChanged(packageName);
+
+            // 服务原本已经在前台运行，返回 START_STICKY 即可。
+            return START_STICKY;
+        }
+
+        
         if ("com.steamaple.greenbirdkidslock.ACTION_FREE_WINDOW".equals(action)) {
             // 隐藏悬浮窗；非锁屏且计时活跃 → 进入自由窗口计时
             hideOverlay();
