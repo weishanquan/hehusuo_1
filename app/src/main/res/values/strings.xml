@@ -28,4 +28,9 @@
     <string name="notif_remaining">剩余观看时间</string>
     <string name="channel_name">呵护锁计时</string>
     <string name="channel_desc">呵护锁 · 观看时间计时</string>
+
+    <!-- 无障碍权限 -->
+    <string name="accessibility_service_label">呵护锁前台守护</string>
+    <string name="accessibility_service_description">仅用于检测孩子是否切换到其他应用，并在已锁屏状态下辅助返回答题页。不会读取屏幕文字、账号密码或自动操作其他应用。</string>
+
 </resources>
