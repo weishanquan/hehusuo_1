@@ -89,9 +89,9 @@ public class MainActivity extends AppCompatActivity {
     private boolean permissionGuideRunning = false;
     private boolean permissionReturnPending = false;
 
-    private LinearLayout permissionList;
-    private TextView tvPermissionSummary;
-    private Button btnEnableAllPermissions;
+  
+   
+    
     private final List<PermissionItem> pendingPermissionItems = new ArrayList<>();
     private boolean permissionQueueRunning = false;
     private boolean waitingPermissionReturn = false;
