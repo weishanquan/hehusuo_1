@@ -935,7 +935,7 @@
                         android:id="@+id/tvMineVipDesc"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="锁定数量降为 2 个。邀请 3 位好友可再得 3 个月。"
+                        android:text="降为家长手动出题。邀请 3 位好友可再得 3 个月。"
                         android:textColor="#666666"
                         android:textSize="15sp" />
                 </LinearLayout>
