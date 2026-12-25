@@ -127,53 +127,92 @@ public class MainActivity extends AppCompatActivity {
         }
     };
 
-    @Override
-    protected void onCreate(Bundle savedInstanceState) {
+@Override
+protected void onCreate(Bundle savedInstanceState) {
+    try {
         super.onCreate(savedInstanceState);
-        pref = new PrefManager(this);
-        // 🔴 临时测试：强制试用已过期（测完删除这行）
-        // pref.saveServerTrial(System.currentTimeMillis() - 1000L, 7);
-
-        // 🔴 同步服务端试用期（防卸载重装重置）
-        syncTrialFromServerIfNeeded();
-
-        // 🔴 深链读取 ref（只预填，不自动绑定）
-        qlCaptureRefFromIntent(getIntent());
-
-        try {
-            bank = QuestionBank.loadFromAssets(this);
-        } catch (Exception e) {
-            Log.e(TAG, "加载题库异常", e);
-            bank = null;
-        }
-
-        if (pref.isLocked()) {
-            launchedGate = false;
-            Intent lockIntent = new Intent(this, LockScreenActivity.class);
-            lockIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-            startActivity(lockIntent);
-            finish();
-            return;
-        }
-        if (pref.isChildMode()) {
-            launchedGate = false;
-            Intent gate = new Intent(this, LockScreenActivity.class);
-            gate.putExtra(LockScreenActivity.EXTRA_PARENT_GATE, true);
-            gate.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-            startActivity(gate);
-            finish();
-            return;
-        }
-
-        setContentView(R.layout.activity_main);
-        initViews();
-        setupListeners();
-        setupFilters();
-        setupBottomNav();
-        updateStatus();
-        promptPermissionsIfNeeded();
-        launchedGate = true;
+        onCreateSafe(savedInstanceState);
+    } catch (Throwable t) {
+        writeStartupCrash(t);
+        showStartupCrash(t);
     }
+}
+
+private void onCreateSafe(Bundle savedInstanceState) {
+    pref = new PrefManager(this);
+
+    // 临时测试：强制试用已过期（测完删除这行）
+    // pref.saveServerTrial(System.currentTimeMillis() - 1000L, 7);
+
+    syncTrialFromServerIfNeeded();
+    qlCaptureRefFromIntent(getIntent());
+
+    try {
+        bank = QuestionBank.loadFromAssets(this);
+    } catch (Exception e) {
+        Log.e(TAG, "加载题库异常", e);
+        bank = null;
+    }
+
+    if (pref.isLocked()) {
+        launchedGate = false;
+        Intent lockIntent = new Intent(this, LockScreenActivity.class);
+        lockIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+        startActivity(lockIntent);
+        finish();
+        return;
+    }
+
+    if (pref.isChildMode()) {
+        launchedGate = false;
+        Intent gate = new Intent(this, LockScreenActivity.class);
+        gate.putExtra(LockScreenActivity.EXTRA_PARENT_GATE, true);
+        gate.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+        startActivity(gate);
+        finish();
+        return;
+    }
+
+    setContentView(R.layout.activity_main);
+    initViews();
+    setupListeners();
+    setupFilters();
+    setupBottomNav();
+    updateStatus();
+    promptPermissionsIfNeeded();
+    launchedGate = true;
+}
+
+private void writeStartupCrash(Throwable t) {
+    java.io.FileWriter writer = null;
+    try {
+        java.io.File file = new java.io.File(getFilesDir(), "startup_crash.txt");
+        writer = new java.io.FileWriter(file, true);
+        writer.write("==== " + new java.util.Date() + " ====\n");
+        writer.write(android.util.Log.getStackTraceString(t));
+        writer.write("\n");
+    } catch (Exception ignored) {
+    } finally {
+        if (writer != null) {
+            try { writer.close(); } catch (Exception ignored) {}
+        }
+    }
+}
+
+private void showStartupCrash(Throwable t) {
+    try {
+        android.widget.ScrollView scrollView = new android.widget.ScrollView(this);
+        android.widget.TextView textView = new android.widget.TextView(this);
+        textView.setText(android.util.Log.getStackTraceString(t));
+        textView.setTextSize(11);
+        textView.setPadding(24, 24, 24, 24);
+        scrollView.addView(textView);
+        setContentView(scrollView);
+    } catch (Exception ignored) {
+        android.widget.Toast.makeText(this, "启动异常：" + t.getMessage(), android.widget.Toast.LENGTH_LONG).show();
+    }
+}
+
 
     @Override
     protected void onNewIntent(Intent intent) {
