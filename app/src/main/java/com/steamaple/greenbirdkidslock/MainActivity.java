@@ -568,7 +568,7 @@ public class MainActivity extends AppCompatActivity {
         } else {
             tvMineVipStatus.setText("试用已结束");
             tvMineVipStatus.setTextColor(Color.parseColor("#E53935"));
-            tvMineVipDesc.setText("锁定数量降为 2 个。邀请 3 位好友可再得 3 个月。");
+            tvMineVipDesc.setText("降为家长手动出题。邀请 3 位好友可再得 3 个月。");
         }
 
         final String myCode = pref.getInviteCode();
