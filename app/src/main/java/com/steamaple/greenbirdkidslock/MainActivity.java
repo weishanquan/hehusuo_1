@@ -1,5 +1,7 @@
 package com.steamaple.greenbirdkidslock;
 
+import android.text.TextUtils;
+import android.app.NotificationManager;
 import android.app.AlertDialog;
 import android.app.admin.DevicePolicyManager;
 import android.content.ClipData;
@@ -76,6 +78,26 @@ public class MainActivity extends AppCompatActivity {
     private boolean permissionPromptShown = false;
     private boolean batterySettingsAttempted = false;
     private boolean ownerUninstallBlocked = false;
+
+    private LinearLayout permissionList;
+    private TextView tvPermissionSummary;
+    private Button btnEnableAllPermissions;
+    private final List<PermissionItem> pendingPermissionItems = new ArrayList<>();
+    private boolean permissionQueueRunning = false;
+    private boolean waitingPermissionReturn = false;
+
+    private static final class PermissionItem {
+        final String key;
+        final String title;
+        final String desc;
+
+        PermissionItem(String key, String title, String desc) {
+            this.key = key;
+            this.title = title;
+            this.desc = desc;
+        }
+    }
+
 
     // 🔴 错题本分页状态
     private int wrongPage = 0;
@@ -215,6 +237,10 @@ public class MainActivity extends AppCompatActivity {
                 toast("如系统页面没有反应，请重新点“②”并选择“打开应用详情”手动允许后台运行");
             }
         }
+        refreshPermissionCard();
+        continuePermissionQueueIfNeeded();
+    }
+
     }
 
     @Override
@@ -269,6 +295,11 @@ public class MainActivity extends AppCompatActivity {
         tvVipSubtitle = findViewById(R.id.tvVipSubtitle);
         btnBuyVip = findViewById(R.id.btnBuyVip);
         btnInputVip = findViewById(R.id.btnInputVip);
+
+        permissionList = findViewById(R.id.permissionList);
+        tvPermissionSummary = findViewById(R.id.tvPermissionSummary);
+        btnEnableAllPermissions = findViewById(R.id.btnEnableAllPermissions);
+
 
         updateVipCard();
 
@@ -381,6 +412,8 @@ public class MainActivity extends AppCompatActivity {
         btnEnableChild.setOnClickListener(v -> enterChildModeAndLock());
         btnEnableParent.setOnClickListener(v -> enterParentMode());
         btnAdminProtect.setOnClickListener(v -> toggleAdminProtection());
+
+        btnEnableAllPermissions.setOnClickListener(v -> startPermissionQueue());
 
         // ================= 🔴 出题间隔（强改单选） =================
         RadioButton rbInt10 = findViewById(R.id.rbInt10);
@@ -1631,6 +1664,265 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
+        // ================= 使用权限卡片 =================
+
+    private List<PermissionItem> buildPermissionItems() {
+        List<PermissionItem> items = new ArrayList<>();
+        items.add(new PermissionItem("notification", "通知权限", "用于显示常驻状态和更新提醒"));
+        items.add(new PermissionItem("battery", "电池优化白名单", "避免后台被系统清理"));
+        items.add(new PermissionItem("admin", "设备管理器", "防止答题锁被直接卸载"));
+        items.add(new PermissionItem("accessibility", "无障碍服务", "必须开启，否则锁屏辅助功能可能不生效"));
+        items.add(new PermissionItem("usage", "使用情况访问权限", "建议开启：锁屏解锁后判断前台应用更准确，锁不住的问题大多靠它解决"));
+        return items;
+    }
+
+    private void refreshPermissionCard() {
+        if (permissionList == null || tvPermissionSummary == null || btnEnableAllPermissions == null) {
+            return;
+        }
+
+        permissionList.removeAllViews();
+        List<PermissionItem> all = buildPermissionItems();
+        List<PermissionItem> remaining = new ArrayList<>();
+
+        for (PermissionItem item : all) {
+            boolean granted = isPermissionGranted(item.key);
+            if (!granted) {
+                remaining.add(item);
+            }
+            permissionList.addView(createPermissionRow(item, granted));
+        }
+
+        if (remaining.isEmpty()) {
+            tvPermissionSummary.setText("全部权限已开启，锁屏功能可以正常使用。");
+            tvPermissionSummary.setTextColor(getResources().getColor(R.color.correct_green));
+            btnEnableAllPermissions.setText("全部已开启");
+            btnEnableAllPermissions.setEnabled(false);
+            btnEnableAllPermissions.setAlpha(0.65f);
+        } else {
+            tvPermissionSummary.setText("还差 " + remaining.size() + " 项没开。点下面的按钮，App 会自己跳到对应的系统页面。");
+            tvPermissionSummary.setTextColor(getResources().getColor(R.color.wrong_red));
+            btnEnableAllPermissions.setText("一键开启剩余 " + remaining.size() + " 项");
+            btnEnableAllPermissions.setEnabled(true);
+            btnEnableAllPermissions.setAlpha(1f);
+        }
+    }
+
+    private View createPermissionRow(PermissionItem item, boolean granted) {
+        LinearLayout row = new LinearLayout(this);
+        row.setOrientation(LinearLayout.HORIZONTAL);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(0, dp(14), 0, dp(14));
+
+        LinearLayout textBox = new LinearLayout(this);
+        textBox.setOrientation(LinearLayout.VERTICAL);
+        LinearLayout.LayoutParams textLp = new LinearLayout.LayoutParams(0,
+                LinearLayout.LayoutParams.WRAP_CONTENT, 1f);
+        textBox.setLayoutParams(textLp);
+
+        TextView title = new TextView(this);
+        title.setText(item.title);
+        title.setTextColor(Color.parseColor("#2C1A0E"));
+        title.setTextSize(16);
+        title.setTypeface(null, android.graphics.Typeface.BOLD);
+        textBox.addView(title);
+
+        TextView desc = new TextView(this);
+        desc.setText(item.desc);
+        desc.setTextColor(Color.parseColor("#704C32"));
+        desc.setTextSize(13);
+        desc.setLineSpacing(dp(2), 1f);
+        LinearLayout.LayoutParams descLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        descLp.topMargin = dp(4);
+        textBox.addView(desc, descLp);
+
+        row.addView(textBox);
+
+        TextView status = new TextView(this);
+        status.setText(granted ? "已开启" : "去开启");
+        status.setTextSize(15);
+        status.setTypeface(null, android.graphics.Typeface.BOLD);
+        status.setTextColor(getResources().getColor(
+                granted ? R.color.correct_green : R.color.wrong_red));
+        status.setPadding(dp(12), dp(8), dp(4), dp(8));
+        status.setClickable(!granted);
+        status.setFocusable(!granted);
+        if (!granted) {
+            status.setOnClickListener(v -> openPermissionSetting(item.key));
+        }
+        row.addView(status);
+
+        View divider = new View(this);
+        divider.setBackgroundColor(Color.parseColor("#F0E3D4"));
+        LinearLayout.LayoutParams dividerLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, 1);
+        dividerLp.bottomMargin = dp(1);
+
+        LinearLayout wrapper = new LinearLayout(this);
+        wrapper.setOrientation(LinearLayout.VERTICAL);
+        wrapper.addView(row);
+        wrapper.addView(divider);
+        return wrapper;
+    }
+
+    private boolean isPermissionGranted(String key) {
+        switch (key) {
+            case "notification":
+                return isNotificationEnabled();
+            case "battery":
+                return isIgnoringBatteryOptimizations();
+            case "admin":
+                return isAdminActive();
+            case "accessibility":
+                return isAccessibilityEnabled();
+            case "usage":
+                return isUsageAccessGranted();
+            default:
+                return false;
+        }
+    }
+
+    private boolean isNotificationEnabled() {
+        NotificationManager manager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+        if (manager == null) return false;
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            return manager.areNotificationsEnabled();
+        }
+        return true;
+    }
+
+    private boolean isAccessibilityEnabled() {
+        try {
+            String enabledServices = Settings.Secure.getString(
+                    getContentResolver(), Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
+            if (TextUtils.isEmpty(enabledServices)) return false;
+
+            // 当前仓库尚未注册 AccessibilityService，因此只判断系统中是否已开启本应用的无障碍组件。
+            // 如果后续新增真正的 AccessibilityService，可在此追加该 Service 的完整 ComponentName。
+            String packageName = getPackageName();
+            return enabledServices.contains(packageName);
+        } catch (Exception e) {
+            Log.w(TAG, "检测无障碍服务失败", e);
+            return false;
+        }
+    }
+
+    private boolean isUsageAccessGranted() {
+        try {
+            android.app.usage.UsageStatsManager manager =
+                    (android.app.usage.UsageStatsManager) getSystemService(Context.USAGE_STATS_SERVICE);
+            if (manager == null) return false;
+            long now = System.currentTimeMillis();
+            android.app.usage.UsageStats stats = manager.queryUsageStats(
+                    android.app.usage.UsageStatsManager.INTERVAL_DAILY, now - 200000L, now);
+            return stats != null && !stats.isEmpty();
+        } catch (Exception e) {
+            Log.w(TAG, "检测使用情况访问权限失败", e);
+            return false;
+        }
+    }
+
+    private void startPermissionQueue() {
+        if (permissionQueueRunning) return;
+
+        pendingPermissionItems.clear();
+        for (PermissionItem item : buildPermissionItems()) {
+            if (!isPermissionGranted(item.key)) {
+                pendingPermissionItems.add(item);
+            }
+        }
+
+        if (pendingPermissionItems.isEmpty()) {
+            refreshPermissionCard();
+            toast("所有权限均已开启");
+            return;
+        }
+
+        permissionQueueRunning = true;
+        openNextPermission();
+    }
+
+    private void continuePermissionQueueIfNeeded() {
+        if (!permissionQueueRunning || !waitingPermissionReturn) return;
+        waitingPermissionReturn = false;
+
+        // 返回后先刷新状态，再尝试下一项；若当前项仍未开启，会停留在该项。
+        refreshPermissionCard();
+        openNextPermission();
+    }
+
+    private void openNextPermission() {
+        if (pendingPermissionItems.isEmpty()) {
+            permissionQueueRunning = false;
+            waitingPermissionReturn = false;
+            refreshPermissionCard();
+            toast("权限设置流程已完成");
+            return;
+        }
+
+        PermissionItem current = pendingPermissionItems.get(0);
+        if (isPermissionGranted(current.key)) {
+            pendingPermissionItems.remove(0);
+            openNextPermission();
+            return;
+        }
+
+        waitingPermissionReturn = true;
+        openPermissionSetting(current.key);
+    }
+
+    private void openPermissionSetting(String key) {
+        Intent intent = null;
+
+        switch (key) {
+            case "notification":
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    intent = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS);
+                    intent.putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName());
+                } else {
+                    intent = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                            Uri.parse("package:" + getPackageName()));
+                }
+                break;
+            case "battery":
+                try {
+                    intent = new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS,
+                            Uri.parse("package:" + getPackageName()));
+                } catch (Exception ignored) {
+                    intent = new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS);
+                }
+                break;
+            case "admin":
+                intent = new Intent(DevicePolicyManager.ACTION_ADD_DEVICE_ADMIN);
+                intent.putExtra(DevicePolicyManager.EXTRA_DEVICE_ADMIN, adminComponent());
+                intent.putExtra(DevicePolicyManager.EXTRA_ADD_EXPLANATION,
+                        "开启后，卸载本应用前必须先停用设备管理器，用于防止孩子误卸载。");
+                break;
+            case "accessibility":
+                intent = new Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS);
+                break;
+            case "usage":
+                intent = new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS);
+                break;
+            default:
+                intent = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                        Uri.parse("package:" + getPackageName()));
+                break;
+        }
+
+        try {
+            if (intent != null) {
+                startActivity(intent);
+            }
+        } catch (Exception e) {
+            Log.w(TAG, "无法打开权限设置：" + key, e);
+            toast("该手机未找到对应设置页，请手动到应用设置中开启");
+            openAppDetailsSettings();
+        }
+    }
+
+
     private boolean needsOverlayPermission() {
         return Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(this);
     }
@@ -1928,6 +2220,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private boolean isAdminActive() {
+        refreshPermissionCard();
         DevicePolicyManager dpm = (DevicePolicyManager) getSystemService(Context.DEVICE_POLICY_SERVICE);
         return dpm != null && dpm.isAdminActive(adminComponent());
     }
