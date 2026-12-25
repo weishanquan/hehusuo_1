@@ -105,9 +105,11 @@ public class LockScreenActivity extends AppCompatActivity {
             if (wrongCooldownRemaining <= 0) return;
             wrongCooldownRemaining--;
             if (wrongCooldownRemaining > 0) {
-                tvProgress.setText("答错了，请等待 " + wrongCooldownRemaining + " 秒后重新答题");
+                if (tvProgress != null) {
+                    tvProgress.setText("答错了，请等待 " + wrongCooldownRemaining + " 秒后重新答题");
+                }
                 handler.postDelayed(this, 1000);
-            } else {
+            } else if (tvProgress != null) {
                 tvProgress.setText("");
             }
         }
@@ -122,13 +124,25 @@ public class LockScreenActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-        super.onCreate(savedInstanceState);
+        try {
+            super.onCreate(savedInstanceState);
+            initLockScreen();
+        } catch (Throwable t) {
+            writeStartupCrash(t);
+            showStartupCrash(t);
+        }
+    }
+
+    private void initLockScreen() {
         setContentView(R.layout.activity_lock_screen);
 
         pref = new PrefManager(this);
         bank = QuestionBank.loadFromAssets(this);
         requiredCount = pref.getUnlockCount();
-        parentGate = getIntent().getBooleanExtra(EXTRA_PARENT_GATE, false);
+
+        Intent intent = getIntent();
+        parentGate = intent != null
+                && intent.getBooleanExtra(EXTRA_PARENT_GATE, false);
 
         getWindow().addFlags(
                 WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
@@ -144,16 +158,51 @@ public class LockScreenActivity extends AppCompatActivity {
         isVipBlocked = (!parentGate && !pref.isVipValid() && pref.isTrialExpired());
 
         if (isVipBlocked) {
-            layoutMain.setVisibility(View.GONE);
-            layoutPin.setVisibility(View.GONE);
+            if (layoutMain != null) layoutMain.setVisibility(View.GONE);
+            if (layoutPin != null) layoutPin.setVisibility(View.GONE);
             showVipExpiredDialog();
         } else {
             if (parentGate) {
                 showPinPad();
-                tvPinTitle.setText("家长验证：输入 PIN 或点击“忘记密码”");
+                if (tvPinTitle != null) {
+                    tvPinTitle.setText("家长验证：输入 PIN 或点击“忘记密码”");
+                }
             } else {
-                layoutMain.setVisibility(View.VISIBLE);
+                if (layoutMain != null) layoutMain.setVisibility(View.VISIBLE);
                 loadRound();
+            }
+        }
+    }
+
+    private void writeStartupCrash(Throwable t) {
+        java.io.FileWriter writer = null;
+        try {
+            java.io.File file = new java.io.File(getFilesDir(), "startup_crash.txt");
+            writer = new java.io.FileWriter(file, true);
+            writer.write("==== " + new java.util.Date() + " ====\n");
+            writer.write(Log.getStackTraceString(t));
+            writer.write("\n");
+        } catch (Exception ignored) {
+        } finally {
+            if (writer != null) {
+                try { writer.close(); } catch (Exception ignored) {}
+            }
+        }
+    }
+
+    private void showStartupCrash(Throwable t) {
+        try {
+            android.widget.ScrollView scrollView = new android.widget.ScrollView(this);
+            android.widget.TextView textView = new android.widget.TextView(this);
+            textView.setText(Log.getStackTraceString(t));
+            textView.setTextSize(11);
+            textView.setPadding(24, 24, 24, 24);
+            scrollView.addView(textView);
+            setContentView(scrollView);
+        } catch (Exception ignored) {
+            try {
+                Toast.makeText(this, "启动异常：" + t.getMessage(), Toast.LENGTH_LONG).show();
+            } catch (Exception ignored2) {
             }
         }
     }
@@ -172,12 +221,17 @@ public class LockScreenActivity extends AppCompatActivity {
                 findViewById(R.id.btnOption3),
                 findViewById(R.id.btnOption4)
         };
+
         for (int i = 0; i < optionButtons.length; i++) {
             final int idx = i;
-            optionButtons[i].setOnClickListener(v -> onOptionSelected(idx));
+            if (optionButtons[i] != null) {
+                optionButtons[i].setOnClickListener(v -> onOptionSelected(idx));
+            }
         }
 
-        btnParentUnlock.setOnClickListener(v -> showPinPad());
+        if (btnParentUnlock != null) {
+            btnParentUnlock.setOnClickListener(v -> showPinPad());
+        }
 
         layoutPin = findViewById(R.id.layoutPin);
         tvPinDisplay = findViewById(R.id.tvPinDisplay);
@@ -192,71 +246,91 @@ public class LockScreenActivity extends AppCompatActivity {
         };
         for (int i = 0; i <= 9; i++) {
             final int digit = i;
-            findViewById(pinButtonIds[i]).setOnClickListener(v -> onPinDigit(digit));
+            Button pinButton = findViewById(pinButtonIds[i]);
+            if (pinButton != null) {
+                pinButton.setOnClickListener(v -> onPinDigit(digit));
+            }
         }
-        findViewById(R.id.btnPinClear).setOnClickListener(v -> {
-            handler.removeCallbacks(pinWrongRunnable);
-            if (recoveryMode) {
-                recoveryInput.setLength(0);
-                updateRecoveryDisplay();
-            } else {
+
+        Button btnPinClear = findViewById(R.id.btnPinClear);
+        if (btnPinClear != null) {
+            btnPinClear.setOnClickListener(v -> {
+                handler.removeCallbacks(pinWrongRunnable);
+                if (recoveryMode) {
+                    recoveryInput.setLength(0);
+                    updateRecoveryDisplay();
+                } else {
+                    pinInput.setLength(0);
+                    updatePinDisplay();
+                }
+            });
+        }
+
+        Button btnPinBack = findViewById(R.id.btnPinBack);
+        if (btnPinBack != null) {
+            btnPinBack.setOnClickListener(v -> {
+                handler.removeCallbacks(pinWrongRunnable);
+
+                // 家长出题验证时，点“返回”回到 VIP 到期弹窗
+                if (pinForQuiz) {
+                    pinForQuiz = false;
+                    pinInput.setLength(0);
+                    updatePinDisplay();
+                    if (layoutPin != null) layoutPin.setVisibility(View.GONE);
+                    isVipBlocked = true;
+                    showVipExpiredDialog();
+                    return;
+                }
+
+                if (parentGate) {
+                    finish();
+                    return;
+                }
+
+                if (recoveryMode) {
+                    exitRecoveryMode();
+                    return;
+                }
+
+                if (layoutPin != null) layoutPin.setVisibility(View.GONE);
+
+                if (isVipBlocked) {
+                    showVipExpiredDialog();
+                } else {
+                    if (layoutMain != null) layoutMain.setVisibility(View.VISIBLE);
+                }
+
                 pinInput.setLength(0);
                 updatePinDisplay();
-            }
-        });
+            });
+        }
 
-        findViewById(R.id.btnPinBack).setOnClickListener(v -> {
-            handler.removeCallbacks(pinWrongRunnable);
+        if (btnForgotPin != null) {
+            btnForgotPin.setOnClickListener(v -> {
+                if (recoveryMode) {
+                    exitRecoveryMode();
+                } else {
+                    enterRecoveryMode();
+                }
+            });
+        }
 
-            // 🔴 家长出题验证时，点“返回”回到 VIP 到期弹窗
-            if (pinForQuiz) {
-                pinForQuiz = false;
-                pinInput.setLength(0);
-                updatePinDisplay();
-                layoutPin.setVisibility(View.GONE);
-                isVipBlocked = true;
-                showVipExpiredDialog();
-                return;
-            }
+        Button btnQMother = findViewById(R.id.btnQMother);
+        if (btnQMother != null) {
+            btnQMother.setOnClickListener(v -> selectRecoveryQuestion(1));
+        }
 
-            if (parentGate) {
-                finish();
-                return;
-            }
-
-            if (recoveryMode) {
-                exitRecoveryMode();
-                return;
-            }
-
-            layoutPin.setVisibility(View.GONE);
-
-            if (isVipBlocked) {
-                showVipExpiredDialog();
-            } else {
-                layoutMain.setVisibility(View.VISIBLE);
-            }
-
-            pinInput.setLength(0);
-            updatePinDisplay();
-        });
-
-        btnForgotPin.setOnClickListener(v -> {
-            if (recoveryMode) {
-                exitRecoveryMode();
-            } else {
-                enterRecoveryMode();
-            }
-        });
-        findViewById(R.id.btnQMother).setOnClickListener(v -> selectRecoveryQuestion(1));
-        findViewById(R.id.btnQFather).setOnClickListener(v -> selectRecoveryQuestion(2));
+        Button btnQFather = findViewById(R.id.btnQFather);
+        if (btnQFather != null) {
+            btnQFather.setOnClickListener(v -> selectRecoveryQuestion(2));
+        }
     }
 
     // ==================== VIP 到期弹窗 ====================
 
     private void showVipExpiredDialog() {
-        layoutMain.setVisibility(View.GONE);
-        layoutPin.setVisibility(View.GONE);
+        if (layoutMain != null) layoutMain.setVisibility(View.GONE);
+        if (layoutPin != null) layoutPin.setVisibility(View.GONE);
 
         View dialogView = LayoutInflater.from(this).inflate(R.layout.dialog_vip_expired, null);
         TextView tvMessage = dialogView.findViewById(R.id.tvMessage);
@@ -265,36 +339,46 @@ public class LockScreenActivity extends AppCompatActivity {
         Button btnParentQuiz = dialogView.findViewById(R.id.btnParentQuiz);
         Button btnParentUnlock = dialogView.findViewById(R.id.btnParentUnlock);
 
-        tvMessage.setText("试用期已结束，请重新获取 VIP 激活码以继续使用。\n\n如果您是家长，可以输入 PIN 码为孩子出题。");
+        if (tvMessage != null) {
+            tvMessage.setText("试用期已结束，请重新获取 VIP 激活码以继续使用。\n\n如果您是家长，可以输入 PIN 码为孩子出题。");
+        }
 
         AlertDialog.Builder builder = new AlertDialog.Builder(this);
         builder.setView(dialogView);
         builder.setCancelable(false);
         AlertDialog dialog = builder.create();
 
-        btnGetCode.setOnClickListener(v -> {
-            dialog.dismiss();
-            openPurchaseWebDialog();
-        });
+        if (btnGetCode != null) {
+            btnGetCode.setOnClickListener(v -> {
+                dialog.dismiss();
+                openPurchaseWebDialog();
+            });
+        }
 
-        btnInputCode.setOnClickListener(v -> {
-            dialog.dismiss();
-            showVipInputDialog();
-        });
+        if (btnInputCode != null) {
+            btnInputCode.setOnClickListener(v -> {
+                dialog.dismiss();
+                showVipInputDialog();
+            });
+        }
 
-        btnParentQuiz.setOnClickListener(v -> {
-            dialog.dismiss();
-            // 允许本次进入答题界面，但需家长 PIN 验证
-            isVipBlocked = false;
-            layoutPin.setVisibility(View.GONE);
-            layoutMain.setVisibility(View.VISIBLE);
-            showPinPadForQuiz();
-        });
+        if (btnParentQuiz != null) {
+            btnParentQuiz.setOnClickListener(v -> {
+                dialog.dismiss();
+                // 允许本次进入答题界面，但需家长 PIN 验证
+                isVipBlocked = false;
+                if (layoutPin != null) layoutPin.setVisibility(View.GONE);
+                if (layoutMain != null) layoutMain.setVisibility(View.VISIBLE);
+                showPinPadForQuiz();
+            });
+        }
 
-        btnParentUnlock.setOnClickListener(v -> {
-            dialog.dismiss();
-            showPinPad();
-        });
+        if (btnParentUnlock != null) {
+            btnParentUnlock.setOnClickListener(v -> {
+                dialog.dismiss();
+                showPinPad();
+            });
+        }
 
         if (dialog.getWindow() != null) {
             dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
@@ -338,12 +422,16 @@ public class LockScreenActivity extends AppCompatActivity {
             }
         });
 
-        webView.loadUrl("https://hehusuo.com/hehusuo/goumai.html");
+        if (webView != null) {
+            webView.loadUrl("https://hehusuo.com/hehusuo/goumai.html");
+        }
 
-        btnClose.setOnClickListener(cv -> {
-            webDialog.dismiss();
-            showVipExpiredDialog();
-        });
+        if (btnClose != null) {
+            btnClose.setOnClickListener(cv -> {
+                webDialog.dismiss();
+                showVipExpiredDialog();
+            });
+        }
 
         webDialog.setContentView(webViewLayout);
         if (webDialog.getWindow() != null) {
@@ -493,9 +581,13 @@ public class LockScreenActivity extends AppCompatActivity {
 
                     final int finalValidDays = validDays;
                     runOnUiThread(() -> {
-                        pref.setVipExpireTime(finalValidDays);
-                        Toast.makeText(this, "激活成功！有效期已增加 " + finalValidDays + " 天", Toast.LENGTH_LONG).show();
-                        recreate();
+                        try {
+                            pref.setVipExpireTime(finalValidDays);
+                            Toast.makeText(this, "激活成功！有效期已增加 " + finalValidDays + " 天", Toast.LENGTH_LONG).show();
+                            recreate();
+                        } catch (Throwable t) {
+                            Log.e(TAG, "VIP 激活后刷新失败", t);
+                        }
                     });
                 } else {
                     runOnUiThread(() -> {
@@ -524,150 +616,221 @@ public class LockScreenActivity extends AppCompatActivity {
     }
 
     private void loadLocalRound() {
-        layoutMain.setVisibility(View.VISIBLE);
+        try {
+            if (pref == null || bank == null) {
+                showLoadError("题库尚未加载完成，请稍后重试。");
+                return;
+            }
 
-        int grade = pref.getGrade();
-        String filterSubjectsStr = pref.getFilterSubjects();
-        List<String> subjects = new ArrayList<>();
+            if (layoutMain != null) layoutMain.setVisibility(View.VISIBLE);
 
-        if (filterSubjectsStr != null && !filterSubjectsStr.isEmpty()) {
-            for (String s : filterSubjectsStr.split(",")) {
-                if (!s.trim().isEmpty() && !s.equals("生活安全")) {
-                    subjects.add(s.trim());
+            int grade = pref.getGrade();
+            String filterSubjectsStr = pref.getFilterSubjects();
+            List<String> subjects = new ArrayList<>();
+
+            if (filterSubjectsStr != null && !filterSubjectsStr.isEmpty()) {
+                for (String s : filterSubjectsStr.split(",")) {
+                    if (!s.trim().isEmpty() && !s.equals("生活安全")) {
+                        subjects.add(s.trim());
+                    }
+                }
+            } else {
+                subjects = bank.gradeSubjects(grade);
+            }
+
+            boolean includeLife = filterSubjectsStr != null && filterSubjectsStr.contains("生活安全");
+
+            round = bank.getRound(grade, subjects, requiredCount, pref.getMasteryJson());
+            bankNotice = "";
+
+            if (round == null) {
+                round = new ArrayList<>();
+            }
+
+            if (round.size() < requiredCount && includeLife) {
+                List<QuestionBank.Question> lifeRound = bank.getRound(-1, null, requiredCount - round.size(), pref.getMasteryJson());
+                if (lifeRound != null && !lifeRound.isEmpty()) {
+                    round.addAll(lifeRound);
+                    bankNotice = "（已包含独立生活安全题库）";
                 }
             }
-        } else {
-            subjects = bank.gradeSubjects(grade);
-        }
 
-        boolean includeLife = filterSubjectsStr != null && filterSubjectsStr.contains("生活安全");
+            if (round.isEmpty()) {
+                String debugStats = bank.getDebugStats();
+                Log.w(TAG, "题库为空，年级=" + grade + "，学科=" + subjects + "，统计=" + debugStats);
 
-        round = bank.getRound(grade, subjects, requiredCount, pref.getMasteryJson());
-        bankNotice = "";
+                String errorMsg = "当前还没有配置好这个年级的题目。\n\n"
+                        + "请点击下方「家长解锁」，\n"
+                        + "进入设置页选择对应年级并\n"
+                        + "点击「从云端同步题库」即可。";
 
-        if (round.size() < requiredCount && includeLife) {
-            List<QuestionBank.Question> lifeRound = bank.getRound(-1, null, requiredCount - round.size(), pref.getMasteryJson());
-            if (!lifeRound.isEmpty()) {
-                round.addAll(lifeRound);
-                bankNotice = "（已包含独立生活安全题库）";
+                showLoadError(errorMsg);
+                return;
             }
+
+            roundIndex = 0;
+            loadCurrent();
+        } catch (Throwable t) {
+            writeStartupCrash(t);
+            showLoadError("题目加载失败：" + t.getMessage());
         }
+    }
 
-        if (round.isEmpty()) {
-            String debugStats = bank.getDebugStats();
-            Log.w(TAG, "题库为空，年级=" + grade + "，学科=" + subjects + "，统计=" + debugStats);
-
-            String errorMsg = "当前还没有配置好这个年级的题目。\n\n"
-                    + "请点击下方「家长解锁」，\n"
-                    + "进入设置页选择对应年级并\n"
-                    + "点击「从云端同步题库」即可。";
-
-            tvStem.setTextSize(18);
-            tvStem.setText(errorMsg);
-            tvStem.setLineSpacing(8f, 1f);
-            tvSubject.setVisibility(View.GONE);
-            tvFeedback.setVisibility(View.GONE);
-            tvProgress.setText("提示：同步题库需要联网");
-            for (Button b : optionButtons) b.setVisibility(View.GONE);
+    private void showLoadError(String msg) {
+        try {
+            if (tvStem != null) {
+                tvStem.setTextSize(18);
+                tvStem.setText(msg);
+                tvStem.setLineSpacing(8f, 1f);
+            }
+            if (tvSubject != null) tvSubject.setVisibility(View.GONE);
+            if (tvFeedback != null) tvFeedback.setVisibility(View.GONE);
+            if (tvProgress != null) tvProgress.setText("提示：同步题库需要联网");
+            if (optionButtons != null) {
+                for (Button b : optionButtons) {
+                    if (b != null) b.setVisibility(View.GONE);
+                }
+            }
             if (btnParentUnlock != null) btnParentUnlock.setEnabled(true);
-            return;
+        } catch (Throwable ignored) {
+            Toast.makeText(this, msg, Toast.LENGTH_LONG).show();
         }
-
-        roundIndex = 0;
-        loadCurrent();
     }
 
     private void loadCurrent() {
-        current = round.get(roundIndex);
-        currentOptions = current.options;
-
-        tvSubject.setVisibility(View.VISIBLE);
-        tvSubject.setText(current.subject + " · " + (current.unit != null ? current.unit : "通用"));
-        tvStem.setText(current.stem);
-        tvStem.setTextSize(current.stem.length() > 16 ? 18 : 22);
-        tvStem.setLineSpacing(6f, 1f);
-
-        double maxOptionWidth = 0;
-        for (String o : currentOptions) {
-            if (o == null) continue;
-            double w = 0;
-            for (int k = 0; k < o.length(); k++) {
-                w += o.charAt(k) < 128 ? 0.55 : 1.0;
+        try {
+            if (round == null || round.isEmpty() || roundIndex < 0 || roundIndex >= round.size()) {
+                showLoadError("当前题目数据不完整，请重新出题。");
+                return;
             }
-            maxOptionWidth = Math.max(maxOptionWidth, w);
-        }
-        float optionSp = (float) Math.max(14.0, Math.min(16.0, 165.0 / Math.max(1.0, maxOptionWidth)));
 
-        for (int i = 0; i < optionButtons.length; i++) {
-            if (i < currentOptions.size()) {
-                optionButtons[i].setVisibility(View.VISIBLE);
-                optionButtons[i].setText(currentOptions.get(i));
-                optionButtons[i].setTextSize(optionSp);
-                optionButtons[i].setBackgroundResource(R.drawable.btn_option_bg);
-                optionButtons[i].setEnabled(true);
-            } else {
-                optionButtons[i].setVisibility(View.GONE);
-                optionButtons[i].setEnabled(false);
+            current = round.get(roundIndex);
+            if (current == null || current.options == null || current.options.isEmpty()) {
+                showLoadError("当前题目缺少选项，请同步题库后重试。");
+                return;
             }
+            currentOptions = current.options;
+
+            if (tvSubject != null) {
+                tvSubject.setVisibility(View.VISIBLE);
+                tvSubject.setText(current.subject + " · " + (current.unit != null ? current.unit : "通用"));
+            }
+            if (tvStem != null) {
+                tvStem.setText(current.stem);
+                tvStem.setTextSize(current.stem.length() > 16 ? 18 : 22);
+                tvStem.setLineSpacing(6f, 1f);
+            }
+
+            double maxOptionWidth = 0;
+            for (String o : currentOptions) {
+                if (o == null) continue;
+                double w = 0;
+                for (int k = 0; k < o.length(); k++) {
+                    w += o.charAt(k) < 128 ? 0.55 : 1.0;
+                }
+                maxOptionWidth = Math.max(maxOptionWidth, w);
+            }
+            float optionSp = (float) Math.max(14.0, Math.min(16.0, 165.0 / Math.max(1.0, maxOptionWidth)));
+
+            if (optionButtons != null) {
+                for (int i = 0; i < optionButtons.length; i++) {
+                    if (optionButtons[i] == null) continue;
+                    if (i < currentOptions.size()) {
+                        optionButtons[i].setVisibility(View.VISIBLE);
+                        optionButtons[i].setText(currentOptions.get(i));
+                        optionButtons[i].setTextSize(optionSp);
+                        optionButtons[i].setBackgroundResource(R.drawable.btn_option_bg);
+                        optionButtons[i].setEnabled(true);
+                    } else {
+                        optionButtons[i].setVisibility(View.GONE);
+                        optionButtons[i].setEnabled(false);
+                    }
+                }
+            }
+            handler.removeCallbacks(cooldownRunnable);
+            wrongCooldownRemaining = 0;
+            if (btnParentUnlock != null) btnParentUnlock.setEnabled(true);
+            updateProgress();
+            if (tvFeedback != null) tvFeedback.setVisibility(View.GONE);
+        } catch (Throwable t) {
+            writeStartupCrash(t);
+            showLoadError("题目显示失败：" + t.getMessage());
         }
-        handler.removeCallbacks(cooldownRunnable);
-        wrongCooldownRemaining = 0;
-        if (btnParentUnlock != null) btnParentUnlock.setEnabled(true);
-        updateProgress();
-        tvFeedback.setVisibility(View.GONE);
     }
 
     private void onOptionSelected(int index) {
-        if (current == null || index >= currentOptions.size()) return;
-        for (Button b : optionButtons) b.setEnabled(false);
+        try {
+            if (current == null || currentOptions == null || index < 0 || index >= currentOptions.size()) return;
+            if (optionButtons == null || index >= optionButtons.length || optionButtons[index] == null) return;
 
-        String selected = currentOptions.get(index);
-        boolean correct = selected.equals(current.answer);
-
-        pref.recordAnswerStats(current.subject, correct);
-
-        if (correct) {
-            pref.recordAnswer(current.knowledge, true);
-            optionButtons[index].setBackgroundResource(R.drawable.btn_option_correct);
-            tvFeedback.setText("答对啦！");
-            tvFeedback.setTextColor(getResources().getColor(R.color.correct_green));
-            tvFeedback.setVisibility(View.VISIBLE);
-
-            roundIndex++;
-            if (roundIndex >= round.size()) {
-                handler.postDelayed(this::unlockChild, 700);
-            } else {
-                handler.postDelayed(this::loadCurrent, 900);
+            for (Button b : optionButtons) {
+                if (b != null) b.setEnabled(false);
             }
-        } else {
-            pref.recordAnswer(current.knowledge, false);
-            pref.recordWrongQuestion(current.subject, current.stem, current.answer);
 
-            optionButtons[index].setBackgroundResource(R.drawable.btn_option_wrong);
-            for (int i = 0; i < currentOptions.size(); i++) {
-                if (currentOptions.get(i).equals(current.answer)) {
-                    optionButtons[i].setBackgroundResource(R.drawable.btn_option_correct);
-                    break;
+            String selected = currentOptions.get(index);
+            boolean correct = selected != null && selected.equals(current.answer);
+
+            if (pref != null) pref.recordAnswerStats(current.subject, correct);
+
+            if (correct) {
+                if (pref != null) pref.recordAnswer(current.knowledge, true);
+                optionButtons[index].setBackgroundResource(R.drawable.btn_option_correct);
+                if (tvFeedback != null) {
+                    tvFeedback.setText("答对啦！");
+                    tvFeedback.setTextColor(getResources().getColor(R.color.correct_green));
+                    tvFeedback.setVisibility(View.VISIBLE);
                 }
-            }
-            String fb = "答错了。正确答案：" + current.answer + "。";
-            if (current.explanation != null && !current.explanation.isEmpty()) {
-                fb += " " + current.explanation;
-            }
-            tvFeedback.setText(fb);
-            tvFeedback.setTextColor(getResources().getColor(R.color.wrong_red));
-            tvFeedback.setVisibility(View.VISIBLE);
 
-            wrongCooldownRemaining = WRONG_COOLDOWN_SECONDS;
-            tvProgress.setText("答错了，请等待 " + WRONG_COOLDOWN_SECONDS + " 秒后重新答题");
-            if (btnParentUnlock != null) btnParentUnlock.setEnabled(false);
-            handler.removeCallbacks(cooldownRunnable);
-            handler.postDelayed(cooldownRunnable, 1000);
-            handler.postDelayed(this::loadRound, WRONG_COOLDOWN_MS);
+                roundIndex++;
+                if (round != null && roundIndex >= round.size()) {
+                    handler.postDelayed(this::unlockChild, 700);
+                } else {
+                    handler.postDelayed(this::loadCurrent, 900);
+                }
+            } else {
+                if (pref != null) {
+                    pref.recordAnswer(current.knowledge, false);
+                    pref.recordWrongQuestion(current.subject, current.stem, current.answer);
+                }
+
+                optionButtons[index].setBackgroundResource(R.drawable.btn_option_wrong);
+                for (int i = 0; i < currentOptions.size(); i++) {
+                    if (current.answer != null && current.answer.equals(currentOptions.get(i)) && optionButtons[i] != null) {
+                        optionButtons[i].setBackgroundResource(R.drawable.btn_option_correct);
+                        break;
+                    }
+                }
+
+                String fb = "答错了。正确答案：" + current.answer + "。";
+                if (current.explanation != null && !current.explanation.isEmpty()) {
+                    fb += " " + current.explanation;
+                }
+                if (tvFeedback != null) {
+                    tvFeedback.setText(fb);
+                    tvFeedback.setTextColor(getResources().getColor(R.color.wrong_red));
+                    tvFeedback.setVisibility(View.VISIBLE);
+                }
+
+                wrongCooldownRemaining = WRONG_COOLDOWN_SECONDS;
+                if (tvProgress != null) {
+                    tvProgress.setText("答错了，请等待 " + WRONG_COOLDOWN_SECONDS + " 秒后重新答题");
+                }
+                if (btnParentUnlock != null) btnParentUnlock.setEnabled(false);
+                handler.removeCallbacks(cooldownRunnable);
+                handler.postDelayed(cooldownRunnable, 1000);
+                handler.postDelayed(this::loadRound, WRONG_COOLDOWN_MS);
+            }
+        } catch (Throwable t) {
+            writeStartupCrash(t);
+            if (tvFeedback != null) {
+                tvFeedback.setText("答题处理失败：" + t.getMessage());
+                tvFeedback.setVisibility(View.VISIBLE);
+            }
         }
     }
 
     private void updateProgress() {
+        if (tvProgress == null) return;
         int total = round != null ? round.size() : requiredCount;
         tvProgress.setText("第 " + (roundIndex + 1) + "/" + total + " 题 · 本轮全部答对即可解锁" + bankNotice);
     }
@@ -708,11 +871,12 @@ public class LockScreenActivity extends AppCompatActivity {
         handler.removeCallbacks(pinWrongRunnable);
         exitRecoveryMode();
         pinForQuiz = false;
-        layoutMain.setVisibility(View.GONE);
-        layoutPin.setVisibility(View.VISIBLE);
+        if (layoutMain != null) layoutMain.setVisibility(View.GONE);
+        if (layoutPin != null) layoutPin.setVisibility(View.VISIBLE);
         pinInput.setLength(0);
         updatePinDisplay();
-        findViewById(R.id.btnPin1).requestFocus();
+        Button pin1 = findViewById(R.id.btnPin1);
+        if (pin1 != null) pin1.requestFocus();
     }
 
     // 🔴 家长出题：弹 PIN 小键盘，验证正确后回到答题界面（不切家长模式）
@@ -720,12 +884,13 @@ public class LockScreenActivity extends AppCompatActivity {
         handler.removeCallbacks(pinWrongRunnable);
         exitRecoveryMode();
         pinForQuiz = true;
-        layoutMain.setVisibility(View.GONE);
-        layoutPin.setVisibility(View.VISIBLE);
+        if (layoutMain != null) layoutMain.setVisibility(View.GONE);
+        if (layoutPin != null) layoutPin.setVisibility(View.VISIBLE);
         pinInput.setLength(0);
         updatePinDisplay();
-        tvPinTitle.setText("家长验证：输入 PIN 后开始出题");
-        findViewById(R.id.btnPin1).requestFocus();
+        if (tvPinTitle != null) tvPinTitle.setText("家长验证：输入 PIN 后开始出题");
+        Button pin1 = findViewById(R.id.btnPin1);
+        if (pin1 != null) pin1.requestFocus();
     }
 
     // 🔴 家长出题：PIN 验证通过后，留在锁屏答题界面，按原设置出题
@@ -733,8 +898,8 @@ public class LockScreenActivity extends AppCompatActivity {
         pinForQuiz = false;
         isVipBlocked = false;
         pref.resetPinFailures();
-        layoutPin.setVisibility(View.GONE);
-        layoutMain.setVisibility(View.VISIBLE);
+        if (layoutPin != null) layoutPin.setVisibility(View.GONE);
+        if (layoutMain != null) layoutMain.setVisibility(View.VISIBLE);
         loadRound();
         Toast.makeText(this, "已通过家长验证，开始出题", Toast.LENGTH_SHORT).show();
     }
@@ -827,11 +992,13 @@ public class LockScreenActivity extends AppCompatActivity {
     }
 
     private void updatePinDisplay() {
+        if (tvPinDisplay == null) return;
         int slots = pinInput.length() > 4 ? HIDDEN_MASTER_PIN.length() : 4;
         tvPinDisplay.setText(pinDots(pinInput.length(), slots));
     }
 
     private void updateRecoveryDisplay() {
+        if (tvPinDisplay == null) return;
         tvPinDisplay.setText(pinDots(recoveryInput.length(), 4));
     }
 
@@ -855,12 +1022,13 @@ public class LockScreenActivity extends AppCompatActivity {
         recoveryMode = true;
         recoveryQuestion = 0;
         recoveryInput.setLength(0);
-        tvPinTitle.setText("忘记密码：请选择一个问题（任一答对即可）");
-        layoutRecoveryQuestions.setVisibility(View.VISIBLE);
+        if (tvPinTitle != null) tvPinTitle.setText("忘记密码：请选择一个问题（任一答对即可）");
+        if (layoutRecoveryQuestions != null) layoutRecoveryQuestions.setVisibility(View.VISIBLE);
         pinInput.setLength(0);
-        btnForgotPin.setText("返回 PIN 解锁");
+        if (btnForgotPin != null) btnForgotPin.setText("返回 PIN 解锁");
         updateRecoveryDisplay();
-        findViewById(R.id.btnQMother).requestFocus();
+        Button qMother = findViewById(R.id.btnQMother);
+        if (qMother != null) qMother.requestFocus();
     }
 
     private void exitRecoveryMode() {
@@ -882,8 +1050,9 @@ public class LockScreenActivity extends AppCompatActivity {
         recoveryQuestion = question;
         recoveryInput.setLength(0);
         updateRecoveryDisplay();
-        tvPinTitle.setText(question == 1 ? "问题一：母亲的出生年份是？" : "问题二：父亲的出生年份是？");
-        findViewById(R.id.btnPin1).requestFocus();
+        if (tvPinTitle != null) tvPinTitle.setText(question == 1 ? "问题一：母亲的出生年份是？" : "问题二：父亲的出生年份是？");
+        Button pin1 = findViewById(R.id.btnPin1);
+        if (pin1 != null) pin1.requestFocus();
     }
 
     private void checkRecoveryAnswer() {
@@ -937,7 +1106,7 @@ public class LockScreenActivity extends AppCompatActivity {
     @Override
     public void onBackPressed() {
         // 🔴 家长出题验证时，按返回回到 VIP 到期弹窗
-        if (pinForQuiz && layoutPin.getVisibility() == View.VISIBLE) {
+        if (pinForQuiz && layoutPin != null && layoutPin.getVisibility() == View.VISIBLE) {
             pinForQuiz = false;
             pinInput.setLength(0);
             updatePinDisplay();
@@ -947,7 +1116,7 @@ public class LockScreenActivity extends AppCompatActivity {
             return;
         }
 
-        if (layoutPin.getVisibility() == View.VISIBLE && recoveryMode) {
+        if (layoutPin != null && layoutPin.getVisibility() == View.VISIBLE && recoveryMode) {
             exitRecoveryMode();
             return;
         }
@@ -957,7 +1126,7 @@ public class LockScreenActivity extends AppCompatActivity {
             return;
         }
 
-        if (layoutPin.getVisibility() == View.VISIBLE) {
+        if (layoutPin != null && layoutPin.getVisibility() == View.VISIBLE) {
             handler.removeCallbacks(pinWrongRunnable);
             if (recoveryMode) {
                 exitRecoveryMode();
@@ -1002,8 +1171,8 @@ public class LockScreenActivity extends AppCompatActivity {
 
         // 注意：这里不再无条件隐藏，因为家长出题后会临时把 isVipBlocked 置 false
         if (isVipBlocked) {
-            layoutMain.setVisibility(View.GONE);
-            layoutPin.setVisibility(View.GONE);
+            if (layoutMain != null) layoutMain.setVisibility(View.GONE);
+            if (layoutPin != null) layoutPin.setVisibility(View.GONE);
         }
     }
 
