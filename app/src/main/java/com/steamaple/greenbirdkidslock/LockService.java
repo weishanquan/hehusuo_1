@@ -208,6 +208,7 @@ public class LockService extends Service {
     // ==================== 计时模式 ====================
 
     private void startTicking() {
+        recordKeepAliveHeartbeat();
         // 切换到计时（自由窗口）模式时，先停掉锁屏守护
         if (watchdogRunnable != null) {
             handler.removeCallbacks(watchdogRunnable);
@@ -271,6 +272,7 @@ public class LockService extends Service {
     // ==================== 锁屏守护模式 ====================
 
     private void startWatchdog() {
+        recordKeepAliveHeartbeat();
         if (tickRunnable != null) {
             handler.removeCallbacks(tickRunnable);
             tickRunnable = null;
@@ -281,6 +283,7 @@ public class LockService extends Service {
         watchdogRunnable = new Runnable() {
             @Override
             public void run() {
+                recordKeepAliveHeartbeat();
                 if (!pref.isLocked()) {
                     // 刚解锁、还在自由观看窗口内：切回计时，别把服务停掉（否则到点不会再锁）
                     if (pref.isTimerActive()) {
@@ -315,6 +318,16 @@ public class LockService extends Service {
             }
         };
         handler.post(watchdogRunnable);
+    }
+
+    private void recordKeepAliveHeartbeat() {
+        try {
+            getSharedPreferences("kids_lock_ui", MODE_PRIVATE)
+                    .edit()
+                    .putLong("keep_alive_last_heartbeat", System.currentTimeMillis())
+                    .apply();
+        } catch (Exception ignored) {
+        }
     }
 
     // ==================== 悬浮窗覆盖层 ====================
