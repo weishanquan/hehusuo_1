@@ -615,8 +615,6 @@
                         android:gravity="center" />
                 </LinearLayout>
 
-            </LinearLayout>
-
                                    <!-- 10. 使用权限卡片 -->
                 <TextView
                     android:layout_width="wrap_content"
@@ -679,6 +677,7 @@
                         android:lineSpacingExtra="3dp"
                         android:layout_marginTop="16dp" />
                 </LinearLayout>
+             </LinearLayout>
 
 
             <!-- ================= 统计模块 (layoutStatsContainer) ================= -->
