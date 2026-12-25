@@ -274,21 +274,30 @@ private void showStartupCrash(Throwable t) {
 
     @Override
     protected void onResume() {
-        super.onResume();
+        try {
+            super.onResume();
+            resumeSafe();
+        } catch (Throwable t) {
+            writeStartupCrash(t);
+            showStartupCrash(t);
+        }
+    }
+
+    private void resumeSafe() {
         if (launchedGate) {
             syncTrialFromServerIfNeeded();
+            handler.removeCallbacks(updateRunnable);
             handler.post(updateRunnable);
             refreshMainUI();
         }
-        
+
         refreshPermissionCard();
 
-if (permissionReturnPending) {
-    permissionReturnPending = false;
-    handler.postDelayed(this::continuePermissionGuide, 350);
-       }
+        if (permissionReturnPending) {
+            permissionReturnPending = false;
+            handler.postDelayed(this::continuePermissionGuide, 350);
+        }
 
-        
         if (batterySettingsAttempted) {
             batterySettingsAttempted = false;
             if (!isIgnoringBatteryOptimizations()) {
@@ -323,15 +332,22 @@ if (permissionReturnPending) {
 
     private void refreshMainUI() {
         new Handler(Looper.getMainLooper()).postDelayed(() -> {
-            View layoutHome = findViewById(R.id.layoutHomeContainer);
-            if (layoutHome != null) {
-                layoutHome.requestLayout();
-                layoutHome.invalidate();
+            try {
+                if (isFinishing() || isDestroyed()) return;
+
+                View layoutHome = findViewById(R.id.layoutHomeContainer);
+                if (layoutHome != null) {
+                    layoutHome.requestLayout();
+                    layoutHome.invalidate();
+                }
+                updateStatus();
+                refreshPermissionCard();
+            } catch (Throwable t) {
+                Log.e(TAG, "延迟刷新主界面失败", t);
             }
-            updateStatus();
-            refreshPermissionCard();
         }, 10);
     }
+
 
     private void initViews() {
         tvStatus = findViewById(R.id.tvStatus);
@@ -932,12 +948,18 @@ if (permissionReturnPending) {
                     int rewardDays = json.optInt("reward_days", 7);
 
                     runOnUiThread(() -> {
-                        pref.setHasUsedInviteCode(true);
-                        pref.addVipExpireTime(rewardDays);
-                        qlClearPendingRef(); // 🔴 绑定成功后清除 pending_ref
-                        toast(msg);
-                        setupMinePage();
+                        try {
+                            pref.setHasUsedInviteCode(true);
+                            pref.addVipExpireTime(rewardDays);
+                            qlClearPendingRef(); // 🔴 绑定成功后清除 pending_ref
+                            toast(msg);
+                            setupMinePage();
+                        } catch (Throwable t) {
+                            Log.e(TAG, "邀请码绑定后刷新失败", t);
+                            toast("已绑定，但页面刷新失败");
+                        }
                     });
+
                 } else {
                     runOnUiThread(() -> toast("邀请码无效、已使用或存在互填限制"));
                 }
@@ -1571,10 +1593,16 @@ if (permissionReturnPending) {
                     }
                     final int finalValidDays = validDays;
                     runOnUiThread(() -> {
-                        pref.setVipExpireTime(finalValidDays);
-                        toast("激活成功！有效期已增加 " + finalValidDays + " 天");
-                        recreate();
+                        try {
+                            pref.setVipExpireTime(finalValidDays);
+                            toast("激活成功！有效期已增加 " + finalValidDays + " 天");
+                            recreate();
+                        } catch (Throwable t) {
+                            Log.e(TAG, "VIP 激活后刷新失败", t);
+                            toast("激活已保存，但页面刷新失败");
+                        }
                     });
+
                 } else {
                     runOnUiThread(() -> toast("激活失败，激活码无效或已被使用"));
                 }
