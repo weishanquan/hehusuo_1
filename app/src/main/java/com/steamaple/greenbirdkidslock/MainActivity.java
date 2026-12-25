@@ -600,7 +600,7 @@ public class MainActivity extends AppCompatActivity {
            sendIntent.putExtra(Intent.EXTRA_TEXT,
         "推荐一个家长管控小工具「答题锁」，孩子答题解锁才能玩手机，特别好用！填我的邀请码 "
                 + finalInviteCode
-                + " ，咱们俩都能增加 VIP 时长！下载链接：https://hehusuo.com/?ref="
+                + " ，咱们俩都能增加 VIP 时长！下载链接：https://hehusuo.com/invite.html?ref="
                 + finalInviteCode);
            sendIntent.setType("text/plain");
            startActivity(Intent.createChooser(sendIntent, "分享给好友"));
