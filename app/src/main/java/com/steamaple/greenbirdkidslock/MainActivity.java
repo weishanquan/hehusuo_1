@@ -1812,9 +1812,9 @@ public class MainActivity extends AppCompatActivity {
                     (android.app.usage.UsageStatsManager) getSystemService(Context.USAGE_STATS_SERVICE);
             if (manager == null) return false;
             long now = System.currentTimeMillis();
-            android.app.usage.UsageStats stats = manager.queryUsageStats(
-                    android.app.usage.UsageStatsManager.INTERVAL_DAILY, now - 200000L, now);
-            return stats != null && !stats.isEmpty();
+            java.util.List<android.app.usage.UsageStats> stats = manager.queryUsageStats(
+        android.app.usage.UsageStatsManager.INTERVAL_DAILY, now - 200000L, now);
+        return stats != null && !stats.isEmpty();
         } catch (Exception e) {
             Log.w(TAG, "检测使用情况访问权限失败", e);
             return false;
