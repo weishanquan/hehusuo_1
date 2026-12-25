@@ -2869,9 +2869,13 @@ private Intent buildAccessibilityDetailsIntent() {
     ComponentName component = new ComponentName(
             this, KidsLockAccessibilityService.class);
 
+    // ACTION_ACCESSIBILITY_DETAILS_SETTINGS 常量在部分编译 SDK 中不存在，
+    // 因此这里直接使用系统 Action 字符串。
+    String accessibilityDetailsAction =
+            "android.settings.ACCESSIBILITY_DETAILS_SETTINGS";
+
     try {
-        Intent intent = new Intent(
-                Settings.ACTION_ACCESSIBILITY_DETAILS_SETTINGS);
+        Intent intent = new Intent(accessibilityDetailsAction);
         intent.putExtra(Intent.EXTRA_COMPONENT_NAME, component);
         intent.setData(Uri.parse("package:" + getPackageName()));
         return intent;
