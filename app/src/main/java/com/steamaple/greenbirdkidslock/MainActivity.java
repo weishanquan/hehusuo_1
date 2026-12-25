@@ -322,12 +322,6 @@ if (permissionReturnPending) {
         btnEnableAllPermissions.setOnClickListener(
             v -> startPermissionGuide());
          }
-
-        permissionList = findViewById(R.id.permissionList);
-        tvPermissionSummary = findViewById(R.id.tvPermissionSummary);
-        btnEnableAllPermissions = findViewById(R.id.btnEnableAllPermissions);
-
-
         updateVipCard();
 
         btnBuyVip.setOnClickListener(v -> {
