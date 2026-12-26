@@ -1,7 +1,6 @@
 package com.steamaple.greenbirdkidslock;
 
-import android.os.PowerManager;
-import android.content.ComponentName;
+import android.content.SharedPreferences;
 import android.app.job.JobScheduler;
 import android.app.job.JobInfo;
 import java.util.Arrays;
