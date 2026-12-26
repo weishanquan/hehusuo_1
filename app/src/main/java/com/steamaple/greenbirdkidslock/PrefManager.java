@@ -152,6 +152,24 @@ public class PrefManager {
 
     public void setDeviceId(String deviceId) {}
 
+    /**
+ * 加一个写文件的小方法
+ * 把 androidId/stable 写到 App 私有文件，用手机文件管理器或系统「应用 → 存储」
+ */
+
+    private void qlLog(String msg) {
+    Log.d("QL_DEV", msg);
+    try {
+        java.io.File dir = mContext.getExternalFilesDir(null);
+        if (dir == null) return;
+        if (!dir.exists()) dir.mkdirs();
+        java.io.File f = new java.io.File(dir, "ql_dev_log.txt");
+        java.io.FileWriter w = new java.io.FileWriter(f, true);
+        w.write(new java.util.Date() + " " + msg + "\n");
+        w.close();
+    } catch (Exception ignored) {}
+}
+
     // ==================== 🔴 服务端试用期（新增） ====================
 
 /**
@@ -161,28 +179,24 @@ public class PrefManager {
 public String getStableDeviceId() {
     String cached = prefs.getString(KEY_STABLE_DEVICE_ID, "");
     if (!cached.isEmpty()) {
-        Log.d("QL_DEV", "stable=cached:" + cached
-                + " androidId=(未读取，走缓存) pkg=" + mContext.getPackageName());
+        qlLog("stable=cached:" + cached + " pkg=" + mContext.getPackageName());
         return cached;
     }
 
     String androidId = Settings.Secure.getString(
             mContext.getContentResolver(), Settings.Secure.ANDROID_ID);
-    Log.d("QL_DEV", "androidId(raw)=" + androidId
-            + " pkg=" + mContext.getPackageName());
+    qlLog("androidId(raw)=" + androidId + " pkg=" + mContext.getPackageName());
 
     if (androidId == null || androidId.isEmpty() || "9774d56d682e549c".equals(androidId)) {
         androidId = "fallback_" + Build.MODEL + "_" + Build.BRAND;
-        Log.d("QL_DEV", "androidId(fallback)=" + androidId);
+        qlLog("androidId(fallback)=" + androidId);
     }
 
     String raw = androidId + "|" + mContext.getPackageName() + "|ql_salt_v1";
     String id = sha256(raw).substring(0, 32);
     prefs.edit().putString(KEY_STABLE_DEVICE_ID, id).apply();
 
-    Log.d("QL_DEV", "stable=new:" + id
-            + " raw=" + raw);
-
+    qlLog("stable=new:" + id + " raw=" + raw);
     return id;
 }
 
