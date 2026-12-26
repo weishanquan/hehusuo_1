@@ -86,7 +86,7 @@ public class MainActivity extends AppCompatActivity {
     private boolean batterySettingsAttempted = false;
     private boolean ownerUninstallBlocked = false;
 
-        // ====== 后台保活卡片控件 ======
+    // ====== 后台保活卡片控件 ======
     private TextView tvAutoBootStatus;
     private TextView tvBatteryWhiteListStatus;
     private TextView tvGuardHeartbeatStatus;
@@ -108,8 +108,7 @@ public class MainActivity extends AppCompatActivity {
     private Button btnKeepAliveBattery;
     private Button btnKeepAliveAutoStart;
     private Button btnKeepAliveLockRecent;
-   
-    
+
     private final List<PermissionItem> pendingPermissionItems = new ArrayList<>();
     private boolean permissionQueueRunning = false;
     private boolean waitingPermissionReturn = false;
@@ -126,7 +125,6 @@ public class MainActivity extends AppCompatActivity {
             this.desc = desc;
         }
     }
-
 
     // 🔴 错题本分页状态
     private int wrongPage = 0;
@@ -146,93 +144,92 @@ public class MainActivity extends AppCompatActivity {
         }
     };
 
-@Override
-protected void onCreate(Bundle savedInstanceState) {
-    try {
-        super.onCreate(savedInstanceState);
-        onCreateSafe(savedInstanceState);
-    } catch (Throwable t) {
-        writeStartupCrash(t);
-        showStartupCrash(t);
-    }
-}
-
-private void onCreateSafe(Bundle savedInstanceState) {
-    pref = new PrefManager(this);
-
-    // 临时测试：强制试用已过期（测完删除这行）
-    // pref.saveServerTrial(System.currentTimeMillis() - 1000L, 7);
-
-    syncTrialFromServerIfNeeded();
-    qlCaptureRefFromIntent(getIntent());
-
-    try {
-        bank = QuestionBank.loadFromAssets(this);
-    } catch (Exception e) {
-        Log.e(TAG, "加载题库异常", e);
-        bank = null;
-    }
-
-    if (pref.isLocked()) {
-        launchedGate = false;
-        Intent lockIntent = new Intent(this, LockScreenActivity.class);
-        lockIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-        startActivity(lockIntent);
-        finish();
-        return;
-    }
-
-    if (pref.isChildMode()) {
-        launchedGate = false;
-        Intent gate = new Intent(this, LockScreenActivity.class);
-        gate.putExtra(LockScreenActivity.EXTRA_PARENT_GATE, true);
-        gate.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-        startActivity(gate);
-        finish();
-        return;
-    }
-
-    setContentView(R.layout.activity_main);
-    initViews();
-    setupListeners();
-    setupFilters();
-    setupBottomNav();
-    updateStatus();
-    refreshKeepAliveCard();
-    promptPermissionsIfNeeded();
-    launchedGate = true;
-}
-
-private void writeStartupCrash(Throwable t) {
-    java.io.FileWriter writer = null;
-    try {
-        java.io.File file = new java.io.File(getFilesDir(), "startup_crash.txt");
-        writer = new java.io.FileWriter(file, true);
-        writer.write("==== " + new java.util.Date() + " ====\n");
-        writer.write(android.util.Log.getStackTraceString(t));
-        writer.write("\n");
-    } catch (Exception ignored) {
-    } finally {
-        if (writer != null) {
-            try { writer.close(); } catch (Exception ignored) {}
+    @Override
+    protected void onCreate(Bundle savedInstanceState) {
+        try {
+            super.onCreate(savedInstanceState);
+            onCreateSafe(savedInstanceState);
+        } catch (Throwable t) {
+            writeStartupCrash(t);
+            showStartupCrash(t);
         }
     }
-}
 
-private void showStartupCrash(Throwable t) {
-    try {
-        android.widget.ScrollView scrollView = new android.widget.ScrollView(this);
-        android.widget.TextView textView = new android.widget.TextView(this);
-        textView.setText(android.util.Log.getStackTraceString(t));
-        textView.setTextSize(11);
-        textView.setPadding(24, 24, 24, 24);
-        scrollView.addView(textView);
-        setContentView(scrollView);
-    } catch (Exception ignored) {
-        android.widget.Toast.makeText(this, "启动异常：" + t.getMessage(), android.widget.Toast.LENGTH_LONG).show();
+    private void onCreateSafe(Bundle savedInstanceState) {
+        pref = new PrefManager(this);
+
+        // 临时测试：强制试用已过期（测完删除这行）
+        // pref.saveServerTrial(System.currentTimeMillis() - 1000L, 7);
+
+        syncTrialFromServerIfNeeded();
+        qlCaptureRefFromIntent(getIntent());
+
+        try {
+            bank = QuestionBank.loadFromAssets(this);
+        } catch (Exception e) {
+            Log.e(TAG, "加载题库异常", e);
+            bank = null;
+        }
+
+        if (pref.isLocked()) {
+            launchedGate = false;
+            Intent lockIntent = new Intent(this, LockScreenActivity.class);
+            lockIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+            startActivity(lockIntent);
+            finish();
+            return;
+        }
+
+        if (pref.isChildMode()) {
+            launchedGate = false;
+            Intent gate = new Intent(this, LockScreenActivity.class);
+            gate.putExtra(LockScreenActivity.EXTRA_PARENT_GATE, true);
+            gate.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+            startActivity(gate);
+            finish();
+            return;
+        }
+
+        setContentView(R.layout.activity_main);
+        initViews();
+        setupListeners();
+        setupFilters();
+        setupBottomNav();
+        updateStatus();
+        refreshKeepAliveCard();
+        promptPermissionsIfNeeded();
+        launchedGate = true;
     }
-}
 
+    private void writeStartupCrash(Throwable t) {
+        java.io.FileWriter writer = null;
+        try {
+            java.io.File file = new java.io.File(getFilesDir(), "startup_crash.txt");
+            writer = new java.io.FileWriter(file, true);
+            writer.write("==== " + new java.util.Date() + " ====\n");
+            writer.write(android.util.Log.getStackTraceString(t));
+            writer.write("\n");
+        } catch (Exception ignored) {
+        } finally {
+            if (writer != null) {
+                try { writer.close(); } catch (Exception ignored) {}
+            }
+        }
+    }
+
+    private void showStartupCrash(Throwable t) {
+        try {
+            android.widget.ScrollView scrollView = new android.widget.ScrollView(this);
+            android.widget.TextView textView = new android.widget.TextView(this);
+            textView.setText(android.util.Log.getStackTraceString(t));
+            textView.setTextSize(11);
+            textView.setPadding(24, 24, 24, 24);
+            scrollView.addView(textView);
+            setContentView(scrollView);
+        } catch (Exception ignored) {
+            android.widget.Toast.makeText(this, "启动异常：" + t.getMessage(), android.widget.Toast.LENGTH_LONG).show();
+        }
+    }
 
     @Override
     protected void onNewIntent(Intent intent) {
@@ -319,7 +316,8 @@ private void showStartupCrash(Throwable t) {
         }
         refreshPermissionCard();
         continuePermissionQueueIfNeeded();
-        refreshKeepAliveStatus(); // 从系统设置页返回时，自动刷新保活状态
+        refreshKeepAliveStatus();
+        refreshKeepAliveCard();
     }
 
     @Override
@@ -357,12 +355,12 @@ private void showStartupCrash(Throwable t) {
                 updateStatus();
                 refreshPermissionCard();
                 refreshKeepAliveCard();
+                refreshKeepAliveStatus();
             } catch (Throwable t) {
                 Log.e(TAG, "延迟刷新主界面失败", t);
             }
         }, 10);
     }
-
 
     private void initViews() {
         tvStatus = findViewById(R.id.tvStatus);
@@ -388,7 +386,7 @@ private void showStartupCrash(Throwable t) {
         tvPermissionSummary = findViewById(R.id.tvPermissionSummary);
         btnEnableAllPermissions = findViewById(R.id.btnEnableAllPermissions);
 
-                // 后台保活卡片控件绑定
+        // 后台保活卡片控件绑定
         tvAutoBootStatus = findViewById(R.id.tvAutoBootStatus);
         tvBatteryWhiteListStatus = findViewById(R.id.tvBatteryWhiteListStatus);
         tvGuardHeartbeatStatus = findViewById(R.id.tvGuardHeartbeatStatus);
@@ -449,6 +447,7 @@ private void showStartupCrash(Throwable t) {
         long diff = (now - pref.getFirstLaunchTime()) / (1000 * 60 * 60 * 24);
         return Math.max(1, 7 - diff);
     }
+
     private void syncTrialFromServerIfNeeded() {
         if (!pref.needSyncTrial()) return;
 
@@ -520,18 +519,20 @@ private void showStartupCrash(Throwable t) {
 
         btnEnableAllPermissions.setOnClickListener(v -> startPermissionQueue());
 
-                // 一键完成保活设置：先注册看门狗任务，再跳转电池优化
+        // 一键完成保活设置：先注册看门狗任务，再跳转电池优化
         btnOneKeyKeepAlive.setOnClickListener(v -> {
             scheduleWatchdog();
             openBatteryOptSetting();
         });
         btnAddBatteryWhite.setOnClickListener(v -> openBatteryOptSetting());
-        btnOpenAutoStart.setOnClickListener(v -> openAutoStartSetting());
+        btnOpenAutoStart.setOnClickListener(v -> openAutoStartSettings());
         btnLockRecentTask.setOnClickListener(v -> showLockTaskTip());
 
-
         if (btnKeepAliveAll != null) {
-            btnKeepAliveAll.setOnClickListener(v -> startKeepAliveGuide());
+            btnKeepAliveAll.setOnClickListener(v -> {
+                scheduleWatchdog();
+                startKeepAliveGuide();
+            });
         }
         if (btnKeepAliveBattery != null) {
             btnKeepAliveBattery.setOnClickListener(v -> requestIgnoreBatteryOptimizations());
@@ -757,14 +758,14 @@ private void showStartupCrash(Throwable t) {
 
         findViewById(R.id.btnShareCode).setOnClickListener(v -> {
             Intent sendIntent = new Intent();
-           sendIntent.setAction(Intent.ACTION_SEND);
-           sendIntent.putExtra(Intent.EXTRA_TEXT,
-        "推荐一个家长管控小工具「呵护锁」，孩子答题解锁才能玩手机，特别好用！填我的邀请码 "
-                + finalInviteCode
-                + " ，咱们俩都能增加 VIP 时长！下载链接：https://hehusuo.com/invite.html?ref="
-                + finalInviteCode);
-           sendIntent.setType("text/plain");
-           startActivity(Intent.createChooser(sendIntent, "分享给好友"));
+            sendIntent.setAction(Intent.ACTION_SEND);
+            sendIntent.putExtra(Intent.EXTRA_TEXT,
+                    "推荐一个家长管控小工具「呵护锁」，孩子答题解锁才能玩手机，特别好用！填我的邀请码 "
+                            + finalInviteCode
+                            + " ，咱们俩都能增加 VIP 时长！下载链接：https://hehusuo.com/invite.html?ref="
+                            + finalInviteCode);
+            sendIntent.setType("text/plain");
+            startActivity(Intent.createChooser(sendIntent, "分享给好友"));
         });
 
         findViewById(R.id.btnInputInviteCode).setOnClickListener(v -> {
@@ -898,7 +899,6 @@ private void showStartupCrash(Throwable t) {
         } catch (Exception ignored) {}
         box.addView(input);
 
-        // 🔴 用深链/剪贴板带来的 pending_ref 预填，不自动绑定
         String pendingRef = qlGetPendingRef();
         if (pendingRef != null && !pendingRef.isEmpty()) {
             input.setText(pendingRef);
@@ -976,7 +976,6 @@ private void showStartupCrash(Throwable t) {
 
                 JSONObject postData = new JSONObject();
                 postData.put("invite_code", code);
-                // 🔴 传 stable_device_id，保证服务端反查/去重/成环检测按新指纹生效
                 postData.put("invitee_device", pref.getStableDeviceId());
                 postData.put("legacy_device", pref.getDeviceId());
 
@@ -1003,7 +1002,7 @@ private void showStartupCrash(Throwable t) {
                         try {
                             pref.setHasUsedInviteCode(true);
                             pref.addVipExpireTime(rewardDays);
-                            qlClearPendingRef(); // 🔴 绑定成功后清除 pending_ref
+                            qlClearPendingRef();
                             toast(msg);
                             setupMinePage();
                         } catch (Throwable t) {
@@ -1109,7 +1108,6 @@ private void showStartupCrash(Throwable t) {
             } catch (Exception ignored) {}
         }
 
-        // ---- 1. 顽固错题 TOP 10（按 count 降序） ----
         if (total == 0) {
             TextView tv = new TextView(this);
             tv.setText("暂无数据。");
@@ -1139,7 +1137,6 @@ private void showStartupCrash(Throwable t) {
             }
         }
 
-        // ---- 2. 错题总览（分页，每页 20 条） ----
         wrongOverview.setText("累计错题：" + total + " 道（共答错 " + totalWrongCount + " 次）");
         renderWrongOverviewPaged(arr);
     }
@@ -1377,7 +1374,6 @@ private void showStartupCrash(Throwable t) {
             CheckBox cb = (CheckBox) gridSubjects.getChildAt(i);
             if (cb.isChecked()) {
                 String s = cb.getText().toString().trim();
-                // 🔴 简称转全称，与题库 subject 对齐
                 if (s.equals("道法")) s = "道德与法治";
                 selectedSubjects.add(s);
             }
@@ -1505,7 +1501,6 @@ private void showStartupCrash(Throwable t) {
 
     // ================= 剩余代码（VIP、权限、PIN、设备管理器、UI更新） =================
 
-    // 🔴 激活 VIP 弹窗（暖米白统一样式 + 两行提示）
     private void showVipInputDialog() {
         if (vipDialog != null && vipDialog.isShowing()) return;
 
@@ -1618,7 +1613,6 @@ private void showStartupCrash(Throwable t) {
                 conn.setRequestMethod("POST");
                 conn.setDoOutput(true);
                 conn.setRequestProperty("Content-Type", "application/x-www-form-urlencoded");
-                // 🔴 补传 stable_device_id，让服务端 bind_vip_to_device 生效
                 String postData = "code=" + URLEncoder.encode(code, "UTF-8")
                         + "&device_id=" + URLEncoder.encode(pref.getStableDeviceId(), "UTF-8");
                 try (OutputStream os = conn.getOutputStream()) {
@@ -1675,7 +1669,6 @@ private void showStartupCrash(Throwable t) {
         updateStatus();
     }
 
-    // 🔴 悬浮窗权限提示弹窗（暖米白统一样式）
     private void enterChildModeAndLock() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && !Settings.canDrawOverlays(this)) {
             final AlertDialog[] holder = new AlertDialog[1];
@@ -1804,8 +1797,6 @@ private void showStartupCrash(Throwable t) {
         }
     }
 
-        // ================= 使用权限卡片 =================
-
     private List<PermissionItem> buildPermissionItems() {
         List<PermissionItem> items = new ArrayList<>();
         items.add(new PermissionItem("notification", "通知权限", "用于显示常驻状态和更新提醒"));
@@ -1897,10 +1888,6 @@ private void showStartupCrash(Throwable t) {
         }
     }
 
-    /**
-     * 点击“一键开启剩余权限”后，按固定顺序收集未开启权限。
-     * 系统设置页返回后，由 onResume() 调用 continuePermissionQueueIfNeeded()。
-     */
     private void startPermissionQueue() {
         if (permissionQueueRunning) return;
 
@@ -1926,7 +1913,6 @@ private void showStartupCrash(Throwable t) {
         if (!permissionQueueRunning || !waitingPermissionReturn) return;
         waitingPermissionReturn = false;
 
-        // 从系统设置页返回后，先刷新页面，再重新计算未开启项。
         refreshPermissionCard();
         refreshPendingPermissions();
 
@@ -1938,8 +1924,6 @@ private void showStartupCrash(Throwable t) {
             return;
         }
 
-        // 无障碍页可能被 ROM 降级成应用信息页，或用户未找到服务。
-        // 只要仍未开启，就弹“继续/取消”，不要直接再次跳转到同一个页面。
         PermissionItem current = pendingPermissionItems.get(0);
         if ("accessibility".equals(current.key)
                 && !isPermissionGranted(current.key)) {
@@ -1947,7 +1931,6 @@ private void showStartupCrash(Throwable t) {
             return;
         }
 
-        // 使用情况访问也可能没有精确详情页；返回后仍未开启时，同样先确认。
         if ("usage".equals(current.key)
                 && !isPermissionGranted(current.key)) {
             showUsageReturnDialog();
@@ -1957,9 +1940,6 @@ private void showStartupCrash(Throwable t) {
         openNextPermission();
     }
 
-    /**
-     * 每次从系统设置返回后，都按最新授权状态重建队列，避免已授权项仍留在队列中。
-     */
     private void refreshPendingPermissions() {
         List<PermissionItem> stillMissing = new ArrayList<>();
         for (PermissionItem item : buildPermissionItems()) {
@@ -2003,7 +1983,6 @@ private void showStartupCrash(Throwable t) {
                     break;
                 }
                 case "battery":
-                    // openBatterySettings() 内部已处理异常和兜底页面。
                     openBatterySettings();
                     break;
                 case "admin": {
@@ -2033,10 +2012,6 @@ private void showStartupCrash(Throwable t) {
         }
     }
 
-    /**
-     * 优先打开无障碍总列表。部分国产 ROM 虽然存在 ACCESSIBILITY_DETAILS_SETTINGS，
-     * 但会把它降级到应用信息页，因此这里不优先使用精确详情页。
-     */
     private void openAccessibilitySettings() {
         ComponentName component = new ComponentName(
                 this, KidsLockAccessibilityService.class);
@@ -2066,10 +2041,6 @@ private void showStartupCrash(Throwable t) {
         }
     }
 
-    /**
-     * 从系统页面返回后，如果无障碍仍未开启，用弹窗说明当前剩余权限，
-     * 并允许用户继续尝试，或取消当前队列。
-     */
     private void showAccessibilityReturnDialog() {
         if (isFinishing() || isDestroyed()) return;
         if (permissionDialogShowing) return;
@@ -2113,9 +2084,6 @@ private void showStartupCrash(Throwable t) {
                 });
     }
 
-    /**
-     * 使用情况访问页返回后仍未授权时，提示用户去系统设置搜索“使用情况访问”。
-     */
     private void showUsageReturnDialog() {
         if (isFinishing() || isDestroyed()) return;
         if (permissionDialogShowing) return;
@@ -2157,9 +2125,6 @@ private void showStartupCrash(Throwable t) {
                 });
     }
 
-    /**
-     * 权限队列统一弹窗：米白圆角卡片、棕色标题、深灰正文、暖橙按钮。
-     */
     private void showPermissionQueueDialog(
             String titleText,
             String messageText,
@@ -2288,7 +2253,6 @@ private void showStartupCrash(Throwable t) {
     private void showPermissionGuideDialog(boolean needOverlay, boolean needBattery) {
         final AlertDialog[] holder = new AlertDialog[1];
 
-        // 1. 外层容器：暖色米白背景，大圆角
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setGravity(Gravity.CENTER_HORIZONTAL);
@@ -2385,20 +2349,14 @@ private void showStartupCrash(Throwable t) {
         return b;
     }
 
-    /**
-     * 正确检测是否已加入电池优化白名单
-     */
     private boolean isIgnoringBatteryOptimizations() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
             PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
             return pm != null && pm.isIgnoringBatteryOptimizations(getPackageName());
         }
-        // 安卓6.0以下没有电池优化，默认视为已加入
         return true;
     }
 
-
-    // 🔴 电池白名单弹窗（暖米白统一样式）
     private void requestIgnoreBatteryOptimizations() {
         if (isIgnoringBatteryOptimizations()) {
             toast("本应用已在省电白名单中，无需设置");
@@ -2543,13 +2501,6 @@ private void showStartupCrash(Throwable t) {
         }
     }
 
-        // =========================================================
-    // 后台保活：看门狗任务检测与注册
-    // =========================================================
-
-    /**
-     * 检测系统里是否已经注册了看门狗定时任务
-     */
     private boolean isWatchdogRegistered() {
         try {
             JobScheduler js = (JobScheduler) getSystemService(Context.JOB_SCHEDULER_SERVICE);
@@ -2565,99 +2516,60 @@ private void showStartupCrash(Throwable t) {
         return false;
     }
 
-    /**
-     * 向系统注册看门狗：每5分钟检查一次守护服务，挂了就自动重启
-     */
     private void scheduleWatchdog() {
         try {
             JobScheduler js = (JobScheduler) getSystemService(Context.JOB_SCHEDULER_SERVICE);
-            if (js == null) return;
+            if (js == null) {
+                toast("系统不支持 JobScheduler");
+                return;
+            }
 
-            // 如果已经有了，先取消再重新注册，保证参数最新
             if (isWatchdogRegistered()) {
                 js.cancel(WatchdogJobService.JOB_ID);
             }
 
             ComponentName service = new ComponentName(this, WatchdogJobService.class);
             JobInfo.Builder builder = new JobInfo.Builder(WatchdogJobService.JOB_ID, service)
-                    .setPeriodic(5 * 60 * 1000L) // 5分钟执行一次
-                    .setPersisted(true) // 重启手机后任务自动保留（需要设备管理器激活）
+                    .setPeriodic(5 * 60 * 1000L)
                     .setRequiresDeviceIdle(false)
                     .setRequiresCharging(false);
 
             int result = js.schedule(builder.build());
-            if (result == JobScheduler.RESULT_SUCCESS) {
-                Log.d(TAG, "看门狗任务注册成功");
-                Toast.makeText(this, "看门狗任务已注册", Toast.LENGTH_SHORT).show();
-            } else {
-                Log.e(TAG, "看门狗任务注册失败");
-                Toast.makeText(this, "看门狗注册失败，请检查系统限制", Toast.LENGTH_SHORT).show();
+
+            if (result != JobScheduler.RESULT_SUCCESS) {
+                try {
+                    JobInfo.Builder fallback = new JobInfo.Builder(WatchdogJobService.JOB_ID, service)
+                            .setPeriodic(5 * 60 * 1000L)
+                            .setPersisted(true);
+                    result = js.schedule(fallback.build());
+                } catch (Exception ignored) {}
             }
+
+            if (result == JobScheduler.RESULT_SUCCESS) {
+                toast("看门狗任务已注册");
+            } else {
+                toast("看门狗注册失败，请检查系统限制");
+            }
+
+            refreshKeepAliveStatus();
+            refreshKeepAliveCard();
         } catch (Exception e) {
             Log.e(TAG, "调度看门狗异常", e);
-            Toast.makeText(this, "看门狗注册异常", Toast.LENGTH_SHORT).show();
+            toast("看门狗注册异常");
         }
     }
 
-        // =========================================================
-    // 后台保活：三个设置项跳转
-    // =========================================================
-
-    /**
-     * ① 跳转电池优化白名单设置
-     */
     private void openBatteryOptSetting() {
         Intent intent = new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS);
         intent.setData(Uri.parse("package:" + getPackageName()));
         try {
             startActivity(intent);
         } catch (Exception e) {
-            // 个别系统不支持直接请求，降级到电池优化列表页
             Intent fallback = new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS);
             startActivity(fallback);
         }
     }
 
-    /**
-     * ② 跳转自启动管理，优先小米的应用启动管理页
-     */
-    private void openAutoStartSetting() {
-        Intent intent;
-        // 优先尝试小米MIUI的应用启动管理页面
-        try {
-            intent = new Intent("miui.intent.action.APP_MANAGER");
-            if (intent.resolveActivity(getPackageManager()) != null) {
-                startActivity(intent);
-                Log.d(TAG, "跳转MIUI应用启动管理成功");
-                return;
-            }
-        } catch (Exception e) {
-            Log.w(TAG, "MIUI应用启动管理不可用", e);
-        }
-
-        // 降级：打开本应用的应用信息页
-        try {
-            intent = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
-            intent.setData(Uri.parse("package:" + getPackageName()));
-            if (intent.resolveActivity(getPackageManager()) != null) {
-                startActivity(intent);
-                return;
-            }
-        } catch (Exception e) {
-            Log.w(TAG, "跳转应用详情失败", e);
-        }
-
-        // 最终兜底：打开系统设置首页
-        try {
-            startActivity(new Intent(Settings.ACTION_SETTINGS));
-        } catch (Exception e) {
-            Log.e(TAG, "所有跳转方式失败", e);
-        }
-    }
-
-    /**
-     * ③ 锁定后台提示（系统不允许代码自动加锁，只能提示用户手动操作）
-     */
     private void showLockTaskTip() {
         new AlertDialog.Builder(this)
                 .setTitle("锁定后台")
@@ -2666,20 +2578,16 @@ private void showStartupCrash(Throwable t) {
                 .show();
     }
 
-        // =========================================================
-    // 后台保活：状态刷新
-    // =========================================================
-
-    /**
-     * 刷新「后台保活」卡片的所有状态文本
-     */
     private void refreshKeepAliveStatus() {
+        if (tvBatteryWhiteListStatus == null || tvAutoBootStatus == null || tvGuardHeartbeatStatus == null) {
+            return;
+        }
+
         SharedPreferences sp = getSharedPreferences(SP_NAME, MODE_PRIVATE);
         long lastBeat = sp.getLong(KEY_LAST_HEARTBEAT, 0L);
         long now = System.currentTimeMillis();
         long diffMin = (now - lastBeat) / 1000 / 60;
 
-        // 1. 电池优化白名单状态
         boolean isIgnoreBattery = isIgnoringBatteryOptimizations();
         if (isIgnoreBattery) {
             tvBatteryWhiteListStatus.setText("电池优化白名单：已加入");
@@ -2689,16 +2597,23 @@ private void showStartupCrash(Throwable t) {
             tvBatteryWhiteListStatus.setTextColor(getResources().getColor(R.color.wrong_red));
         }
 
-        // 2. 看门狗任务状态（真实读取系统调度）
-        if (isWatchdogRegistered()) {
+        boolean watchdog = isWatchdogRegistered();
+        if (watchdog) {
             tvAutoBootStatus.setText("开机自动恢复（看门狗任务）：已注册");
             tvAutoBootStatus.setTextColor(getResources().getColor(R.color.correct_green));
+            if (tvKeepAliveRegistered != null) {
+                tvKeepAliveRegistered.setText("已注册");
+                tvKeepAliveRegistered.setTextColor(getResources().getColor(R.color.correct_green));
+            }
         } else {
             tvAutoBootStatus.setText("开机自动恢复（看门狗任务）：待启动");
             tvAutoBootStatus.setTextColor(getResources().getColor(R.color.wrong_red));
+            if (tvKeepAliveRegistered != null) {
+                tvKeepAliveRegistered.setText("待启动");
+                tvKeepAliveRegistered.setTextColor(getResources().getColor(R.color.wrong_red));
+            }
         }
 
-        // 3. 守护服务心跳状态
         if (lastBeat <= 0) {
             tvGuardHeartbeatStatus.setText("守护服务：当前未启动。开启答题锁后会启动计时和锁屏守护；关机重启后由开机广播自动恢复。");
         } else if (diffMin <= 5) {
@@ -2708,40 +2623,77 @@ private void showStartupCrash(Throwable t) {
         }
     }
 
-    
     private void openAutoStartSettings() {
-        try {
-            Intent miui = new Intent();
-            miui.setComponent(new ComponentName("com.miui.securitycenter",
-                    "com.miui.permcenter.autostart.AutoStartManagementActivity"));
-            startActivity(miui);
+        if (tryStartAutoStart(new Intent().setComponent(new ComponentName(
+                "com.miui.securitycenter",
+                "com.miui.permcenter.autostart.AutoStartManagementActivity")))) {
             return;
-        } catch (Exception ignored) {
         }
-        try {
-            Intent colorOs = new Intent();
-            colorOs.setComponent(new ComponentName("com.coloros.safecenter",
-                    "com.coloros.safecenter.permission.startup.StartupAppListActivity"));
-            startActivity(colorOs);
+        if (tryStartAutoStart(new Intent("miui.intent.action.APP_MANAGER"))) {
             return;
-        } catch (Exception ignored) {
         }
-        try {
-            Intent vivo = new Intent();
-            vivo.setComponent(new ComponentName("com.vivo.permissionmanager",
-                    "com.vivo.permissionmanager.activity.BgStartUpManagerActivity"));
-            startActivity(vivo);
+        if (tryStartAutoStart(new Intent().setComponent(new ComponentName(
+                "com.huawei.systemmanager",
+                "com.huawei.systemmanager.startupmgr.ui.StartupNormalAppListActivity")))) {
             return;
-        } catch (Exception ignored) {
         }
-        toast("若没有自启动选项，请到系统「安全中心 → 自启动管理」中允许本应用");
+        if (tryStartAutoStart(new Intent().setComponent(new ComponentName(
+                "com.huawei.systemmanager",
+                "com.huawei.systemmanager.optimize.process.ProtectActivity")))) {
+            return;
+        }
+        if (tryStartAutoStart(new Intent().setComponent(new ComponentName(
+                "com.coloros.safecenter",
+                "com.coloros.safecenter.permission.startup.StartupAppListActivity")))) {
+            return;
+        }
+        if (tryStartAutoStart(new Intent().setComponent(new ComponentName(
+                "com.coloros.safecenter",
+                "com.coloros.safecenter.startupapp.StartupAppListActivity")))) {
+            return;
+        }
+        if (tryStartAutoStart(new Intent().setComponent(new ComponentName(
+                "com.oppo.safe",
+                "com.oppo.safe.permission.startup.StartupAppListActivity")))) {
+            return;
+        }
+        if (tryStartAutoStart(new Intent().setComponent(new ComponentName(
+                "com.vivo.permissionmanager",
+                "com.vivo.permissionmanager.activity.BgStartUpManagerActivity")))) {
+            return;
+        }
+        if (tryStartAutoStart(new Intent().setComponent(new ComponentName(
+                "com.iqoo.secure",
+                "com.iqoo.secure.ui.phoneoptimize.BgStartUpManager")))) {
+            return;
+        }
+        if (tryStartAutoStart(new Intent().setComponent(new ComponentName(
+                "com.samsung.android.lool",
+                "com.samsung.android.sm.ui.battery.BatteryActivity")))) {
+            return;
+        }
+        if (tryStartAutoStart(new Intent().setComponent(new ComponentName(
+                "com.meizu.safe",
+                "com.meizu.safe.permission.SmartBGActivity")))) {
+            return;
+        }
+
+        toast("当前系统未提供自启动设置页，请在应用信息里找到“自启动/后台运行/省电管理”手动允许");
         openAppDetailsSettings();
     }
 
-    /**
-     * 按顺序引导完成电池白名单和自启动设置。
-     * 回到页面后会重新检测；若已完成，再提示最近任务加锁。
-     */
+    private boolean tryStartAutoStart(Intent intent) {
+        try {
+            if (intent == null) return false;
+            if (intent.resolveActivity(getPackageManager()) == null) return false;
+            startActivity(intent);
+            return true;
+        } catch (Exception e) {
+            Log.w(TAG, "尝试打开自启动页失败", e);
+            return false;
+        }
+    }
+
     private void startKeepAliveGuide() {
         if (!isIgnoringBatteryOptimizations()) {
             requestIgnoreBatteryOptimizations();
@@ -2824,11 +2776,6 @@ private void showStartupCrash(Throwable t) {
         dialog.show();
     }
 
-    /**
-     * 刷新后台保活卡片。
-     * 开机自启和最近任务加锁没有公开的可靠查询接口，因此显示为“请手动确认”，
-     * 不把无法检测的状态伪装成已完成。
-     */
     private void refreshKeepAliveCard() {
         if (tvKeepAliveRegistered == null
                 || tvBatteryWhitelistStatus == null
@@ -2843,6 +2790,7 @@ private void showStartupCrash(Throwable t) {
                 getResources().getColor(
                         batteryAllowed ? R.color.correct_green : R.color.wrong_red));
 
+        boolean watchdogRegistered = isWatchdogRegistered();
         boolean timerActive = pref != null && pref.isTimerActive();
         boolean locked = pref != null && pref.isLocked();
         boolean serviceLikelyRunning = timerActive || locked;
@@ -2851,7 +2799,7 @@ private void showStartupCrash(Throwable t) {
         long ageMs = lastHeartbeat <= 0 ? Long.MAX_VALUE
                 : System.currentTimeMillis() - lastHeartbeat;
 
-        if (!serviceLikelyRunning) {
+        if (!serviceLikelyRunning && !watchdogRegistered) {
             tvKeepAliveRegistered.setText("待启动");
             tvKeepAliveRegistered.setTextColor(
                     getResources().getColor(R.color.wrong_red));
@@ -2868,7 +2816,7 @@ private void showStartupCrash(Throwable t) {
             tvKeepAliveHeartbeat.setTextColor(
                     getResources().getColor(R.color.correct_green));
         } else {
-            tvKeepAliveRegistered.setText("已注册");
+            tvKeepAliveRegistered.setText(watchdogRegistered ? "已注册" : "已注册，待心跳");
             tvKeepAliveRegistered.setTextColor(
                     getResources().getColor(R.color.correct_green));
             tvKeepAliveHeartbeat.setText(
@@ -2905,7 +2853,6 @@ private void showStartupCrash(Throwable t) {
         return dpm != null && dpm.isAdminActive(adminComponent());
     }
 
-    // 🔴 防卸载保护弹窗（暖米白统一样式）
     private void toggleAdminProtection() {
         DevicePolicyManager dpm = (DevicePolicyManager) getSystemService(Context.DEVICE_POLICY_SERVICE);
         ComponentName admin = adminComponent();
@@ -3015,7 +2962,6 @@ private void showStartupCrash(Throwable t) {
         }
     }
 
-    // 🔴 设置家长 PIN 弹窗（暖米白 + 密码圆点单行）
     private void showPinDialog() {
         final StringBuilder pin = new StringBuilder();
         final AlertDialog[] holder = new AlertDialog[1];
@@ -3181,7 +3127,6 @@ private void showStartupCrash(Throwable t) {
                 }));
     }
 
-    // 🔴 年份输入弹窗（暖米白 + 密码圆点单行）
     private void showYearEntryDialog(String titleText, String actionText, YearCallback callback) {
         final StringBuilder year = new StringBuilder();
         final AlertDialog[] holder = new AlertDialog[1];
@@ -3298,8 +3243,6 @@ private void showStartupCrash(Throwable t) {
         dialog.show();
     }
 
-    // ================= 「使用权限」卡片 =================
-
     private boolean isNotificationEnabled() {
         NotificationManager manager =
                 (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
@@ -3328,8 +3271,6 @@ private void showStartupCrash(Throwable t) {
 
             if (stats == null || stats.isEmpty()) return false;
 
-            // 系统没有直接的“是否已授权使用情况访问”查询接口。
-            // 若能看到多个其他应用的使用记录，通常说明已经获得访问权限。
             int otherPackages = 0;
             for (android.app.usage.UsageStats stat : stats) {
                 if (stat == null || TextUtils.isEmpty(stat.getPackageName())) continue;
