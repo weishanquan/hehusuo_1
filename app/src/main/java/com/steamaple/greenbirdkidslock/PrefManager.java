@@ -6,6 +6,7 @@ import android.content.SharedPreferences;
 import android.content.pm.PackageManager;
 import android.os.Build;
 import android.provider.Settings;
+import android.util.Log;
 
 import org.json.JSONArray;
 import org.json.JSONObject;
@@ -153,24 +154,37 @@ public class PrefManager {
 
     // ==================== 🔴 服务端试用期（新增） ====================
 
-    /**
-     * 不随卸载变化的稳定设备指纹：ANDROID_ID + packageName + 盐，SHA-256 前 32 位。
-     * 与 getDeviceId() 并存：getDeviceId() 继续用于邀请码/展示，避免影响已有逻辑。
-     */
-    public String getStableDeviceId() {
-        String cached = prefs.getString(KEY_STABLE_DEVICE_ID, "");
-        if (!cached.isEmpty()) return cached;
-
-        String androidId = Settings.Secure.getString(
-                mContext.getContentResolver(), Settings.Secure.ANDROID_ID);
-        if (androidId == null || androidId.isEmpty() || "9774d56d682e549c".equals(androidId)) {
-            androidId = "fallback_" + Build.MODEL + "_" + Build.BRAND;
-        }
-        String raw = androidId + "|" + mContext.getPackageName() + "|ql_salt_v1";
-        String id = sha256(raw).substring(0, 32);
-        prefs.edit().putString(KEY_STABLE_DEVICE_ID, id).apply();
-        return id;
+/**
+ * 不随卸载变化的稳定设备指纹：ANDROID_ID + packageName + 盐，SHA-256 前 32 位。
+ * 与 getDeviceId() 并存：getDeviceId() 继续用于邀请码/展示，避免影响已有逻辑。
+ */
+public String getStableDeviceId() {
+    String cached = prefs.getString(KEY_STABLE_DEVICE_ID, "");
+    if (!cached.isEmpty()) {
+        Log.d("QL_DEV", "stable=cached:" + cached
+                + " androidId=(未读取，走缓存) pkg=" + mContext.getPackageName());
+        return cached;
     }
+
+    String androidId = Settings.Secure.getString(
+            mContext.getContentResolver(), Settings.Secure.ANDROID_ID);
+    Log.d("QL_DEV", "androidId(raw)=" + androidId
+            + " pkg=" + mContext.getPackageName());
+
+    if (androidId == null || androidId.isEmpty() || "9774d56d682e549c".equals(androidId)) {
+        androidId = "fallback_" + Build.MODEL + "_" + Build.BRAND;
+        Log.d("QL_DEV", "androidId(fallback)=" + androidId);
+    }
+
+    String raw = androidId + "|" + mContext.getPackageName() + "|ql_salt_v1";
+    String id = sha256(raw).substring(0, 32);
+    prefs.edit().putString(KEY_STABLE_DEVICE_ID, id).apply();
+
+    Log.d("QL_DEV", "stable=new:" + id
+            + " raw=" + raw);
+
+    return id;
+}
 
     public long getServerTrialEnd() {
         return prefs.getLong(KEY_SERVER_TRIAL_END, 0);
