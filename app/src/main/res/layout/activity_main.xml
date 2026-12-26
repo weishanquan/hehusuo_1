@@ -1146,6 +1146,46 @@
                             android:textColor="#E53935"
                             android:textSize="14sp" />
                     </LinearLayout>
+
+                    <!-- 版本更新入口 -->
+<LinearLayout
+    android:id="@+id/layoutVersionUpdate"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal"
+    android:gravity="center_vertical"
+    android:paddingTop="14dp"
+    android:paddingBottom="14dp"
+    android:clickable="true"
+    android:focusable="true"
+    android:background="?attr/selectableItemBackground">
+
+    <TextView
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:text="版本更新"
+        android:textSize="15sp"
+        android:textColor="@color/text_primary" />
+
+    <!-- 更新红点 -->
+    <TextView
+        android:id="@+id/tvUpdateDot"
+        android:layout_width="8dp"
+        android:layout_height="8dp"
+        android:layout_marginEnd="8dp"
+        android:background="@drawable/dot_red"
+        android:visibility="gone" />
+
+    <TextView
+        android:id="@+id/tvCheckUpdate"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="点此检查"
+        android:textSize="15sp"
+        android:textColor="@color/text_secondary" />
+</LinearLayout>
+
                     <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
