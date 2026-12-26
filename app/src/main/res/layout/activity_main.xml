@@ -679,7 +679,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="48dp"
                         android:layout_marginBottom="10dp"
-                        android:text="② 打开开机自启动"
+                        android:text="② 设置开机自启动"
                         android:textSize="15sp"
                         android:background="@drawable/btn_settings_bg"
                         android:textColor="@color/btn_text" />
