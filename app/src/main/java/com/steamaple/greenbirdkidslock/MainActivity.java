@@ -398,7 +398,6 @@ private void showStartupCrash(Throwable t) {
         btnOpenAutoStart = findViewById(R.id.btnOpenAutoStart);
         btnLockRecentTask = findViewById(R.id.btnLockRecentTask);
 
-
         tvKeepAliveRegistered = findViewById(R.id.tvKeepAliveRegistered);
         tvBatteryWhitelistStatus = findViewById(R.id.tvBatteryWhitelistStatus);
         tvKeepAliveHeartbeat = findViewById(R.id.tvKeepAliveHeartbeat);
