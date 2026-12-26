@@ -86,7 +86,7 @@ public class MainActivity extends AppCompatActivity {
     private boolean batterySettingsAttempted = false;
     private boolean ownerUninstallBlocked = false;
 
-    // ====== 后台保活卡片控件 ======
+    // ====== 后台保活卡片控件（只保留上面这一套） ======
     private TextView tvAutoBootStatus;
     private TextView tvBatteryWhiteListStatus;
     private TextView tvGuardHeartbeatStatus;
@@ -95,19 +95,10 @@ public class MainActivity extends AppCompatActivity {
     private Button btnOpenAutoStart;
     private Button btnLockRecentTask;
 
-    // 「使用权限」卡片：按顺序检查、跳转、返回后继续下一项。
+    // 「使用权限」卡片
     private LinearLayout permissionList;
     private TextView tvPermissionSummary;
     private Button btnEnableAllPermissions;
-
-    // 「后台保活」卡片：电池白名单、自启动、最近任务加锁、服务心跳。
-    private TextView tvKeepAliveRegistered;
-    private TextView tvBatteryWhitelistStatus;
-    private TextView tvKeepAliveHeartbeat;
-    private Button btnKeepAliveAll;
-    private Button btnKeepAliveBattery;
-    private Button btnKeepAliveAutoStart;
-    private Button btnKeepAliveLockRecent;
 
     private final List<PermissionItem> pendingPermissionItems = new ArrayList<>();
     private boolean permissionQueueRunning = false;
@@ -158,9 +149,6 @@ public class MainActivity extends AppCompatActivity {
     private void onCreateSafe(Bundle savedInstanceState) {
         pref = new PrefManager(this);
 
-        // 临时测试：强制试用已过期（测完删除这行）
-        // pref.saveServerTrial(System.currentTimeMillis() - 1000L, 7);
-
         syncTrialFromServerIfNeeded();
         qlCaptureRefFromIntent(getIntent());
 
@@ -196,7 +184,7 @@ public class MainActivity extends AppCompatActivity {
         setupFilters();
         setupBottomNav();
         updateStatus();
-        refreshKeepAliveCard();
+        refreshKeepAliveStatus();
         promptPermissionsIfNeeded();
         launchedGate = true;
     }
@@ -238,7 +226,6 @@ public class MainActivity extends AppCompatActivity {
         qlCaptureRefFromIntent(intent);
     }
 
-    // 🔴 读取深链 ref：仅接受 6 位 A-Z0-9，写入 pending_ref，可选上报 /ref/hit
     private void qlCaptureRefFromIntent(Intent intent) {
         if (intent == null || intent.getData() == null) return;
         String raw = intent.getData().getQueryParameter("ref");
@@ -262,7 +249,6 @@ public class MainActivity extends AppCompatActivity {
                 .edit().remove(QL_KEY_PENDING_REF).apply();
     }
 
-    // 🔴 上报到达统计 /ref/hit，失败不阻断
     private void qlReportRefHit(String ref) {
         new Thread(() -> {
             HttpURLConnection conn = null;
@@ -317,7 +303,6 @@ public class MainActivity extends AppCompatActivity {
         refreshPermissionCard();
         continuePermissionQueueIfNeeded();
         refreshKeepAliveStatus();
-        refreshKeepAliveCard();
     }
 
     @Override
@@ -354,7 +339,6 @@ public class MainActivity extends AppCompatActivity {
                 }
                 updateStatus();
                 refreshPermissionCard();
-                refreshKeepAliveCard();
                 refreshKeepAliveStatus();
             } catch (Throwable t) {
                 Log.e(TAG, "延迟刷新主界面失败", t);
@@ -386,7 +370,6 @@ public class MainActivity extends AppCompatActivity {
         tvPermissionSummary = findViewById(R.id.tvPermissionSummary);
         btnEnableAllPermissions = findViewById(R.id.btnEnableAllPermissions);
 
-        // 后台保活卡片控件绑定
         tvAutoBootStatus = findViewById(R.id.tvAutoBootStatus);
         tvBatteryWhiteListStatus = findViewById(R.id.tvBatteryWhiteListStatus);
         tvGuardHeartbeatStatus = findViewById(R.id.tvGuardHeartbeatStatus);
@@ -395,14 +378,6 @@ public class MainActivity extends AppCompatActivity {
         btnAddBatteryWhite = findViewById(R.id.btnAddBatteryWhite);
         btnOpenAutoStart = findViewById(R.id.btnOpenAutoStart);
         btnLockRecentTask = findViewById(R.id.btnLockRecentTask);
-
-        tvKeepAliveRegistered = findViewById(R.id.tvKeepAliveRegistered);
-        tvBatteryWhitelistStatus = findViewById(R.id.tvBatteryWhitelistStatus);
-        tvKeepAliveHeartbeat = findViewById(R.id.tvKeepAliveHeartbeat);
-        btnKeepAliveAll = findViewById(R.id.btnKeepAliveAll);
-        btnKeepAliveBattery = findViewById(R.id.btnKeepAliveBattery);
-        btnKeepAliveAutoStart = findViewById(R.id.btnKeepAliveAutoStart);
-        btnKeepAliveLockRecent = findViewById(R.id.btnKeepAliveLockRecent);
 
         updateVipCard();
 
@@ -519,7 +494,6 @@ public class MainActivity extends AppCompatActivity {
 
         btnEnableAllPermissions.setOnClickListener(v -> startPermissionQueue());
 
-        // 一键完成保活设置：先注册看门狗任务，再跳转电池优化
         btnOneKeyKeepAlive.setOnClickListener(v -> {
             scheduleWatchdog();
             openBatteryOptSetting();
@@ -528,23 +502,7 @@ public class MainActivity extends AppCompatActivity {
         btnOpenAutoStart.setOnClickListener(v -> openAutoStartSettings());
         btnLockRecentTask.setOnClickListener(v -> showLockTaskTip());
 
-        if (btnKeepAliveAll != null) {
-            btnKeepAliveAll.setOnClickListener(v -> {
-                scheduleWatchdog();
-                startKeepAliveGuide();
-            });
-        }
-        if (btnKeepAliveBattery != null) {
-            btnKeepAliveBattery.setOnClickListener(v -> requestIgnoreBatteryOptimizations());
-        }
-        if (btnKeepAliveAutoStart != null) {
-            btnKeepAliveAutoStart.setOnClickListener(v -> openAutoStartSettings());
-        }
-        if (btnKeepAliveLockRecent != null) {
-            btnKeepAliveLockRecent.setOnClickListener(v -> showLockRecentGuide());
-        }
-
-        // ================= 🔴 出题间隔（强改单选） =================
+        // 出题间隔
         RadioButton rbInt10 = findViewById(R.id.rbInt10);
         RadioButton rbInt15 = findViewById(R.id.rbInt15);
         RadioButton rbInt30 = findViewById(R.id.rbInt30);
@@ -590,7 +548,7 @@ public class MainActivity extends AppCompatActivity {
             });
         }
 
-        // ================= 🔴 解锁题数（强改单选） =================
+        // 解锁题数
         RadioButton rbUnlock1 = findViewById(R.id.rbUnlock1);
         RadioButton rbUnlock3 = findViewById(R.id.rbUnlock3);
         RadioButton rbUnlock5 = findViewById(R.id.rbUnlock5);
@@ -649,7 +607,6 @@ public class MainActivity extends AppCompatActivity {
         if (btnSync != null) btnSync.setOnClickListener(v -> syncBankFromCloud());
     }
 
-    // ================= 底部导航栏逻辑 =================
     private void setupBottomNav() {
         TextView navHome = findViewById(R.id.navHome);
         TextView navSettings = findViewById(R.id.navSettings);
@@ -708,7 +665,6 @@ public class MainActivity extends AppCompatActivity {
         activeNav.setTextColor(activeColor);
     }
 
-    // ================= 🔴 我的页面（病毒营销核心逻辑） =================
     private void setupMinePage() {
         TextView tvMineVipStatus = findViewById(R.id.tvMineVipStatus);
         TextView tvMineVipDesc = findViewById(R.id.tvMineVipDesc);
@@ -779,7 +735,6 @@ public class MainActivity extends AppCompatActivity {
         syncInviteStatus(tvMineInviteProgress);
     }
 
-    // 🔴 向服务端拉取邀请进度 + 同步 VIP 到期时间
     private void syncInviteStatus(TextView tvProgress) {
         new Thread(() -> {
             HttpURLConnection conn = null;
@@ -853,7 +808,6 @@ public class MainActivity extends AppCompatActivity {
         }).start();
     }
 
-    // 🔴 填写邀请码弹窗（暖米白统一样式 + 两行提示）
     private void showInputInviteDialog() {
         final AlertDialog[] holder = new AlertDialog[1];
 
@@ -1021,7 +975,6 @@ public class MainActivity extends AppCompatActivity {
         }).start();
     }
 
-    // ================= 统计页面真实数据逻辑 =================
     private void loadStatistics() {
         int totalCount = pref.getTotalAnswered();
         int totalCorrect = pref.getTotalCorrect();
@@ -1090,7 +1043,6 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
-    // ================= 🔴 错题本渲染（TOP10 + 分页总览） =================
     private void renderWrongQuestions() {
         LinearLayout wrongContainer = findViewById(R.id.llStatWrongQuestions);
         TextView wrongOverview = findViewById(R.id.tvStatWrongOverview);
@@ -1210,7 +1162,6 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
-    // ================= 题库联动与预览逻辑 =================
     private void setupFilters() {
         gridSubjects = findViewById(R.id.gridSubjects);
         cbLifeSafety = findViewById(R.id.cbLifeSafety);
@@ -1498,8 +1449,6 @@ public class MainActivity extends AppCompatActivity {
             }
         }).start();
     }
-
-    // ================= 剩余代码（VIP、权限、PIN、设备管理器、UI更新） =================
 
     private void showVipInputDialog() {
         if (vipDialog != null && vipDialog.isShowing()) return;
@@ -2552,7 +2501,6 @@ public class MainActivity extends AppCompatActivity {
             }
 
             refreshKeepAliveStatus();
-            refreshKeepAliveCard();
         } catch (Exception e) {
             Log.e(TAG, "调度看门狗异常", e);
             toast("看门狗注册异常");
@@ -2597,21 +2545,12 @@ public class MainActivity extends AppCompatActivity {
             tvBatteryWhiteListStatus.setTextColor(getResources().getColor(R.color.wrong_red));
         }
 
-        boolean watchdog = isWatchdogRegistered();
-        if (watchdog) {
+        if (isWatchdogRegistered()) {
             tvAutoBootStatus.setText("开机自动恢复（看门狗任务）：已注册");
             tvAutoBootStatus.setTextColor(getResources().getColor(R.color.correct_green));
-            if (tvKeepAliveRegistered != null) {
-                tvKeepAliveRegistered.setText("已注册");
-                tvKeepAliveRegistered.setTextColor(getResources().getColor(R.color.correct_green));
-            }
         } else {
             tvAutoBootStatus.setText("开机自动恢复（看门狗任务）：待启动");
             tvAutoBootStatus.setTextColor(getResources().getColor(R.color.wrong_red));
-            if (tvKeepAliveRegistered != null) {
-                tvKeepAliveRegistered.setText("待启动");
-                tvKeepAliveRegistered.setTextColor(getResources().getColor(R.color.wrong_red));
-            }
         }
 
         if (lastBeat <= 0) {
@@ -2692,145 +2631,6 @@ public class MainActivity extends AppCompatActivity {
             Log.w(TAG, "尝试打开自启动页失败", e);
             return false;
         }
-    }
-
-    private void startKeepAliveGuide() {
-        if (!isIgnoringBatteryOptimizations()) {
-            requestIgnoreBatteryOptimizations();
-            return;
-        }
-        showKeepAliveNextDialog();
-    }
-
-    private void showKeepAliveNextDialog() {
-        if (isFinishing() || isDestroyed()) return;
-
-        String message;
-        Runnable continueAction;
-        if (!isIgnoringBatteryOptimizations()) {
-            message = "电池优化白名单还没有开启。\n\n请在系统页面中选择“允许后台运行”或“不限制电池使用”，返回后会自动检测。";
-            continueAction = this::requestIgnoreBatteryOptimizations;
-        } else {
-            message = "电池优化白名单已完成。\n\n接下来请打开自启动 / 后台运行设置，允许呵护锁自启动。不同品牌入口可能不同，找不到时可到应用信息中的“权限管理”或“耗电管理”里查找。";
-            continueAction = this::openAutoStartSettings;
-        }
-
-        showPermissionQueueDialog(
-                "继续完成后台保活",
-                message,
-                null,
-                continueAction);
-    }
-
-    private void showLockRecentGuide() {
-        if (isFinishing() || isDestroyed()) return;
-
-        LinearLayout box = new LinearLayout(this);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setPadding(dp(24), dp(24), dp(24), dp(18));
-
-        android.graphics.drawable.GradientDrawable background =
-                new android.graphics.drawable.GradientDrawable();
-        background.setColor(Color.parseColor("#FFF8EE"));
-        background.setCornerRadius(dp(22));
-        box.setBackground(background);
-
-        TextView title = new TextView(this);
-        title.setText("锁定最近任务");
-        title.setTextColor(Color.parseColor("#6B3D18"));
-        title.setTextSize(21);
-        title.setTypeface(null, android.graphics.Typeface.BOLD);
-        box.addView(title);
-
-        TextView message = new TextView(this);
-        message.setText("请打开手机的“最近任务”页面，找到呵护锁卡片，下拉卡片或点击卡片上的锁形图标，将它锁定。\n\n锁定后，清理后台时不会把呵护锁一起划掉。部分系统还需要在应用信息中允许“后台运行”。");
-        message.setTextColor(Color.parseColor("#4B3A2B"));
-        message.setTextSize(15);
-        message.setLineSpacing(dp(4), 1f);
-        LinearLayout.LayoutParams messageLp =
-                new LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.MATCH_PARENT,
-                        LinearLayout.LayoutParams.WRAP_CONTENT);
-        messageLp.topMargin = dp(14);
-        box.addView(message, messageLp);
-
-        Button close = createPermissionDialogButton("我知道了", true);
-        LinearLayout.LayoutParams closeLp =
-                new LinearLayout.LayoutParams(
-                        LinearLayout.LayoutParams.WRAP_CONTENT,
-                        LinearLayout.LayoutParams.WRAP_CONTENT);
-        closeLp.gravity = Gravity.END;
-        closeLp.topMargin = dp(18);
-        close.setLayoutParams(closeLp);
-        box.addView(close);
-
-        AlertDialog dialog = new AlertDialog.Builder(this)
-                .setView(box)
-                .setCancelable(true)
-                .create();
-        close.setOnClickListener(v -> dialog.dismiss());
-        if (dialog.getWindow() != null) {
-            dialog.getWindow().setBackgroundDrawableResource(
-                    android.R.color.transparent);
-        }
-        dialog.show();
-    }
-
-    private void refreshKeepAliveCard() {
-        if (tvKeepAliveRegistered == null
-                || tvBatteryWhitelistStatus == null
-                || tvKeepAliveHeartbeat == null) {
-            return;
-        }
-
-        boolean batteryAllowed = isIgnoringBatteryOptimizations();
-        tvBatteryWhitelistStatus.setText(
-                batteryAllowed ? "电池优化白名单：已加入" : "电池优化白名单：未加入");
-        tvBatteryWhitelistStatus.setTextColor(
-                getResources().getColor(
-                        batteryAllowed ? R.color.correct_green : R.color.wrong_red));
-
-        boolean watchdogRegistered = isWatchdogRegistered();
-        boolean timerActive = pref != null && pref.isTimerActive();
-        boolean locked = pref != null && pref.isLocked();
-        boolean serviceLikelyRunning = timerActive || locked;
-        long lastHeartbeat = getSharedPreferences("kids_lock_ui", MODE_PRIVATE)
-                .getLong("keep_alive_last_heartbeat", 0L);
-        long ageMs = lastHeartbeat <= 0 ? Long.MAX_VALUE
-                : System.currentTimeMillis() - lastHeartbeat;
-
-        if (!serviceLikelyRunning && !watchdogRegistered) {
-            tvKeepAliveRegistered.setText("待启动");
-            tvKeepAliveRegistered.setTextColor(
-                    getResources().getColor(R.color.wrong_red));
-            tvKeepAliveHeartbeat.setText(
-                    "守护服务：当前未启动。开启答题锁后会启动计时和锁屏守护；关机重启后由开机广播自动恢复。");
-            tvKeepAliveHeartbeat.setTextColor(
-                    getResources().getColor(R.color.text_secondary));
-        } else if (lastHeartbeat > 0 && ageMs <= 5 * 60 * 1000L) {
-            tvKeepAliveRegistered.setText("已运行");
-            tvKeepAliveRegistered.setTextColor(
-                    getResources().getColor(R.color.correct_green));
-            tvKeepAliveHeartbeat.setText(
-                    "守护服务：最近心跳在 " + formatHeartbeatAge(ageMs) + " 前，运行正常。");
-            tvKeepAliveHeartbeat.setTextColor(
-                    getResources().getColor(R.color.correct_green));
-        } else {
-            tvKeepAliveRegistered.setText(watchdogRegistered ? "已注册" : "已注册，待心跳");
-            tvKeepAliveRegistered.setTextColor(
-                    getResources().getColor(R.color.correct_green));
-            tvKeepAliveHeartbeat.setText(
-                    "守护服务：已注册，但暂未收到新的心跳。若手机刚重启、被系统清理或尚未开始计时，请重新开启答题锁，并完成电池白名单和自启动设置。");
-            tvKeepAliveHeartbeat.setTextColor(
-                    getResources().getColor(R.color.wrong_red));
-        }
-    }
-
-    private String formatHeartbeatAge(long ageMs) {
-        long minutes = ageMs / 60000L;
-        if (minutes < 1) return "刚刚";
-        if (minutes < 60) return minutes + " 分钟";
-        return (minutes / 60) + " 小时";
     }
 
     private void doEnterChildModeAndLock() {
