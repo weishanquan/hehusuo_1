@@ -2546,10 +2546,10 @@ public class MainActivity extends AppCompatActivity {
         }
 
         if (isWatchdogRegistered()) {
-            tvAutoBootStatus.setText("开机自动恢复（看门狗任务）：已注册");
+            tvAutoBootStatus.setText("：已注册");
             tvAutoBootStatus.setTextColor(getResources().getColor(R.color.correct_green));
         } else {
-            tvAutoBootStatus.setText("开机自动恢复（看门狗任务）：待启动");
+            tvAutoBootStatus.setText("：待启动");
             tvAutoBootStatus.setTextColor(getResources().getColor(R.color.wrong_red));
         }
 
