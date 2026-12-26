@@ -436,7 +436,7 @@ public class LockService extends Service {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             NotificationChannel channel = new NotificationChannel(
                     CHANNEL_ID,
-                    "绿鸟儿童锁屏大师计时",
+                    "呵护锁儿童锁屏计时",
                     NotificationManager.IMPORTANCE_LOW
             );
             channel.setDescription("观看时间计时通知");
@@ -450,12 +450,12 @@ public class LockService extends Service {
     private Notification buildNotification() {
         String contentText;
         if (pref.isLocked()) {
-            contentText = "电视已锁定，答对题目即可解锁";
+            contentText = "手机已锁定，答对题目即可解锁";
         } else if (pref.isTimerActive()) {
             long remaining = pref.getRemainingMillis();
             contentText = "自由观看中，剩余：" + formatTime(remaining) + " 后答题";
         } else {
-            contentText = "绿鸟儿童锁屏大师待命";
+            contentText = "呵护锁儿童锁屏待命";
         }
 
         Intent openIntent = new Intent(this, MainActivity.class);
@@ -466,7 +466,7 @@ public class LockService extends Service {
         );
 
         return new NotificationCompat.Builder(this, CHANNEL_ID)
-                .setContentTitle("绿鸟儿童锁屏大师运行中")
+                .setContentTitle("呵护锁儿童锁屏运行中")
                 .setContentText(contentText)
                 .setSmallIcon(android.R.drawable.ic_lock_idle_lock)
                 .setOngoing(true)
