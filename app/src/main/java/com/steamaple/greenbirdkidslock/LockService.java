@@ -1,5 +1,7 @@
 package com.steamaple.greenbirdkidslock;
 
+import android.content.SharedPreferences;
+import android.app.ActivityManager;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
@@ -145,6 +147,10 @@ public class LockService extends Service {
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         startForeground(NOTIFICATION_ID, buildNotification());
+        
+        // 写入心跳时间
+        SharedPreferences sp = getSharedPreferences(MainActivity.SP_NAME, MODE_PRIVATE);
+        sp.edit().putLong(MainActivity.KEY_LAST_HEARTBEAT, System.currentTimeMillis()).apply();
 
         // 【修复】服务内的 action 必须在这里处理：
         // 原先写在已废弃的 Service.onStart() 里，而本类重写 onStartCommand 时没有调用
@@ -550,3 +556,17 @@ public class LockService extends Service {
         }
     }
 }
+
+    /**
+     * 检测守护服务是否正在运行
+     */
+    public static boolean isServiceRunning(Context context) {
+        ActivityManager manager = (ActivityManager) context.getSystemService(Context.ACTIVITY_SERVICE);
+        for (ActivityManager.RunningServiceInfo service : manager.getRunningServices(Integer.MAX_VALUE)) {
+            if (LockService.class.getName().equals(service.service.getClassName())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
