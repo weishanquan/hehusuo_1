@@ -555,9 +555,8 @@ public class LockService extends Service {
             return super.dispatchKeyEvent(event);
         }
     }
-}
 
-    /**
+        /**
      * 检测守护服务是否正在运行
      */
     public static boolean isServiceRunning(Context context) {
@@ -569,4 +568,7 @@ public class LockService extends Service {
         }
         return false;
     }
+}
+
+
 
