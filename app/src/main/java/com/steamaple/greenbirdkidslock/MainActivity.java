@@ -698,7 +698,7 @@ public class MainActivity extends AppCompatActivity {
             long remainDays = getRemainingTrialDays();
             tvMineVipStatus.setText("试用期剩余 " + remainDays + " 天");
             tvMineVipStatus.setTextColor(Color.parseColor("#E53935"));
-            tvMineVipDesc.setText("试用结束后，需要输入 VIP 激活码才能继续锁定应用。");
+            tvMineVipDesc.setText("试用结束后，需要输入 VIP 激活码才能继续锁定手机。");
         } else {
             tvMineVipStatus.setText("试用已结束");
             tvMineVipStatus.setTextColor(Color.parseColor("#E53935"));
