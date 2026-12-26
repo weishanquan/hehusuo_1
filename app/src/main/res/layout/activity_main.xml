@@ -1012,7 +1012,7 @@
                         android:layout_height="wrap_content"
                         android:text="8ZDUJC"
                         android:textColor="#E53935"
-                        android:textSize="36sp"
+                        android:textSize="30sp"
                         android:textStyle="bold"
                         android:letterSpacing="0.2"
                         android:layout_marginTop="8dp"
@@ -1144,7 +1144,7 @@
                             android:layout_height="wrap_content"
                             android:text="1.0.0"
                             android:textColor="#E53935"
-                            android:textSize="16sp" />
+                            android:textSize="14sp" />
                     </LinearLayout>
                     <TextView
                         android:layout_width="match_parent"
