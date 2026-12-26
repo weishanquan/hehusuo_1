@@ -614,43 +614,50 @@
                         android:layout_height="wrap_content"
                         android:orientation="horizontal"
                         android:gravity="center_vertical">
-                        <TextView
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:text="开机自动恢复（看门狗任务）"
-                            android:textColor="@color/text_primary"
-                            android:textSize="16sp"
-                            android:textStyle="bold" />
-                        <TextView
-                            android:id="@+id/tvAutoBootStatus"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="待启动"
-                            android:textColor="@color/wrong_red"
-                            android:textSize="14sp"
-                            android:textStyle="bold" />
-                    </LinearLayout>
+<LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="horizontal"
+    android:gravity="center_vertical">
 
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="国内手机系统会自动清理后台服务，导致答题锁失效。下面三项建议全部做完。"
-                        android:textColor="@color/text_secondary"
-                        android:textSize="14sp"
-                        android:lineSpacingExtra="3dp"
-                        android:layout_marginTop="10dp" />
+    <TextView
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_weight="1"
+        android:text="开机自动恢复（看门狗任务）"
+        android:textColor="@color/text_primary"
+        android:textSize="16sp"
+        android:textStyle="bold" />
 
-                    <TextView
-                        android:id="@+id/tvBatteryWhiteListStatus"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="电池优化白名单：未加入"
-                        android:textColor="@color/wrong_red"
-                        android:textSize="14sp"
-                        android:textStyle="bold"
-                        android:layout_marginTop="12dp"
-                        android:layout_marginBottom="12dp" />
+    <TextView
+        android:id="@+id/tvAutoBootStatus"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="待启动"
+        android:textColor="@color/wrong_red"
+        android:textSize="14sp"
+        android:textStyle="bold" />
+</LinearLayout>
+
+<TextView
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:text="国内手机系统会自动清理后台服务，导致答题锁失效。下面三项建议全部做完。"
+    android:textColor="@color/text_secondary"
+    android:textSize="14sp"
+    android:lineSpacingExtra="4dp"
+    android:layout_marginTop="12dp" />
+
+<TextView
+    android:id="@+id/tvBatteryWhiteListStatus"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:text="电池优化白名单：未加入"
+    android:textColor="@color/wrong_red"
+    android:textSize="14sp"
+    android:textStyle="bold"
+    android:layout_marginTop="12dp"
+    android:layout_marginBottom="14dp" />
 
                     <Button
                         android:id="@+id/btnOneKeyKeepAlive"
