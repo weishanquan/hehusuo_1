@@ -620,7 +620,7 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="开机自动恢复（看门狗任务）"
+                            android:text="开机自动恢复（看门狗）"
                             android:textColor="@color/text_primary"
                             android:textSize="16sp"
                             android:textStyle="bold" />
