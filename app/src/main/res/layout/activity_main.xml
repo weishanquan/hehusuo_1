@@ -659,7 +659,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="48dp"
                         android:layout_marginBottom="10dp"
-                        android:text="一键完成保活设置（推荐，只需点一次）"
+                        android:text="一键完成保活设置"
                         android:textSize="15sp"
                         android:background="@drawable/btn_settings_bg"
                         android:textColor="@color/btn_text" />
@@ -669,7 +669,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="48dp"
                         android:layout_marginBottom="10dp"
-                        android:text="① 加入电池优化白名单"
+                        android:text="① 加入电池白名单"
                         android:textSize="15sp"
                         android:background="@drawable/btn_settings_bg"
                         android:textColor="@color/btn_text" />
@@ -679,7 +679,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="48dp"
                         android:layout_marginBottom="10dp"
-                        android:text="② 打开自启动 / 后台运行设置"
+                        android:text="② 打开开机自启动"
                         android:textSize="15sp"
                         android:background="@drawable/btn_settings_bg"
                         android:textColor="@color/btn_text" />
@@ -688,7 +688,7 @@
                         android:id="@+id/btnLockRecentTask"
                         android:layout_width="match_parent"
                         android:layout_height="48dp"
-                        android:text="③ 锁定后台（最近任务里下拉加锁）"
+                        android:text="③ 锁定后台保运行"
                         android:textSize="15sp"
                         android:background="@drawable/btn_settings_bg"
                         android:textColor="@color/btn_text" />
