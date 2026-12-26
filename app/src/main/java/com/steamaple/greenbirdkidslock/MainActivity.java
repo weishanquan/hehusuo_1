@@ -525,7 +525,6 @@ private void showStartupCrash(Throwable t) {
             scheduleWatchdog();
             openBatteryOptSetting();
         });
-
         btnAddBatteryWhite.setOnClickListener(v -> openBatteryOptSetting());
         btnOpenAutoStart.setOnClickListener(v -> openAutoStartSetting());
         btnLockRecentTask.setOnClickListener(v -> showLockTaskTip());
