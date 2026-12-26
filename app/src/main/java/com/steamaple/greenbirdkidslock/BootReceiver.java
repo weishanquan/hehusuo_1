@@ -1,5 +1,8 @@
 package com.steamaple.greenbirdkidslock;
 
+import android.content.ComponentName;
+import android.app.job.JobInfo;
+import android.app.job.JobScheduler;
 import android.content.BroadcastReceiver;
 import android.content.Context;
 import android.content.Intent;
@@ -28,6 +31,34 @@ public class BootReceiver extends BroadcastReceiver {
 
         if (!isBoot) return;
 
+        // ========== 新增：开机后重新注册看门狗任务 ==========
+        // 即使 setPersisted(true)，部分国产ROM重启后仍可能丢失任务，主动重注册更保险
+        try {
+            JobScheduler js = (JobScheduler) context.getSystemService(Context.JOB_SCHEDULER_SERVICE);
+            if (js != null) {
+                // 先取消已存在的同ID任务，避免重复调度
+                js.cancel(WatchdogJobService.JOB_ID);
+
+                ComponentName service = new ComponentName(context, WatchdogJobService.class);
+                JobInfo job = new JobInfo.Builder(WatchdogJobService.JOB_ID, service)
+                        .setPeriodic(5 * 60 * 1000L)   // 每5分钟检查一次守护服务
+                        .setPersisted(true)             // 设备管理器激活后，重启保留任务
+                        .setRequiresDeviceIdle(false)
+                        .setRequiresCharging(false)
+                        .build();
+
+                int result = js.schedule(job);
+                if (result == JobScheduler.RESULT_SUCCESS) {
+                    Log.i(TAG, "开机看门狗任务重新注册成功");
+                } else {
+                    Log.e(TAG, "开机看门狗任务注册失败");
+                }
+            }
+        } catch (Exception e) {
+            Log.e(TAG, "开机调度看门狗异常", e);
+        }
+        // ======================================================
+
         PrefManager pref = new PrefManager(context);
 
         // 家长模式：不弹题，直接返回
@@ -55,6 +86,7 @@ public class BootReceiver extends BroadcastReceiver {
             startLockUi(context);
         }
     }
+
 
     /** 开机时直接弹答题界面；Android 10+ 可能被系统拦截，服务会通过悬浮窗/重试兜底。 */
     private void startLockUi(Context context) {
