@@ -24,14 +24,13 @@ public class WatchdogJobService extends JobService {
             }
         }
         
-        // 任务执行完，告诉系统
         jobFinished(params, false);
         return true;
     }
 
     @Override
     public boolean onStopJob(JobParameters params) {
-        // 系统强制终止时，重新调度
+        // 系统强制终止时，返回true表示自动重新调度
         return true;
     }
 }
