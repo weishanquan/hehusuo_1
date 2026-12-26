@@ -1,5 +1,9 @@
 package com.steamaple.greenbirdkidslock;
 
+import android.os.PowerManager;
+import android.content.ComponentName;
+import android.app.job.JobScheduler;
+import android.app.job.JobInfo;
 import java.util.Arrays;
 import android.app.usage.UsageStatsManager;
 import android.text.TextUtils;
@@ -55,6 +59,8 @@ import java.util.regex.Pattern;
 
 public class MainActivity extends AppCompatActivity {
     private static final String TAG = "MainActivity";
+    public static final String SP_NAME = "hehusuo_sp";
+    public static final String KEY_LAST_HEARTBEAT = "last_heartbeat_time";
     private PrefManager pref;
     private QuestionBank bank;
     private final Handler handler = new Handler(Looper.getMainLooper());
@@ -81,6 +87,15 @@ public class MainActivity extends AppCompatActivity {
     private boolean batterySettingsAttempted = false;
     private boolean ownerUninstallBlocked = false;
 
+        // ====== 后台保活卡片控件 ======
+    private TextView tvAutoBootStatus;
+    private TextView tvBatteryWhiteListStatus;
+    private TextView tvGuardHeartbeatStatus;
+    private Button btnOneKeyKeepAlive;
+    private Button btnAddBatteryWhite;
+    private Button btnOpenAutoStart;
+    private Button btnLockRecentTask;
+
     // 「使用权限」卡片：按顺序检查、跳转、返回后继续下一项。
     private LinearLayout permissionList;
     private TextView tvPermissionSummary;
@@ -94,8 +109,6 @@ public class MainActivity extends AppCompatActivity {
     private Button btnKeepAliveBattery;
     private Button btnKeepAliveAutoStart;
     private Button btnKeepAliveLockRecent;
-
-  
    
     
     private final List<PermissionItem> pendingPermissionItems = new ArrayList<>();
@@ -307,6 +320,7 @@ private void showStartupCrash(Throwable t) {
         }
         refreshPermissionCard();
         continuePermissionQueueIfNeeded();
+        refreshKeepAliveStatus(); // 从系统设置页返回时，自动刷新保活状态
     }
 
     @Override
@@ -374,6 +388,17 @@ private void showStartupCrash(Throwable t) {
         permissionList = findViewById(R.id.permissionList);
         tvPermissionSummary = findViewById(R.id.tvPermissionSummary);
         btnEnableAllPermissions = findViewById(R.id.btnEnableAllPermissions);
+
+                // 后台保活卡片控件绑定
+        tvAutoBootStatus = findViewById(R.id.tvAutoBootStatus);
+        tvBatteryWhiteListStatus = findViewById(R.id.tvBatteryWhiteListStatus);
+        tvGuardHeartbeatStatus = findViewById(R.id.tvGuardHeartbeatStatus);
+
+        btnOneKeyKeepAlive = findViewById(R.id.btnOneKeyKeepAlive);
+        btnAddBatteryWhite = findViewById(R.id.btnAddBatteryWhite);
+        btnOpenAutoStart = findViewById(R.id.btnOpenAutoStart);
+        btnLockRecentTask = findViewById(R.id.btnLockRecentTask);
+
 
         tvKeepAliveRegistered = findViewById(R.id.tvKeepAliveRegistered);
         tvBatteryWhitelistStatus = findViewById(R.id.tvBatteryWhitelistStatus);
@@ -496,6 +521,17 @@ private void showStartupCrash(Throwable t) {
         btnAdminProtect.setOnClickListener(v -> toggleAdminProtection());
 
         btnEnableAllPermissions.setOnClickListener(v -> startPermissionQueue());
+
+                // 一键完成保活设置：先注册看门狗任务，再跳转电池优化
+        btnOneKeyKeepAlive.setOnClickListener(v -> {
+            scheduleWatchdog();
+            openBatteryOptSetting();
+        });
+
+        btnAddBatteryWhite.setOnClickListener(v -> openBatteryOptSetting());
+        btnOpenAutoStart.setOnClickListener(v -> openAutoStartSetting());
+        btnLockRecentTask.setOnClickListener(v -> showLockTaskTip());
+
 
         if (btnKeepAliveAll != null) {
             btnKeepAliveAll.setOnClickListener(v -> startKeepAliveGuide());
@@ -2352,11 +2388,18 @@ private void showStartupCrash(Throwable t) {
         return b;
     }
 
+    /**
+     * 正确检测是否已加入电池优化白名单
+     */
     private boolean isIgnoringBatteryOptimizations() {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return true;
-        PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
-        return pm != null && pm.isIgnoringBatteryOptimizations(getPackageName());
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            PowerManager pm = (PowerManager) getSystemService(Context.POWER_SERVICE);
+            return pm != null && pm.isIgnoringBatteryOptimizations(getPackageName());
+        }
+        // 安卓6.0以下没有电池优化，默认视为已加入
+        return true;
     }
+
 
     // 🔴 电池白名单弹窗（暖米白统一样式）
     private void requestIgnoreBatteryOptimizations() {
@@ -2503,6 +2546,172 @@ private void showStartupCrash(Throwable t) {
         }
     }
 
+        // =========================================================
+    // 后台保活：看门狗任务检测与注册
+    // =========================================================
+
+    /**
+     * 检测系统里是否已经注册了看门狗定时任务
+     */
+    private boolean isWatchdogRegistered() {
+        try {
+            JobScheduler js = (JobScheduler) getSystemService(Context.JOB_SCHEDULER_SERVICE);
+            if (js == null) return false;
+            for (JobInfo job : js.getAllPendingJobs()) {
+                if (job.getId() == WatchdogJobService.JOB_ID) {
+                    return true;
+                }
+            }
+        } catch (Exception e) {
+            Log.w(TAG, "检测看门狗任务失败", e);
+        }
+        return false;
+    }
+
+    /**
+     * 向系统注册看门狗：每5分钟检查一次守护服务，挂了就自动重启
+     */
+    private void scheduleWatchdog() {
+        try {
+            JobScheduler js = (JobScheduler) getSystemService(Context.JOB_SCHEDULER_SERVICE);
+            if (js == null) return;
+
+            // 如果已经有了，先取消再重新注册，保证参数最新
+            if (isWatchdogRegistered()) {
+                js.cancel(WatchdogJobService.JOB_ID);
+            }
+
+            ComponentName service = new ComponentName(this, WatchdogJobService.class);
+            JobInfo.Builder builder = new JobInfo.Builder(WatchdogJobService.JOB_ID, service)
+                    .setPeriodic(5 * 60 * 1000L) // 5分钟执行一次
+                    .setPersisted(true) // 重启手机后任务自动保留（需要设备管理器激活）
+                    .setRequiresDeviceIdle(false)
+                    .setRequiresCharging(false);
+
+            int result = js.schedule(builder.build());
+            if (result == JobScheduler.RESULT_SUCCESS) {
+                Log.d(TAG, "看门狗任务注册成功");
+                Toast.makeText(this, "看门狗任务已注册", Toast.LENGTH_SHORT).show();
+            } else {
+                Log.e(TAG, "看门狗任务注册失败");
+                Toast.makeText(this, "看门狗注册失败，请检查系统限制", Toast.LENGTH_SHORT).show();
+            }
+        } catch (Exception e) {
+            Log.e(TAG, "调度看门狗异常", e);
+            Toast.makeText(this, "看门狗注册异常", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+        // =========================================================
+    // 后台保活：三个设置项跳转
+    // =========================================================
+
+    /**
+     * ① 跳转电池优化白名单设置
+     */
+    private void openBatteryOptSetting() {
+        Intent intent = new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS);
+        intent.setData(Uri.parse("package:" + getPackageName()));
+        try {
+            startActivity(intent);
+        } catch (Exception e) {
+            // 个别系统不支持直接请求，降级到电池优化列表页
+            Intent fallback = new Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS);
+            startActivity(fallback);
+        }
+    }
+
+    /**
+     * ② 跳转自启动管理，优先小米的应用启动管理页
+     */
+    private void openAutoStartSetting() {
+        Intent intent;
+        // 优先尝试小米MIUI的应用启动管理页面
+        try {
+            intent = new Intent("miui.intent.action.APP_MANAGER");
+            if (intent.resolveActivity(getPackageManager()) != null) {
+                startActivity(intent);
+                Log.d(TAG, "跳转MIUI应用启动管理成功");
+                return;
+            }
+        } catch (Exception e) {
+            Log.w(TAG, "MIUI应用启动管理不可用", e);
+        }
+
+        // 降级：打开本应用的应用信息页
+        try {
+            intent = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS);
+            intent.setData(Uri.parse("package:" + getPackageName()));
+            if (intent.resolveActivity(getPackageManager()) != null) {
+                startActivity(intent);
+                return;
+            }
+        } catch (Exception e) {
+            Log.w(TAG, "跳转应用详情失败", e);
+        }
+
+        // 最终兜底：打开系统设置首页
+        try {
+            startActivity(new Intent(Settings.ACTION_SETTINGS));
+        } catch (Exception e) {
+            Log.e(TAG, "所有跳转方式失败", e);
+        }
+    }
+
+    /**
+     * ③ 锁定后台提示（系统不允许代码自动加锁，只能提示用户手动操作）
+     */
+    private void showLockTaskTip() {
+        new AlertDialog.Builder(this)
+                .setTitle("锁定后台")
+                .setMessage("请打开最近任务列表，找到「呵护锁」，向下滑动卡片完成加锁，防止系统清理后台！")
+                .setPositiveButton("知道了", null)
+                .show();
+    }
+
+        // =========================================================
+    // 后台保活：状态刷新
+    // =========================================================
+
+    /**
+     * 刷新「后台保活」卡片的所有状态文本
+     */
+    private void refreshKeepAliveStatus() {
+        SharedPreferences sp = getSharedPreferences(SP_NAME, MODE_PRIVATE);
+        long lastBeat = sp.getLong(KEY_LAST_HEARTBEAT, 0L);
+        long now = System.currentTimeMillis();
+        long diffMin = (now - lastBeat) / 1000 / 60;
+
+        // 1. 电池优化白名单状态
+        boolean isIgnoreBattery = isIgnoringBatteryOptimizations();
+        if (isIgnoreBattery) {
+            tvBatteryWhiteListStatus.setText("电池优化白名单：已加入");
+            tvBatteryWhiteListStatus.setTextColor(getResources().getColor(R.color.correct_green));
+        } else {
+            tvBatteryWhiteListStatus.setText("电池优化白名单：未加入");
+            tvBatteryWhiteListStatus.setTextColor(getResources().getColor(R.color.wrong_red));
+        }
+
+        // 2. 看门狗任务状态（真实读取系统调度）
+        if (isWatchdogRegistered()) {
+            tvAutoBootStatus.setText("开机自动恢复（看门狗任务）：已注册");
+            tvAutoBootStatus.setTextColor(getResources().getColor(R.color.correct_green));
+        } else {
+            tvAutoBootStatus.setText("开机自动恢复（看门狗任务）：待启动");
+            tvAutoBootStatus.setTextColor(getResources().getColor(R.color.wrong_red));
+        }
+
+        // 3. 守护服务心跳状态
+        if (lastBeat <= 0) {
+            tvGuardHeartbeatStatus.setText("守护服务：当前未启动。开启答题锁后会启动计时和锁屏守护；关机重启后由开机广播自动恢复。");
+        } else if (diffMin <= 5) {
+            tvGuardHeartbeatStatus.setText("守护服务：运行正常，最近心跳 " + diffMin + " 分钟前");
+        } else {
+            tvGuardHeartbeatStatus.setText("守护服务：最近心跳在 " + diffMin + " 分钟前，可能已被系统清理");
+        }
+    }
+
+    
     private void openAutoStartSettings() {
         try {
             Intent miui = new Intent();
