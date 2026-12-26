@@ -86,6 +86,12 @@ public class MainActivity extends AppCompatActivity {
     private boolean batterySettingsAttempted = false;
     private boolean ownerUninstallBlocked = false;
 
+    //版本更新控制
+    private View layoutVersionUpdate;
+    private TextView tvUpdateDot;
+    private TextView tvCheckUpdate;
+
+
     // ====== 后台保活卡片控件（只保留上面这一套） ======
     private TextView tvAutoBootStatus;
     private TextView tvBatteryWhiteListStatus;
@@ -279,6 +285,8 @@ public class MainActivity extends AppCompatActivity {
     protected void onResume() {
         try {
             super.onResume();
+            // 进入页面自动刷新更新红点
+            showUpdateDot(true);
             resumeSafe();
         } catch (Throwable t) {
             writeStartupCrash(t);
@@ -347,6 +355,11 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void initViews() {
+        //版本更新
+        layoutVersionUpdate = findViewById(R.id.layoutVersionUpdate);
+        tvUpdateDot = findViewById(R.id.tvUpdateDot);
+        tvCheckUpdate = findViewById(R.id.tvCheckUpdate);
+        
         tvStatus = findViewById(R.id.tvStatus);
         tvRemaining = findViewById(R.id.tvRemaining);
         tvMode = findViewById(R.id.tvMode);
@@ -486,6 +499,9 @@ public class MainActivity extends AppCompatActivity {
     }
 
     private void setupListeners() {
+        // 版本更新入口点击事件
+        layoutVersionUpdate.setOnClickListener(v -> checkUpdate());
+        
         findViewById(R.id.btnSetPin).setOnClickListener(v -> showPinDialog());
         findViewById(R.id.btnSetSecurity).setOnClickListener(v -> showSecurityQuestionsDialog());
         btnEnableChild.setOnClickListener(v -> enterChildModeAndLock());
@@ -2526,6 +2542,42 @@ public class MainActivity extends AppCompatActivity {
                 .show();
     }
 
+       /**
+     * 检查版本更新
+     */
+    private void checkUpdate() {
+        // 点击后先隐藏红点
+        showUpdateDot(false);
+
+        // ====== 这里替换成你实际的版本检测逻辑 ======
+        // 示例：模拟检测，实际项目里调用服务端接口对比版本号
+        boolean hasNewVersion = false;
+        // ==========================================
+
+        if (hasNewVersion) {
+            new AlertDialog.Builder(this)
+                    .setTitle("发现新版本")
+                    .setMessage("有新的版本可用，更新后可获得最新功能和问题修复。")
+                    .setPositiveButton("立即更新", (dialog, which) -> {
+                        // 这里写跳转下载页/应用市场的逻辑
+                    })
+                    .setNegativeButton("稍后再说", null)
+                    .show();
+        } else {
+            Toast.makeText(this, "当前已是最新版本", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    /**
+     * 控制更新红点的显示/隐藏
+     */
+    private void showUpdateDot(boolean show) {
+        if (tvUpdateDot != null) {
+            tvUpdateDot.setVisibility(show ? View.VISIBLE : View.GONE);
+        }
+    }
+
+    
     private void refreshKeepAliveStatus() {
         if (tvBatteryWhiteListStatus == null || tvAutoBootStatus == null || tvGuardHeartbeatStatus == null) {
             return;
