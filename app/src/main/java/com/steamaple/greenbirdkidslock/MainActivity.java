@@ -2664,7 +2664,7 @@ public class MainActivity extends AppCompatActivity {
      * 方式2：暗码拨号提示弹窗
      */
     private void showSecretCodeInfo() {
-        AlertDialog.Builder builder = new AlertDialog.Builder(this);
+        AlertDialog.Builder builder = new AlertDialog.Builder(this, androidx.appcompat.R.style.Theme_AppCompat_Light_Dialog);
         builder.setTitle("拨号暗码找回");
         String content = "打开系统拨号盘输入：\n*#*#8899912#*#*\n输入后会弹出呵护锁家长找回通知";
         builder.setMessage(content);
@@ -2691,7 +2691,7 @@ public class MainActivity extends AppCompatActivity {
      * 方式3：二维码扫码入口弹窗
      */
     private void showQrCodeDialog() {
-        AlertDialog.Builder builder = new AlertDialog.Builder(this);
+        AlertDialog.Builder builder = new AlertDialog.Builder(this, androidx.appcompat.R.style.Theme_AppCompat_Light_Dialog);
         builder.setTitle("扫码找回入口");
         String content = "深链地址：hehusuo://open/parent_setting\n微信/浏览器扫描二维码即可打开App";
         builder.setMessage(content);
