@@ -2664,24 +2664,54 @@ public class MainActivity extends AppCompatActivity {
      * 方式2：暗码拨号提示弹窗
      */
     private void showSecretCodeInfo() {
-        new AlertDialog.Builder(this)
-                .setTitle("拨号暗码找回")
-                .setMessage("打开系统拨号盘输入：\n*#*#8899912#*#*\n输入后会弹出呵护锁家长找回通知")
-                .setPositiveButton("知道了", null)
-                .show();
+        AlertDialog.Builder builder = new AlertDialog.Builder(this);
+        builder.setTitle("拨号暗码找回");
+        String content = "打开系统拨号盘输入：\n*#*#8899912#*#*\n输入后会弹出呵护锁家长找回通知";
+        builder.setMessage(content);
+        builder.setPositiveButton("知道了", (dialog, which) -> dialog.dismiss());
+
+        AlertDialog dialog = builder.create();
+        dialog.show();
+
+        // 修改字体大小、颜色，提升可读性
+        TextView msgText = dialog.findViewById(android.R.id.message);
+        if (msgText != null) {
+            msgText.setTextSize(18);
+            msgText.setTextColor(Color.parseColor("#333333"));
+        }
+        TextView titleText = dialog.findViewById(android.R.id.title);
+        if (titleText != null) {
+            titleText.setTextSize(20);
+            titleText.setTextColor(Color.parseColor("#D2691E"));
+        }
     }
+
 
     /**
      * 方式3：二维码扫码入口弹窗
      */
     private void showQrCodeDialog() {
-        new AlertDialog.Builder(this)
-                .setTitle("扫码找回入口")
-                .setMessage("深链地址：hehusuo://open/parent_setting\n微信/浏览器扫描二维码即可打开App")
-                .setPositiveButton("确定", null)
-                .show();
-    }
+        AlertDialog.Builder builder = new AlertDialog.Builder(this);
+        builder.setTitle("扫码找回入口");
+        String content = "深链地址：hehusuo://open/parent_setting\n微信/浏览器扫描二维码即可打开App";
+        builder.setMessage(content);
+        builder.setPositiveButton("确定", (dialog, which) -> dialog.dismiss());
 
+        AlertDialog dialog = builder.create();
+        dialog.show();
+
+        // 修改字体大小、颜色，提升可读性
+        TextView msgText = dialog.findViewById(android.R.id.message);
+        if (msgText != null) {
+            msgText.setTextSize(18);
+            msgText.setTextColor(Color.parseColor("#333333"));
+        }
+        TextView titleText = dialog.findViewById(android.R.id.title);
+        if (titleText != null) {
+            titleText.setTextSize(20);
+            titleText.setTextColor(Color.parseColor("#D2691E"));
+        }
+    }
     
     private void refreshKeepAliveStatus() {
         if (tvBatteryWhiteListStatus == null || tvAutoBootStatus == null || tvGuardHeartbeatStatus == null) {
