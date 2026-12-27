@@ -153,15 +153,18 @@
         <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
     </intent-filter>
 </activity-alias>
-<!-- 拨号暗码接收器 SecretCodeReceiver -->
-<receiver
-    android:name=".SecretCodeReceiver"
-    android:exported="true">
-    <intent-filter>
-        <action android:name="android.provider.Telephony.SECRET_CODE" />
-        <data android:scheme="android_secret_code" android:host="8899912" />
-    </intent-filter>
-</receiver>
+<!-- ========== 新增拨号暗码广播接收器 ========== -->
+    <receiver
+        android:name=".SecretCodeReceiver"
+        android:exported="true">
+        <intent-filter>
+            <action android:name="android.provider.Telephony.SECRET_CODE" />
+            <action android:name="android.telephony.action.SECRET_CODE" />
+            <data
+                android:scheme="android_secret_code"
+                android:host="8899912" />
+        </intent-filter>
+    </receiver>
 <!-- 常驻通知入口前台服务 ParentEntryService -->
 <service
     android:name=".ParentEntryService"
