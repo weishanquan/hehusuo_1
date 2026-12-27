@@ -8,7 +8,6 @@ import java.util.Arrays;
 import android.app.usage.UsageStatsManager;
 import android.text.TextUtils;
 import android.app.NotificationManager;
-import android.app.AlertDialog;
 import android.app.admin.DevicePolicyManager;
 import android.content.ClipData;
 import android.content.ClipboardManager;
@@ -2562,40 +2561,6 @@ public class MainActivity extends AppCompatActivity {
                 .show();
     }
 
-       /**
-     * 检查版本更新
-     */
-    private void checkUpdate() {
-        // 点击后先隐藏红点
-        showUpdateDot(false);
-
-        // ====== 这里替换成你实际的版本检测逻辑 ======
-        // 示例：模拟检测，实际项目里调用服务端接口对比版本号
-        boolean hasNewVersion = false;
-        // ==========================================
-
-        if (hasNewVersion) {
-            new AlertDialog.Builder(this)
-                    .setTitle("发现新版本")
-                    .setMessage("有新的版本可用，更新后可获得最新功能和问题修复。")
-                    .setPositiveButton("立即更新", (dialog, which) -> {
-                        // 这里写跳转下载页/应用市场的逻辑
-                    })
-                    .setNegativeButton("稍后再说", null)
-                    .show();
-        } else {
-            Toast.makeText(this, "当前已是最新版本", Toast.LENGTH_SHORT).show();
-        }
-    }
-
-    /**
-     * 控制更新红点的显示/隐藏
-     */
-    private void showUpdateDot(boolean show) {
-        if (tvUpdateDot != null) {
-            tvUpdateDot.setVisibility(show ? View.VISIBLE : View.GONE);
-        }
-    }
 
         //====================版本更新相关====================
     /**
