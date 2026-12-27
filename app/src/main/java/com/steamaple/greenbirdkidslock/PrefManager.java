@@ -11,7 +11,6 @@ import android.util.Log;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
-import java.io.File;
 import java.security.MessageDigest;
 
 public class PrefManager {
@@ -68,8 +67,7 @@ public class PrefManager {
     private static final boolean DEFAULT_AUTO_START = true;
     private static final int DEFAULT_INTERVAL_MIN = 10;
     public static final int DEFAULT_INTERVAL_SECONDS = 10 * 60;
-    // 补上MainActivity引用的常量，解决找不到符号
-    // 🔴 修复：测试用间隔应为 10 秒，不能等于默认 10 分钟
+    // 🔴 测试用间隔应为 10 秒，不能等于默认 10 分钟
     public static final int TEST_INTERVAL_SECONDS = 10;
     private static final int DEFAULT_UNLOCK_COUNT = 3;
     private static final String DEFAULT_PARENT_PIN = "1234";
@@ -84,7 +82,7 @@ public class PrefManager {
 
     // 🔴 试用期同步间隔：24 小时
     private static final long TRIAL_SYNC_INTERVAL_MS = 24L * 60 * 60 * 1000;
-    // 🔴 错题本最大保留数量，防止 SharedPreferences 无限膨胀
+    // 🔴 错题本最大保留数量
     private static final int MAX_WRONG_QUESTIONS = 300;
 
     private Context mContext;
@@ -94,24 +92,20 @@ public class PrefManager {
         prefs = mContext.getSharedPreferences(PREF_NAME, Context.MODE_PRIVATE);
     }
 
-    // ==================== 修复邀请码机制 ====================
+    // ==================== 邀请码 / 设备编号 ====================
 
-    // 彻底摒弃 UUID 随机生成，改为根据设备指纹生成绝对不变化的 6 位邀请码
     public String getInviteCode() {
         String saved = prefs.getString(KEY_INVITE_CODE, "");
         if (!saved.isEmpty()) return saved;
 
-        // 如果没有，根据真实设备编号计算出一个永久固定的 6 位字母码
         String deviceId = getDeviceId();
         String hash = sha256(deviceId);
-        // 取哈希的字符转换成大写字母
         String code = hash.substring(0, 6).toUpperCase();
         prefs.edit().putString(KEY_INVITE_CODE, code).apply();
         return code;
     }
 
     public void setInviteCode(String code) {
-        // 现在不需要外部设置了，内部自动生成
     }
 
     public int getInviteCount() {
@@ -135,7 +129,6 @@ public class PrefManager {
         prefs.edit().putBoolean(KEY_HAS_USED_INVITE, used).apply();
     }
 
-    // 真正的设备指纹（只要你手机没刷机，重装 100 次也是这个）
     public String getDeviceId() {
         String id = prefs.getString(KEY_DEVICE_ID, "");
         if (!id.isEmpty()) return id;
@@ -152,53 +145,46 @@ public class PrefManager {
 
     public void setDeviceId(String deviceId) {}
 
-    /**
- * 加一个写文件的小方法
- * 把 androidId/stable 写到 App 私有文件，用手机文件管理器或系统「应用 → 存储」
- */
-
     private void qlLog(String msg) {
-    Log.d("QL_DEV", msg);
-    try {
-        java.io.File dir = mContext.getExternalFilesDir(null);
-        if (dir == null) return;
-        if (!dir.exists()) dir.mkdirs();
-        java.io.File f = new java.io.File(dir, "ql_dev_log.txt");
-        java.io.FileWriter w = new java.io.FileWriter(f, true);
-        w.write(new java.util.Date() + " " + msg + "\n");
-        w.close();
-    } catch (Exception ignored) {}
-}
-
-    // ==================== 🔴 服务端试用期（新增） ====================
-
-/**
- * 不随卸载变化的稳定设备指纹：ANDROID_ID + packageName + 盐，SHA-256 前 32 位。
- * 与 getDeviceId() 并存：getDeviceId() 继续用于邀请码/展示，避免影响已有逻辑。
- */
-public String getStableDeviceId() {
-    String cached = prefs.getString(KEY_STABLE_DEVICE_ID, "");
-    if (!cached.isEmpty()) {
-        qlLog("stable=cached:" + cached + " pkg=" + mContext.getPackageName());
-        return cached;
+        Log.d("QL_DEV", msg);
+        try {
+            java.io.File dir = mContext.getExternalFilesDir(null);
+            if (dir == null) return;
+            if (!dir.exists()) dir.mkdirs();
+            java.io.File f = new java.io.File(dir, "ql_dev_log.txt");
+            java.io.FileWriter w = new java.io.FileWriter(f, true);
+            w.write(new java.util.Date() + " " + msg + "\n");
+            w.close();
+        } catch (Exception ignored) {}
     }
 
-    String androidId = Settings.Secure.getString(
-            mContext.getContentResolver(), Settings.Secure.ANDROID_ID);
-    qlLog("androidId(raw)=" + androidId + " pkg=" + mContext.getPackageName());
+    // ==================== 稳定设备指纹 ====================
 
-    if (androidId == null || androidId.isEmpty() || "9774d56d682e549c".equals(androidId)) {
-        androidId = "fallback_" + Build.MODEL + "_" + Build.BRAND;
-        qlLog("androidId(fallback)=" + androidId);
+    public String getStableDeviceId() {
+        String cached = prefs.getString(KEY_STABLE_DEVICE_ID, "");
+        if (!cached.isEmpty()) {
+            qlLog("stable=cached:" + cached + " pkg=" + mContext.getPackageName());
+            return cached;
+        }
+
+        String androidId = Settings.Secure.getString(
+                mContext.getContentResolver(), Settings.Secure.ANDROID_ID);
+        qlLog("androidId(raw)=" + androidId + " pkg=" + mContext.getPackageName());
+
+        if (androidId == null || androidId.isEmpty() || "9774d56d682e549c".equals(androidId)) {
+            androidId = "fallback_" + Build.MODEL + "_" + Build.BRAND;
+            qlLog("androidId(fallback)=" + androidId);
+        }
+
+        String raw = androidId + "|" + mContext.getPackageName() + "|ql_salt_v1";
+        String id = sha256(raw).substring(0, 32);
+        prefs.edit().putString(KEY_STABLE_DEVICE_ID, id).apply();
+
+        qlLog("stable=new:" + id + " raw=" + raw);
+        return id;
     }
 
-    String raw = androidId + "|" + mContext.getPackageName() + "|ql_salt_v1";
-    String id = sha256(raw).substring(0, 32);
-    prefs.edit().putString(KEY_STABLE_DEVICE_ID, id).apply();
-
-    qlLog("stable=new:" + id + " raw=" + raw);
-    return id;
-}
+    // ==================== 服务端试用期 ====================
 
     public long getServerTrialEnd() {
         return prefs.getLong(KEY_SERVER_TRIAL_END, 0);
@@ -208,11 +194,6 @@ public String getStableDeviceId() {
         return prefs.getInt(KEY_SERVER_TRIAL_DAYS, 0);
     }
 
-    /**
-     * 保存服务端下发的试用期。
-     * @param trialEndMillis 服务端返回的试用结束时间（毫秒）
-     * @param trialDays      试用总天数
-     */
     public void saveServerTrial(long trialEndMillis, int trialDays) {
         prefs.edit()
                 .putLong(KEY_SERVER_TRIAL_END, trialEndMillis)
@@ -243,6 +224,7 @@ public String getStableDeviceId() {
     }
 
     // ==================== 其他原有方法 ====================
+
     public boolean isAutoStart() { return prefs.getBoolean(KEY_AUTO_START, DEFAULT_AUTO_START); }
     public void setAutoStart(boolean enabled) { prefs.edit().putBoolean(KEY_AUTO_START, enabled).apply(); }
     public String getMode() { return prefs.getString(KEY_MODE, DEFAULT_MODE); }
@@ -283,14 +265,8 @@ public String getStableDeviceId() {
     public int getSubCount(String subject) { return prefs.getInt("sub_" + subject + "_count", 0); }
     public int getSubCorrect(String subject) { return prefs.getInt("sub_" + subject + "_correct", 0); }
 
-    // ==================== 🔴 错题本（新增） ====================
+    // ==================== 错题本 ====================
 
-    /**
-     * 记录一道错题：
-     * - 以题干（stem）为唯一键去重；
-     * - 重复答错则 count + 1，并更新最近时间、学科、正确答案；
-     * - 超过 MAX_WRONG_QUESTIONS 时移除答错次数最少 / 最旧的条目，防止无限膨胀。
-     */
     public synchronized void recordWrongQuestion(String subject, String stem, String answer) {
         if (stem == null || stem.trim().isEmpty()) return;
 
@@ -324,7 +300,6 @@ public String getStableDeviceId() {
                 arr.put(o);
             }
 
-            // 容量控制：超限时丢弃最不顽固的（count 最小、其次 last_wrong 最旧）
             if (arr.length() > MAX_WRONG_QUESTIONS) {
                 java.util.List<JSONObject> list = new java.util.ArrayList<>();
                 for (int i = 0; i < arr.length(); i++) {
@@ -427,12 +402,13 @@ public String getStableDeviceId() {
         pm.setComponentEnabledSetting(alias, state, PackageManager.DONT_KILL_APP);
     }
 
+    // ==================== 试用期：服务端优先 + 本地兜底（已删除外部隐藏文件读写） ====================
+
     public long getFirstLaunchTime() {
-        // 🔴 1. 服务端缓存优先（卸载重装后只要重新联网同步就会恢复）
+        // 1. 服务端缓存优先（卸载重装后只要重新联网同步就会恢复）
         long serverEnd = prefs.getLong(KEY_SERVER_TRIAL_END, 0);
         int serverDays = prefs.getInt(KEY_SERVER_TRIAL_DAYS, 0);
         if (serverEnd > 0 && serverDays > 0) {
-            // 用「试用结束时间 - 天数」反推首次安装时间，保持语义一致
             return serverEnd - serverDays * 24L * 60 * 60 * 1000;
         }
 
@@ -440,48 +416,16 @@ public String getStableDeviceId() {
         long time = prefs.getLong("first_launch_time", 0);
         if (time > 0) return time;
 
-        // 3. 如果内部没有，去外部存储找“指纹文件”（防卸载重装，老机器上可能仍有效）
-        java.io.File hiddenFile = new java.io.File(android.os.Environment.getExternalStorageDirectory(), ".ql_install_time");
-        try {
-            if (hiddenFile.exists()) {
-                java.io.FileInputStream fis = new java.io.FileInputStream(hiddenFile);
-                java.io.InputStreamReader isr = new java.io.InputStreamReader(fis);
-                java.io.BufferedReader br = new java.io.BufferedReader(isr);
-                String line = br.readLine();
-                br.close();
-                isr.close();
-                fis.close();
-
-                if (line != null && !line.isEmpty()) {
-                    time = Long.parseLong(line);
-                    // 把外部的时间重新同步到内部
-                    prefs.edit().putLong("first_launch_time", time).apply();
-                    return time;
-                }
-            }
-        } catch (Exception e) {
-            android.util.Log.e("PrefManager", "读取外部安装时间失败", e);
-        }
-
-        // 4. 真正的第一次安装
+        // 3. 真正的第一次安装
         time = System.currentTimeMillis();
         prefs.edit().putLong("first_launch_time", time).apply();
-
-        try {
-            // 写一个外部隐藏文件，重装后读取，防白嫖
-            java.io.FileOutputStream fos = new java.io.FileOutputStream(hiddenFile);
-            fos.write(String.valueOf(time).getBytes());
-            fos.close();
-        } catch (Exception e) {
-            android.util.Log.e("PrefManager", "写入外部安装时间失败", e);
-        }
         return time;
     }
 
     public boolean isTrialExpired() {
         long now = System.currentTimeMillis();
 
-        // 🔴 1. 服务端试用结束时间优先
+        // 1. 服务端试用结束时间优先
         long serverEnd = prefs.getLong(KEY_SERVER_TRIAL_END, 0);
         if (serverEnd > 0) {
             return now >= serverEnd;
@@ -493,7 +437,7 @@ public String getStableDeviceId() {
         return diffDays >= 7;
     }
 
-    // ==================== VIP 相关（新增毫秒级覆盖） ====================
+    // ==================== VIP 相关 ====================
 
     public long getVipExpireTime() { return prefs.getLong("vip_expire_time", 0); }
 
@@ -504,9 +448,6 @@ public String getStableDeviceId() {
         prefs.edit().putLong("vip_expire_time", expire).apply();
     }
 
-    /**
-     * 直接用服务端返回的毫秒到期时间覆盖本地 VIP 到期时间（用于同步邀请奖励等）
-     */
     public void setVipExpireTimeMillis(long expireMs) {
         if (expireMs > 0) {
             prefs.edit().putLong("vip_expire_time", expireMs).apply();
