@@ -1,5 +1,6 @@
 package com.steamaple.greenbirdkidslock;
 
+import androidx.appcompat.app.AlertDialog;
 import android.content.SharedPreferences;
 import android.app.job.JobScheduler;
 import android.app.job.JobInfo;
@@ -11,6 +12,7 @@ import android.app.AlertDialog;
 import android.app.admin.DevicePolicyManager;
 import android.content.ClipData;
 import android.content.ClipboardManager;
+import android.content.pm.PackageManager;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
@@ -91,6 +93,11 @@ public class MainActivity extends AppCompatActivity {
     private TextView tvUpdateDot;
     private TextView tvCheckUpdate;
 
+    //==== 图标隐藏卡片控件 ====
+    private Button btn_toggle_icon_hide;
+    private Button btn_open_notify_entry;
+    private Button btn_open_secret_tip;
+    private Button btn_open_qr;
 
     // ====== 后台保活卡片控件（只保留上面这一套） ======
     private TextView tvAutoBootStatus;
@@ -300,6 +307,8 @@ public class MainActivity extends AppCompatActivity {
             handler.removeCallbacks(updateRunnable);
             handler.post(updateRunnable);
             refreshMainUI();
+            refreshIconHideStatus();
+            showUpdateDot(false);
         }
 
         if (batterySettingsAttempted) {
@@ -359,6 +368,17 @@ public class MainActivity extends AppCompatActivity {
         layoutVersionUpdate = findViewById(R.id.layoutVersionUpdate);
         tvUpdateDot = findViewById(R.id.tvUpdateDot);
         tvCheckUpdate = findViewById(R.id.tvCheckUpdate);
+
+        //----------图标隐藏卡片控件绑定----------
+        btn_toggle_icon_hide = findViewById(R.id.btn_toggle_icon_hide);
+        btn_open_notify_entry = findViewById(R.id.btn_open_notify_entry);
+        btn_open_secret_tip = findViewById(R.id.btn_open_secret_tip);
+        btn_open_qr = findViewById(R.id.btn_open_qr);
+
+        btn_toggle_icon_hide.setOnClickListener(v -> toggleDesktopIcon());
+        btn_open_notify_entry.setOnClickListener(v -> openNotifySetting());
+        btn_open_secret_tip.setOnClickListener(v -> showSecretCodeInfo());
+        btn_open_qr.setOnClickListener(v -> showQrCodeDialog());
         
         tvStatus = findViewById(R.id.tvStatus);
         tvRemaining = findViewById(R.id.tvRemaining);
@@ -2575,6 +2595,126 @@ public class MainActivity extends AppCompatActivity {
         if (tvUpdateDot != null) {
             tvUpdateDot.setVisibility(show ? View.VISIBLE : View.GONE);
         }
+    }
+
+        //====================版本更新相关====================
+    /**
+     * 控制更新红点显示隐藏
+     */
+    private void showUpdateDot(boolean show) {
+        if (tvUpdateDot != null) {
+            tvUpdateDot.setVisibility(show ? View.VISIBLE : View.GONE);
+        }
+    }
+
+    /**
+     * 点击：点此检查
+     */
+    private void checkUpdate() {
+        showUpdateDot(false);
+        // todo:这里后续可以替换真实网络版本检测
+        boolean hasNewVersion = false;
+
+        if (hasNewVersion) {
+            new AlertDialog.Builder(this)
+                    .setTitle("发现新版本")
+                    .setMessage("有新的版本可用，更新后可获得最新功能和问题修复。")
+                    .setPositiveButton("立即更新", (dialog, which) -> {
+                        // 跳转下载地址
+                    })
+                    .setNegativeButton("稍后再说", null)
+                    .show();
+        } else {
+            Toast.makeText(this, "当前已是最新版本", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+
+    //====================图标隐藏 整套逻辑====================
+    /**
+     * 刷新图标隐藏卡片按钮文字状态
+     */
+    private void refreshIconHideStatus() {
+        if(btn_toggle_icon_hide == null) return;
+        ComponentName aliasComponent = new ComponentName(this, "com.steamaple.greenbirdkidslock.MainLauncherAlias");
+        int state = getPackageManager().getComponentEnabledSetting(aliasComponent);
+        boolean iconVisible = state != PackageManager.COMPONENT_ENABLED_STATE_DISABLED;
+
+        if (iconVisible) {
+            btn_toggle_icon_hide.setText("隐藏桌面图标");
+        } else {
+            btn_toggle_icon_hide.setText("显示桌面图标");
+        }
+    }
+
+    /**
+     * 切换桌面图标显示/隐藏
+     */
+    private void toggleDesktopIcon() {
+        ComponentName aliasComponent = new ComponentName(this, "com.steamaple.greenbirdkidslock.MainLauncherAlias");
+        PackageManager pm = getPackageManager();
+        int current = pm.getComponentEnabledSetting(aliasComponent);
+        boolean nowShow = current != PackageManager.COMPONENT_ENABLED_STATE_DISABLED;
+
+        if (nowShow) {
+            // 确认弹窗，隐藏前提醒用户
+            new AlertDialog.Builder(this)
+                    .setTitle("确认隐藏图标？")
+                    .setMessage("隐藏后桌面看不到应用图标，请确认三种找回方式可用！\n1.通知栏入口\n2.拨号暗码 *#*#8899912#*#*\n3.扫码深链")
+                    .setPositiveButton("确认隐藏", (d, w) -> {
+                        pm.setComponentEnabledSetting(aliasComponent,
+                                PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
+                                PackageManager.DONT_KILL_APP);
+                        refreshIconHideStatus();
+                        Toast.makeText(MainActivity.this, "桌面图标已隐藏", Toast.LENGTH_SHORT).show();
+                    })
+                    .setNegativeButton("取消", null)
+                    .show();
+        } else {
+            pm.setComponentEnabledSetting(aliasComponent,
+                    PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
+                    PackageManager.DONT_KILL_APP);
+            refreshIconHideStatus();
+            Toast.makeText(MainActivity.this, "桌面图标已恢复", Toast.LENGTH_SHORT).show();
+        }
+    }
+
+    /**
+     * 方式1：打开常驻通知入口，启动前台服务，跳转通知设置
+     */
+    private void openNotifySetting() {
+        Intent serviceIntent = new Intent(this, ParentEntryService.class);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            startForegroundService(serviceIntent);
+        } else {
+            startService(serviceIntent);
+        }
+        // 跳转到本应用通知设置页面
+        Intent intent = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS);
+        intent.putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName());
+        startActivity(intent);
+    }
+
+    /**
+     * 方式2：暗码拨号提示弹窗
+     */
+    private void showSecretCodeInfo() {
+        new AlertDialog.Builder(this)
+                .setTitle("拨号暗码找回")
+                .setMessage("打开系统拨号盘输入：\n*#*#8899912#*#*\n输入后会弹出呵护锁家长找回通知")
+                .setPositiveButton("知道了", null)
+                .show();
+    }
+
+    /**
+     * 方式3：二维码扫码入口弹窗
+     */
+    private void showQrCodeDialog() {
+        new AlertDialog.Builder(this)
+                .setTitle("扫码找回入口")
+                .setMessage("深链地址：hehusuo://open/parent_setting\n微信/浏览器扫描二维码即可打开App")
+                .setPositiveButton("确定", null)
+                .show();
     }
 
     
