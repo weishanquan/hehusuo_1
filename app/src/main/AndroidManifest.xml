@@ -169,6 +169,14 @@
 <service
     android:name=".ParentEntryService"
     android:exported="false" />
+        
+<!-- 暗码拨号唤起app -->
+        <activity
+    android:name=".SecretTransparentActivity"
+    android:exported="true"
+    android:theme="@android:style/Theme.Translucent.NoTitleBar"
+    android:noHistory="true"/>
+
         <!-- 快捷设置磁贴 -->
         <service
             android:name=".RecoveryTileService"
