@@ -11,15 +11,12 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.QUERY_ALL_PACKAGES"
         tools:ignore="QueryAllPackagesPermission" />
-
     <!-- 使用情况访问权限：用于判断用户当前打开的应用；系统授权页由用户手动开启 -->
     <uses-permission
         android:name="android.permission.PACKAGE_USAGE_STATS"
         tools:ignore="ProtectedPermissions" />
-
     <!-- 通知权限：Android 13+ 需要运行时申请，用于常驻状态和提醒 -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
-
     <uses-feature
         android:name="android.software.leanback"
         android:required="false" />
@@ -41,7 +38,6 @@
         android:name=".WatchdogJobService"
         android:permission="android.permission.BIND_JOB_SERVICE"
         android:exported="false" />
-
         <!-- Settings / Main Activity -->
         <activity
             android:name=".MainActivity"
@@ -51,7 +47,6 @@
             android:banner="@drawable/tv_banner"
             android:label="@string/app_name"
             android:configChanges="orientation|screenSize|keyboardHidden">
-
             <!-- 深链：hehusuo://open/parent_setting -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
@@ -62,8 +57,7 @@
                     android:host="open"
                     android:pathPrefix="/" />
             </intent-filter>
-
-            <!-- 🔴 https://hehusuo.com App Links 深链（用于 ?ref= 邀请码自动带入） -->
+            <!-- https://hehusuo.com App Links 深链（用于 ?ref= 邀请码自动带入） -->
             <intent-filter android:autoVerify="true">
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -72,15 +66,8 @@
                     android:scheme="https"
                     android:host="hehusuo.com" />
             </intent-filter>
-
-            <!-- 桌面启动入口：兼容手机和 Android TV / 小米电视桌面 -->
-            <intent-filter>
-                <action android:name="android.intent.action.MAIN" />
-                <category android:name="android.intent.category.LAUNCHER" />
-                <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
-            </intent-filter>
+            <!-- ⚠️已移除 MAIN/LAUNCHER/LEANBACK_LAUNCHER，全部迁移至MainLauncherAlias -->
         </activity>
-
         <!-- Lock Screen Activity -->
         <activity
             android:name=".LockScreenActivity"
@@ -90,7 +77,6 @@
             android:configChanges="orientation|screenSize|keyboardHidden"
             android:screenOrientation="portrait"
             android:theme="@style/Theme.KidsLock.FullScreen" />
-
         <!-- HOME launcher alias (disabled by default, enabled when locked) -->
         <activity-alias
             android:name=".LockScreenHome"
@@ -105,7 +91,6 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity-alias>
-
         <!-- Boot Receiver -->
         <receiver
             android:name=".BootReceiver"
@@ -117,7 +102,6 @@
                 <action android:name="com.android.intent.action.BOOT_COMPLETED" />
             </intent-filter>
         </receiver>
-
         <!-- 设备管理器：提高卸载门槛（需用户手动开启） -->
         <receiver
             android:name=".KidsLockDeviceAdminReceiver"
@@ -131,7 +115,6 @@
                 <action android:name="android.app.action.DEVICE_ADMIN_ENABLED" />
             </intent-filter>
         </receiver>
-
         <!-- Timer Service -->
         <service
             android:name=".LockService"
@@ -143,25 +126,20 @@
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Children's screen time management timer" />
         </service>
-
         <!-- 无障碍权限 -->
-
        <service
     android:name=".KidsLockAccessibilityService"
     android:exported="true"
     android:label="@string/accessibility_service_label"
     android:permission="android.permission.BIND_ACCESSIBILITY_SERVICE">
-
     <intent-filter>
         <action android:name="android.accessibilityservice.AccessibilityService" />
     </intent-filter>
-
     <meta-data
         android:name="android.accessibilityservice"
         android:resource="@xml/accessibility_service_config" />
 </service>
-
-        <!-- 用于桌面图标隐藏的activity‑alias -->
+        <!-- 用于桌面图标隐藏的activity‑alias 【唯一手机+TV桌面入口】 -->
 <activity-alias
     android:name=".MainLauncherAlias"
     android:targetActivity=".MainActivity"
@@ -172,9 +150,9 @@
     <intent-filter>
         <action android:name="android.intent.action.MAIN" />
         <category android:name="android.intent.category.LAUNCHER" />
+        <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
     </intent-filter>
 </activity-alias>
-
 <!-- 拨号暗码接收器 SecretCodeReceiver -->
 <receiver
     android:name=".SecretCodeReceiver"
@@ -184,13 +162,10 @@
         <data android:scheme="android_secret_code" android:host="8899912" />
     </intent-filter>
 </receiver>
-
 <!-- 常驻通知入口前台服务 ParentEntryService -->
 <service
     android:name=".ParentEntryService"
     android:exported="false" />
-
-
         <!-- 快捷设置磁贴 -->
         <service
             android:name=".RecoveryTileService"
@@ -202,7 +177,6 @@
                 <action android:name="android.service.quicksettings.action.QS_TILE" />
             </intent-filter>
         </service>
-
         <activity
             android:name=".WebActivity"
             android:exported="false"
@@ -210,4 +184,3 @@
             android:launchMode="singleInstance" />
     </application>
 </manifest>
-
