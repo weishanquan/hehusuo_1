@@ -26,7 +26,6 @@
                 android:textSize="28sp"
                 android:textStyle="bold"
                 android:layout_marginBottom="16dp" />
-
             <LinearLayout
                 android:id="@+id/layoutHomeContainer"
                 android:layout_width="match_parent"
@@ -40,7 +39,7 @@
                     android:textColor="@color/highlight"
                     android:textSize="16sp"
                     android:layout_marginTop="16dp"
-                    android:layout_marginBottom="8dp"/>
+                    android:layout_marginBottom="8dp" />
                 <LinearLayout
                     android:id="@+id/layoutVipCard"
                     android:layout_width="match_parent"
@@ -80,7 +79,7 @@
                             android:text="获取激活码"
                             android:textColor="@color/btn_text"
                             android:textSize="16sp"
-                            android:background="@drawable/btn_settings_bg"/>
+                            android:background="@drawable/btn_settings_bg" />
                         <Button
                             android:id="@+id/btnInputVip"
                             android:layout_width="0dp"
@@ -90,7 +89,7 @@
                             android:text="输入激活码"
                             android:textColor="@color/btn_text"
                             android:textSize="16sp"
-                            android:background="@drawable/btn_settings_bg"/>
+                            android:background="@drawable/btn_settings_bg" />
                     </LinearLayout>
                 </LinearLayout>
                 <TextView
@@ -100,7 +99,7 @@
                     android:textColor="@color/highlight"
                     android:textSize="16sp"
                     android:layout_marginTop="16dp"
-                    android:layout_marginBottom="8dp"/>
+                    android:layout_marginBottom="8dp" />
                 <TextView
                     android:id="@+id/tvOverlayHint"
                     android:layout_width="match_parent"
@@ -121,7 +120,7 @@
                     android:textColor="@color/highlight"
                     android:textSize="16sp"
                     android:layout_marginTop="16dp"
-                    android:layout_marginBottom="8dp"/>
+                    android:layout_marginBottom="8dp" />
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -172,7 +171,6 @@
                         android:textColor="@color/btn_text" />
                 </LinearLayout>
             </LinearLayout>
-
             <LinearLayout
                 android:id="@+id/layoutSettingsContainer"
                 android:layout_width="match_parent"
@@ -186,7 +184,7 @@
                     android:textColor="@color/highlight"
                     android:textSize="16sp"
                     android:layout_marginTop="16dp"
-                    android:layout_marginBottom="8dp"/>
+                    android:layout_marginBottom="8dp" />
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -295,7 +293,7 @@
                     android:textColor="@color/highlight"
                     android:textSize="16sp"
                     android:layout_marginTop="16dp"
-                    android:layout_marginBottom="8dp"/>
+                    android:layout_marginBottom="8dp" />
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -393,7 +391,7 @@
                     android:textColor="@color/highlight"
                     android:textSize="16sp"
                     android:layout_marginTop="16dp"
-                    android:layout_marginBottom="8dp"/>
+                    android:layout_marginBottom="8dp" />
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -469,7 +467,7 @@
                     android:textColor="@color/highlight"
                     android:textSize="16sp"
                     android:layout_marginTop="16dp"
-                    android:layout_marginBottom="8dp"/>
+                    android:layout_marginBottom="8dp" />
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -501,7 +499,7 @@
                     android:textColor="@color/highlight"
                     android:textSize="16sp"
                     android:layout_marginTop="16dp"
-                    android:layout_marginBottom="8dp"/>
+                    android:layout_marginBottom="8dp" />
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -544,7 +542,7 @@
                     android:textColor="@color/highlight"
                     android:textSize="16sp"
                     android:layout_marginTop="16dp"
-                    android:layout_marginBottom="8dp"/>
+                    android:layout_marginBottom="8dp" />
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -609,7 +607,6 @@
                     android:padding="20dp"
                     android:layout_marginBottom="24dp"
                     android:elevation="4dp">
-
                     <!-- 看门狗状态行：左标题 + 右状态 -->
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -633,7 +630,6 @@
                             android:textSize="14sp"
                             android:textStyle="bold" />
                     </LinearLayout>
-
                     <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -642,7 +638,6 @@
                         android:textSize="14sp"
                         android:lineSpacingExtra="3dp"
                         android:layout_marginTop="10dp" />
-
                     <TextView
                         android:id="@+id/tvBatteryWhiteListStatus"
                         android:layout_width="match_parent"
@@ -653,7 +648,6 @@
                         android:textStyle="bold"
                         android:layout_marginTop="12dp"
                         android:layout_marginBottom="12dp" />
-
                     <Button
                         android:id="@+id/btnOneKeyKeepAlive"
                         android:layout_width="match_parent"
@@ -663,7 +657,6 @@
                         android:textSize="15sp"
                         android:background="@drawable/btn_settings_bg"
                         android:textColor="@color/btn_text" />
-
                     <Button
                         android:id="@+id/btnAddBatteryWhite"
                         android:layout_width="match_parent"
@@ -673,7 +666,6 @@
                         android:textSize="15sp"
                         android:background="@drawable/btn_settings_bg"
                         android:textColor="@color/btn_text" />
-
                     <Button
                         android:id="@+id/btnOpenAutoStart"
                         android:layout_width="match_parent"
@@ -683,7 +675,6 @@
                         android:textSize="15sp"
                         android:background="@drawable/btn_settings_bg"
                         android:textColor="@color/btn_text" />
-
                     <Button
                         android:id="@+id/btnLockRecentTask"
                         android:layout_width="match_parent"
@@ -692,7 +683,6 @@
                         android:textSize="15sp"
                         android:background="@drawable/btn_settings_bg"
                         android:textColor="@color/btn_text" />
-
                     <TextView
                         android:id="@+id/tvGuardHeartbeatStatus"
                         android:layout_width="match_parent"
@@ -704,8 +694,116 @@
                         android:layout_marginTop="12dp" />
                 </LinearLayout>
 
-            </LinearLayout>
+                <!-- 新增：图标隐藏卡片，在后台保活卡片下方 -->
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="图标隐藏"
+                    android:textColor="@color/highlight"
+                    android:textSize="16sp"
+                    android:layout_marginTop="24dp"
+                    android:layout_marginBottom="8dp" />
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    android:background="@drawable/card_round"
+                    android:padding="20dp"
+                    android:layout_marginBottom="24dp"
+                    android:elevation="4dp">
 
+                    <TextView
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:text="隐藏图标之前请务必实验下面三种找回图标的方法稳定有效。"
+                        android:textColor="#D32F2F"
+                        android:textSize="14sp"
+                        android:textStyle="bold"
+                        android:layout_marginBottom="16dp"/>
+
+                    <Button
+                        android:id="@+id/btn_toggle_icon_hide"
+                        android:layout_width="match_parent"
+                        android:layout_height="48dp"
+                        android:text="隐藏桌面图标"
+                        android:textSize="15sp"
+                        android:background="@drawable/btn_settings_bg"
+                        android:textColor="@color/btn_text"
+                        android:layout_marginBottom="20dp"/>
+
+                    <!-- 方式1 常驻通知栏 -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical"
+                        android:layout_marginBottom="14dp">
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="1、常驻通知栏：呵护锁：家长切换入口"
+                            android:textColor="@color/text_primary"
+                            android:textSize="14sp"/>
+                        <Button
+                            android:id="@+id/btn_open_notify_entry"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="打开"
+                            android:textSize="14sp"
+                            android:background="@drawable/btn_settings_bg"
+                            android:textColor="@color/btn_text"/>
+                    </LinearLayout>
+
+                    <!-- 方式2 暗码拨号 -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical"
+                        android:layout_marginBottom="14dp">
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="2、暗码拨号：*#*#8899912#*#*"
+                            android:textColor="@color/text_primary"
+                            android:textSize="14sp"/>
+                        <Button
+                            android:id="@+id/btn_open_secret_tip"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="打开"
+                            android:textSize="14sp"
+                            android:background="@drawable/btn_settings_bg"
+                            android:textColor="@color/btn_text"/>
+                    </LinearLayout>
+
+                    <!-- 方式3 二维码扫描入口 -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical">
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="3、二维码扫描入口，深链打开app"
+                            android:textColor="@color/text_primary"
+                            android:textSize="14sp"/>
+                        <Button
+                            android:id="@+id/btn_open_qr"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="打开"
+                            android:textSize="14sp"
+                            android:background="@drawable/btn_settings_bg"
+                            android:textColor="@color/btn_text"/>
+                    </LinearLayout>
+                </LinearLayout>
+
+            </LinearLayout>
             <LinearLayout
                 android:id="@+id/layoutStatsContainer"
                 android:layout_width="match_parent"
@@ -719,7 +817,7 @@
                     android:textColor="@color/highlight"
                     android:textSize="16sp"
                     android:layout_marginTop="16dp"
-                    android:layout_marginBottom="8dp"/>
+                    android:layout_marginBottom="8dp" />
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -785,7 +883,7 @@
                     android:textColor="@color/highlight"
                     android:textSize="16sp"
                     android:layout_marginTop="16dp"
-                    android:layout_marginBottom="8dp"/>
+                    android:layout_marginBottom="8dp" />
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -807,7 +905,7 @@
                     android:textColor="@color/highlight"
                     android:textSize="16sp"
                     android:layout_marginTop="16dp"
-                    android:layout_marginBottom="8dp"/>
+                    android:layout_marginBottom="8dp" />
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -829,7 +927,7 @@
                     android:textColor="@color/highlight"
                     android:textSize="16sp"
                     android:layout_marginTop="16dp"
-                    android:layout_marginBottom="8dp"/>
+                    android:layout_marginBottom="8dp" />
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -851,7 +949,7 @@
                     android:textColor="@color/highlight"
                     android:textSize="16sp"
                     android:layout_marginTop="16dp"
-                    android:layout_marginBottom="8dp"/>
+                    android:layout_marginBottom="8dp" />
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -944,7 +1042,6 @@
                     </LinearLayout>
                 </LinearLayout>
             </LinearLayout>
-
             <LinearLayout
                 android:id="@+id/layoutMineContainer"
                 android:layout_width="match_parent"
@@ -958,7 +1055,7 @@
                     android:textColor="@color/highlight"
                     android:textSize="16sp"
                     android:layout_marginTop="16dp"
-                    android:layout_marginBottom="8dp"/>
+                    android:layout_marginBottom="8dp" />
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -991,7 +1088,7 @@
                     android:textColor="@color/highlight"
                     android:textSize="16sp"
                     android:layout_marginTop="16dp"
-                    android:layout_marginBottom="8dp"/>
+                    android:layout_marginBottom="8dp" />
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -1039,7 +1136,7 @@
                             android:text="复制邀请码"
                             android:textColor="@color/btn_text"
                             android:textSize="16sp"
-                            android:background="@drawable/btn_settings_bg"/>
+                            android:background="@drawable/btn_settings_bg" />
                         <Button
                             android:id="@+id/btnShareCode"
                             android:layout_width="0dp"
@@ -1049,7 +1146,7 @@
                             android:text="分享给好友"
                             android:textColor="@color/btn_text"
                             android:textSize="16sp"
-                            android:background="@drawable/btn_settings_bg"/>
+                            android:background="@drawable/btn_settings_bg" />
                     </LinearLayout>
                     <TextView
                         android:layout_width="match_parent"
@@ -1065,7 +1162,7 @@
                     android:textColor="@color/highlight"
                     android:textSize="16sp"
                     android:layout_marginTop="16dp"
-                    android:layout_marginBottom="8dp"/>
+                    android:layout_marginBottom="8dp" />
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -1097,7 +1194,7 @@
                     android:textColor="@color/highlight"
                     android:textSize="16sp"
                     android:layout_marginTop="16dp"
-                    android:layout_marginBottom="8dp"/>
+                    android:layout_marginBottom="8dp" />
                 <LinearLayout
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
@@ -1146,46 +1243,41 @@
                             android:textColor="#E53935"
                             android:textSize="14sp" />
                     </LinearLayout>
-
                     <!-- 版本更新入口 -->
-<LinearLayout
-    android:id="@+id/layoutVersionUpdate"
-    android:layout_width="match_parent"
-    android:layout_height="wrap_content"
-    android:orientation="horizontal"
-    android:gravity="center_vertical"
-    android:paddingTop="14dp"
-    android:paddingBottom="14dp"
-    android:clickable="true"
-    android:focusable="true"
-    android:background="?attr/selectableItemBackground">
-
-    <TextView
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_weight="1"
-        android:text="版本更新"
-        android:textSize="15sp"
-        android:textColor="@color/text_primary" />
-
-    <!-- 更新红点 -->
-    <TextView
-        android:id="@+id/tvUpdateDot"
-        android:layout_width="8dp"
-        android:layout_height="8dp"
-        android:layout_marginEnd="8dp"
-        android:background="@drawable/dot_red"
-        android:visibility="gone" />
-
-    <TextView
-        android:id="@+id/tvCheckUpdate"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="点此检查"
-        android:textSize="15sp"
-        android:textColor="@color/text_secondary" />
-</LinearLayout>
-
+                    <LinearLayout
+                        android:id="@+id/layoutVersionUpdate"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center_vertical"
+                        android:paddingTop="14dp"
+                        android:paddingBottom="14dp"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:background="?attr/selectableItemBackground">
+                        <TextView
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_weight="1"
+                            android:text="版本更新"
+                            android:textSize="15sp"
+                            android:textColor="@color/text_primary" />
+                        <!-- 更新红点 -->
+                        <TextView
+                            android:id="@+id/tvUpdateDot"
+                            android:layout_width="8dp"
+                            android:layout_height="8dp"
+                            android:layout_marginEnd="8dp"
+                            android:background="@drawable/dot_red"
+                            android:visibility="gone" />
+                        <TextView
+                            android:id="@+id/tvCheckUpdate"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="点此检查"
+                            android:textSize="15sp"
+                            android:textColor="@color/text_secondary" />
+                    </LinearLayout>
                     <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -1196,7 +1288,6 @@
             </LinearLayout>
         </LinearLayout>
     </ScrollView>
-
     <LinearLayout
         android:id="@+id/bottomNav"
         android:layout_width="match_parent"
