@@ -2777,6 +2777,7 @@ private void saveBitmapToAlbum(Bitmap bitmap) {
     }
 }
 
+
 // 打开【扫码找回入口】弹窗，替换你原来打开这个弹窗的旧代码
 private void showQrRecoverDialog() {
     try {
@@ -2932,37 +2933,7 @@ private void showQrRecoverDialog() {
     } else {
         return ContextCompat.checkSelfPermission(this, Manifest.permission.WRITE_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED;
     }
-}
-
-    private void saveBitmapToAlbum(Bitmap bitmap) {
-    if (bitmap == null) {
-        Toast.makeText(this, "二维码为空", Toast.LENGTH_SHORT).show();
-        return;
-    }
-    String displayName = "hehusuo_recover_qr_" + System.currentTimeMillis() + ".png";
-    try {
-        ContentValues values = new ContentValues();
-        values.put(MediaStore.Images.Media.DISPLAY_NAME, displayName);
-        values.put(MediaStore.Images.Media.MIME_TYPE, "image/png");
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            values.put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/呵护锁");
-        }
-        Uri uri = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values);
-        if (uri == null) {
-            Toast.makeText(this, "创建图片记录失败", Toast.LENGTH_SHORT).show();
-            return;
-        }
-        OutputStream out = getContentResolver().openOutputStream(uri);
-        bitmap.compress(Bitmap.CompressFormat.PNG, 90, out);
-        out.close();
-        Toast.makeText(this, "✅ 已保存到相册", Toast.LENGTH_SHORT).show();
-    } catch (Exception e) {
-        e.printStackTrace();
-        Toast.makeText(this, "保存失败：" + e.getMessage(), Toast.LENGTH_LONG).show();
-    }
-}
-
-    
+}  
 
     private void openAutoStartSettings() {
         if (tryStartAutoStart(new Intent().setComponent(new ComponentName(
