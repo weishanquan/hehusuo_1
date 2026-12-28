@@ -2753,24 +2753,45 @@ private void saveBitmapToAlbum(Bitmap bitmap) {
 
 // 打开【扫码找回入口】弹窗，替换你原来打开这个弹窗的旧代码
 private void showQrRecoverDialog() {
-    View dialogView = getLayoutInflater().inflate(R.layout.activity_main, null)
-            .findViewById(R.id.layout_qr_dialog_content);
-    ImageView ivQr = dialogView.findViewById(R.id.iv_qr_code);
-    TextView tvSaveTip = dialogView.findViewById(R.id.tv_qr_save_tip);
-    String qrUrl = "https://hehusuo.com/hehusuo/open.html";
-    Bitmap qrBmp = buildQrBitmap(qrUrl, 480, 480);
-    ivQr.setImageBitmap(qrBmp);
+    try {
+        // 直接拿当前页面上已经存在的布局，不是重新 inflate 整个 activity_main
+        View dialogContent = findViewById(R.id.layout_qr_dialog_content);
+        if (dialogContent == null) {
+            Toast.makeText(this, "找不到二维码布局", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        // 先把它设为可见
+        dialogContent.setVisibility(View.VISIBLE);
 
-    // 点击二维码 或者 文字都保存
-    View.OnClickListener saveClick = v -> saveBitmapToAlbum(qrBmp);
-    ivQr.setOnClickListener(saveClick);
-    tvSaveTip.setOnClickListener(saveClick);
+        ImageView ivQr = dialogContent.findViewById(R.id.iv_qr_code);
+        TextView tvSaveTip = dialogContent.findViewById(R.id.tv_qr_save_tip);
+        String qrUrl = "https://hehusuo.com/hehusuo/open.html";
+        Bitmap qrBmp = buildQrBitmap(qrUrl, 480, 480);
+        if (qrBmp == null) {
+            Toast.makeText(this, "二维码生成失败，请检查依赖", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        ivQr.setImageBitmap(qrBmp);
 
-    new androidx.appcompat.app.AlertDialog.Builder(this)
-            .setTitle("扫码找回入口")
-            .setView(dialogView)
-            .setPositiveButton("确定", (d, w) -> d.dismiss())
-            .show();
+        View.OnClickListener saveClick = v -> saveBitmapToAlbum(qrBmp);
+        ivQr.setOnClickListener(saveClick);
+        tvSaveTip.setOnClickListener(saveClick);
+
+        new androidx.appcompat.app.AlertDialog.Builder(this)
+                .setTitle("扫码找回入口")
+                .setView(dialogContent)
+                .setPositiveButton("确定", (d, w) -> {
+                    d.dismiss();
+                    dialogContent.setVisibility(View.GONE);
+                })
+                .setOnCancelListener(d -> {
+                    dialogContent.setVisibility(View.GONE);
+                })
+                .show();
+    } catch (Exception e) {
+        e.printStackTrace();
+        Toast.makeText(this, "打开二维码弹窗异常：" + e.getMessage(), Toast.LENGTH_LONG).show();
+    }
 }
 
 
