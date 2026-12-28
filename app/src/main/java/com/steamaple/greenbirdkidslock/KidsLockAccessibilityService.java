@@ -1,5 +1,9 @@
 package com.steamaple.greenbirdkidslock;
 
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.os.Build;
+import androidx.core.app.NotificationCompat;
 import android.accessibilityservice.AccessibilityService;
 import android.content.Context;
 import android.provider.Settings;
@@ -14,11 +18,41 @@ public class KidsLockAccessibilityService extends AccessibilityService {
     private String lastPackageName;
     private long lastEventTime;
 
-    @Override
-    public void onServiceConnected() {
-        super.onServiceConnected();
-        Log.i(TAG, "无障碍服务已连接");
+   @Override
+public void onServiceConnected() {
+    super.onServiceConnected();
+    Log.i(TAG, "无障碍服务已连接");
+
+    // 绑定前台服务，提升进程优先级，避免被系统查杀
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        String channelId = "parent_entry_channel";
+        String channelName = "家长入口通知";
+
+        // 创建通知渠道（Android 8+ 必须）
+        NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
+        if (nm != null && nm.getNotificationChannel(channelId) == null) {
+            NotificationChannel channel = new NotificationChannel(
+                    channelId,
+                    channelName,
+                    NotificationManager.IMPORTANCE_LOW
+            );
+            channel.setShowBadge(false);
+            nm.createNotificationChannel(channel);
+        }
+
+        // 构建通知，和应用整体风格保持一致
+        NotificationCompat.Builder builder = new NotificationCompat.Builder(this, channelId)
+                .setSmallIcon(R.mipmap.ic_launcher)
+                .setContentTitle("呵护锁前台守护")
+                .setContentText("无障碍服务运行中")
+                .setPriority(NotificationCompat.PRIORITY_LOW)
+                .setOngoing(true);
+
+        // 启动前台服务，ID 和常驻家长入口区分开，避免互相覆盖
+        startForeground(1002, builder.build());
     }
+}
+
 
     @Override
     public void onAccessibilityEvent(AccessibilityEvent event) {
