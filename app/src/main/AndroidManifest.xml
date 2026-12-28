@@ -109,6 +109,10 @@
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
                 <action android:name="android.intent.action.QUICKBOOT_POWERON" />
                 <action android:name="com.android.intent.action.BOOT_COMPLETED" />
+                <!-- 新增：应用自身更新替换后触发 -->
+               <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+               <!-- 新增：包广播必须带 scheme，否则收不到替换事件 -->
+                <data android:scheme="package" />
             </intent-filter>
         </receiver>
         <!-- 设备管理器：提高卸载门槛（需用户手动开启） -->
