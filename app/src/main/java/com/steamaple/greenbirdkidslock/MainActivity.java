@@ -2754,7 +2754,7 @@ private Bitmap buildQrBitmap(String content, int w, int h) {
         // 绘制底部文字
         Paint paint = new Paint();
         paint.setColor(Color.parseColor("#333333"));
-        paint.setTextSize(36);
+        paint.setTextSize(30);
         paint.setTextAlign(Paint.Align.CENTER);
         paint.setAntiAlias(true);
         String tip = "微信或浏览器扫描打开呵护锁";
