@@ -2979,8 +2979,7 @@ private void showQrRecoverDialog() {
             }
         }
     }
-  }
-}
+
     private boolean hasMediaSavePermission() {
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
         return ContextCompat.checkSelfPermission(this, Manifest.permission.READ_MEDIA_IMAGES) == PackageManager.PERMISSION_GRANTED;
