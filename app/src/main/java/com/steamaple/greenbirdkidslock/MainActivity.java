@@ -1,5 +1,9 @@
 package com.steamaple.greenbirdkidslock;
 
+import androidx.annotation.NonNull;
+import androidx.core.content.ContextCompat;
+import androidx.core.app.ActivityCompat;
+import android.Manifest;
 import android.util.TypedValue;
 import android.view.LayoutInflater;
 import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel;
@@ -78,6 +82,9 @@ public class MainActivity extends AppCompatActivity {
     private PrefManager pref;
     private QuestionBank bank;
     private final Handler handler = new Handler(Looper.getMainLooper());
+
+    private static final int REQUEST_MEDIA_PERM = 1002;
+    private Bitmap pendingQrBitmap;
 
     private boolean launchedGate = false;
     private AlertDialog vipDialog;
@@ -302,6 +309,23 @@ public class MainActivity extends AppCompatActivity {
             }
         }).start();
     }
+
+    @Override
+    public void onRequestPermissionsResult(int requestCode, @NonNull String[] permissions, @NonNull int[] grantResults) {
+    super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+    if (requestCode == REQUEST_MEDIA_PERM) {
+        if (grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+            if (pendingQrBitmap != null) {
+                saveBitmapToAlbum(pendingQrBitmap);
+                pendingQrBitmap = null;
+            }
+        } else {
+            Toast.makeText(this, "权限被拒绝，无法保存图片", Toast.LENGTH_SHORT).show();
+            pendingQrBitmap = null;
+        }
+    }
+}
+
 
     @Override
     protected void onResume() {
@@ -2756,10 +2780,43 @@ private void saveBitmapToAlbum(Bitmap bitmap) {
 // 打开【扫码找回入口】弹窗，替换你原来打开这个弹窗的旧代码
 private void showQrRecoverDialog() {
     try {
-        // 每次新建一份独立布局，不会和页面原有View抢父容器
-        View dialogView = LayoutInflater.from(this).inflate(R.layout.dialog_qr_recover, null);
-        ImageView ivQr = dialogView.findViewById(R.id.iv_qr_code);
-        TextView tvSaveTip = dialogView.findViewById(R.id.tv_qr_save_tip);
+        Context ctx = this;
+        LinearLayout root = new LinearLayout(ctx);
+        root.setOrientation(LinearLayout.VERTICAL);
+        root.setGravity(Gravity.CENTER_HORIZONTAL);
+        int pad = (int) (20 * getResources().getDisplayMetrics().density);
+        root.setPadding(pad, pad, pad, pad);
+
+        // 如果你要和暗码弹窗保持一致，就不用自己画圆角背景，沿用它的主题样式
+        // 暗码拨号用的主题：Theme_AppCompat_Light_Dialog
+        AlertDialog.Builder builder = new AlertDialog.Builder(this, androidx.appcompat.R.style.Theme_AppCompat_Light_Dialog);
+        builder.setTitle("扫码找回入口");
+
+        ImageView ivQr = new ImageView(ctx);
+        int size = (int) (240 * getResources().getDisplayMetrics().density);
+        ivQr.setLayoutParams(new LinearLayout.LayoutParams(size, size));
+        ivQr.setScaleType(ImageView.ScaleType.FIT_CENTER);
+
+        TextView tvSaveTip = new TextView(ctx);
+        tvSaveTip.setText("点击保存到相册");
+        tvSaveTip.setTextColor(Color.parseColor("#D2691E"));
+        tvSaveTip.setTextSize(TypedValue.COMPLEX_UNIT_SP, 15);
+        LinearLayout.LayoutParams lpSave = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        lpSave.topMargin = (int)(12 * getResources().getDisplayMetrics().density);
+        tvSaveTip.setLayoutParams(lpSave);
+
+        TextView tvDesc = new TextView(ctx);
+        tvDesc.setText("微信/浏览器扫描二维码即可打开App");
+        tvDesc.setTextColor(Color.parseColor("#333333"));
+        tvDesc.setTextSize(TypedValue.COMPLEX_UNIT_SP, 14);
+        LinearLayout.LayoutParams lpDesc = new LinearLayout.LayoutParams(LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        lpDesc.topMargin = (int)(8 * getResources().getDisplayMetrics().density);
+        tvDesc.setLayoutParams(lpDesc);
+
+        root.addView(ivQr);
+        root.addView(tvSaveTip);
+        root.addView(tvDesc);
+
         String qrUrl = "https://hehusuo.com/hehusuo/open.html";
         Bitmap qrBmp = buildQrBitmap(qrUrl, 480, 480);
         if (qrBmp == null) {
@@ -2767,20 +2824,41 @@ private void showQrRecoverDialog() {
             return;
         }
         ivQr.setImageBitmap(qrBmp);
-        View.OnClickListener saveClick = v -> saveBitmapToAlbum(qrBmp);
+
+        View.OnClickListener saveClick = v -> {
+            pendingQrBitmap = qrBmp;
+            if (hasMediaSavePermission()) {
+                saveBitmapToAlbum(qrBmp);
+            } else {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    ActivityCompat.requestPermissions(MainActivity.this, new String[]{Manifest.permission.READ_MEDIA_IMAGES}, REQUEST_MEDIA_PERM);
+                } else {
+                    ActivityCompat.requestPermissions(MainActivity.this, new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE}, REQUEST_MEDIA_PERM);
+                }
+            }
+        };
         ivQr.setOnClickListener(saveClick);
         tvSaveTip.setOnClickListener(saveClick);
 
-        new androidx.appcompat.app.AlertDialog.Builder(this)
-                .setTitle("扫码找回入口")
-                .setView(dialogView)
-                .setPositiveButton("确定", (d, w) -> d.dismiss())
-                .show();
+        builder.setView(root);
+        builder.setPositiveButton("确定", (dialog, which) -> dialog.dismiss());
+
+        AlertDialog dialog = builder.create();
+        dialog.show();
+
+        // 和 showSecretCodeInfo 一样，修改标题颜色大小
+        TextView titleText = dialog.findViewById(android.R.id.title);
+        if (titleText != null) {
+            titleText.setTextSize(20);
+            titleText.setTextColor(Color.parseColor("#D2691E"));
+        }
+
     } catch (Exception e) {
         e.printStackTrace();
         Toast.makeText(this, "打开二维码弹窗异常：" + e.getMessage(), Toast.LENGTH_LONG).show();
     }
 }
+
 
 
 
@@ -2845,6 +2923,46 @@ private void showQrRecoverDialog() {
             tvGuardHeartbeatStatus.setText("守护服务：最近心跳在 " + diffMin + " 分钟前，可能已被系统清理");
         }
     }
+
+    private boolean hasMediaSavePermission() {
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        return ContextCompat.checkSelfPermission(this, Manifest.permission.READ_MEDIA_IMAGES) == PackageManager.PERMISSION_GRANTED;
+    } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+        return true;
+    } else {
+        return ContextCompat.checkSelfPermission(this, Manifest.permission.WRITE_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED;
+    }
+}
+
+    private void saveBitmapToAlbum(Bitmap bitmap) {
+    if (bitmap == null) {
+        Toast.makeText(this, "二维码为空", Toast.LENGTH_SHORT).show();
+        return;
+    }
+    String displayName = "hehusuo_recover_qr_" + System.currentTimeMillis() + ".png";
+    try {
+        ContentValues values = new ContentValues();
+        values.put(MediaStore.Images.Media.DISPLAY_NAME, displayName);
+        values.put(MediaStore.Images.Media.MIME_TYPE, "image/png");
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            values.put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/呵护锁");
+        }
+        Uri uri = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values);
+        if (uri == null) {
+            Toast.makeText(this, "创建图片记录失败", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        OutputStream out = getContentResolver().openOutputStream(uri);
+        bitmap.compress(Bitmap.CompressFormat.PNG, 90, out);
+        out.close();
+        Toast.makeText(this, "✅ 已保存到相册", Toast.LENGTH_SHORT).show();
+    } catch (Exception e) {
+        e.printStackTrace();
+        Toast.makeText(this, "保存失败：" + e.getMessage(), Toast.LENGTH_LONG).show();
+    }
+}
+
+    
 
     private void openAutoStartSettings() {
         if (tryStartAutoStart(new Intent().setComponent(new ComponentName(
