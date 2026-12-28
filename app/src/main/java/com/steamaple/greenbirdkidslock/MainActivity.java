@@ -10,6 +10,7 @@ import android.provider.MediaStore;
 import android.graphics.Canvas;
 import android.graphics.Bitmap;
 import androidx.appcompat.app.AlertDialog;
+import android.content.ContentValues;
 import android.content.SharedPreferences;
 import android.app.job.JobScheduler;
 import android.app.job.JobInfo;
