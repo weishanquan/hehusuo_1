@@ -2909,6 +2909,30 @@ private void showQrRecoverDialog() {
             titleText.setTextColor(Color.parseColor("#D2691E"));
         }
     }
+
+    //运行状态检测方法（加入看门狗巡检）
+    private boolean isAccessibilityEnabled() {
+    // 总无障碍开关是否开启
+    int enabled = 0;
+    try {
+        enabled = android.provider.Settings.Secure.getInt(
+                getContentResolver(),
+                android.provider.Settings.Secure.ACCESSIBILITY_ENABLED);
+    } catch (Exception e) {
+        e.printStackTrace();
+    }
+    if (enabled != 1) return false;
+
+    // 本应用的服务是否在已启用列表中
+    String enabledServices = android.provider.Settings.Secure.getString(
+            getContentResolver(),
+            android.provider.Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
+    if (enabledServices == null) return false;
+
+    String myService = getPackageName() + "/" + KidsLockAccessibilityService.class.getCanonicalName();
+    return enabledServices.toLowerCase().contains(myService.toLowerCase());
+}
+
     
     private void refreshKeepAliveStatus() {
         if (tvBatteryWhiteListStatus == null || tvAutoBootStatus == null || tvGuardHeartbeatStatus == null) {
@@ -2944,6 +2968,17 @@ private void showQrRecoverDialog() {
         } else {
             tvGuardHeartbeatStatus.setText("守护服务：最近心跳在 " + diffMin + " 分钟前，可能已被系统清理");
         }
+        // ========== 新增：无障碍服务巡检与重连 ==========
+        if (isAccessibilityEnabled()) {
+            try {
+                Intent intent = new Intent();
+                intent.setAction("android.intent.action.BOOT_COMPLETED");
+                sendBroadcast(intent);
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        }
+    }
     }
 
     private boolean hasMediaSavePermission() {
