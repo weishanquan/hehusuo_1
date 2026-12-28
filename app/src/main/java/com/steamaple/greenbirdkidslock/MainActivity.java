@@ -2760,7 +2760,7 @@ private void saveBitmapToAlbum(Bitmap bitmap) {
         values.put(MediaStore.Images.Media.DISPLAY_NAME, displayName);
         values.put(MediaStore.Images.Media.MIME_TYPE, "image/png");
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            values.put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/呵护锁");
+            values.put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/呵护锁/");
         }
         Uri uri = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values);
         if (uri == null) {
