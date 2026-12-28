@@ -8,6 +8,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
 import android.os.Build;
+import android.provider.Settings;
 import android.util.Log;
 
 import androidx.core.app.NotificationCompat;
@@ -26,22 +27,28 @@ public class SecretCodeReceiver extends BroadcastReceiver {
         }
         Log.d(TAG, "收到暗码广播");
 
-        // 1. 先尝试直接唤起App（有前台服务+权限时会成功）
         boolean launchSuccess = false;
-        try {
-            Intent jumpAct = new Intent(context, SecretTransparentActivity.class);
-            jumpAct.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
-                    | Intent.FLAG_ACTIVITY_CLEAR_TOP
-                    | Intent.FLAG_ACTIVITY_SINGLE_TOP);
-            context.startActivity(jumpAct);
-            launchSuccess = true;
-            Log.d(TAG, "直接唤起Activity成功");
-        } catch (Exception e) {
-            e.printStackTrace();
-            Log.d(TAG, "直接唤起失败，走通知兜底");
+
+        // 有悬浮窗权限/后台弹出权限，直接尝试唤起
+        if (hasOverlayPermission(context)) {
+            try {
+                Intent jumpAct = new Intent(context, SecretTransparentActivity.class);
+                jumpAct.addFlags(
+                        Intent.FLAG_ACTIVITY_NEW_TASK
+                                | Intent.FLAG_ACTIVITY_CLEAR_TOP
+                                | Intent.FLAG_ACTIVITY_SINGLE_TOP
+                                | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT
+                );
+                context.startActivity(jumpAct);
+                launchSuccess = true;
+                Log.d(TAG, "直接唤起Activity成功");
+            } catch (Exception e) {
+                e.printStackTrace();
+                Log.d(TAG, "直接唤起失败，走通知兜底");
+            }
         }
 
-        // 2. 无论是否唤起成功，都发一条通知（保证用户一定能看到入口）
+        // 无论是否唤起成功，都发通知兜底
         createNotificationChannel(context);
         Intent clickIntent = new Intent(context, SecretTransparentActivity.class);
         clickIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
@@ -62,6 +69,14 @@ public class SecretCodeReceiver extends BroadcastReceiver {
 
         NotificationManager nm = (NotificationManager) context.getSystemService(Context.NOTIFICATION_SERVICE);
         nm.notify(NOTIFY_ID, builder.build());
+    }
+
+    // 判断是否有悬浮窗权限（后台弹页豁免条件）
+    private boolean hasOverlayPermission(Context context) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            return Settings.canDrawOverlays(context);
+        }
+        return true;
     }
 
     private void createNotificationChannel(Context context) {
