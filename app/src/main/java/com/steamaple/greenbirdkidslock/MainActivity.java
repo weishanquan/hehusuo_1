@@ -1,5 +1,6 @@
 package com.steamaple.greenbirdkidslock;
 
+import android.graphics.Paint;
 import androidx.annotation.NonNull;
 import androidx.core.content.ContextCompat;
 import androidx.core.app.ActivityCompat;
@@ -2725,7 +2726,7 @@ public class MainActivity extends AppCompatActivity {
             titleText.setTextColor(Color.parseColor("#D2691E"));
         }
     }
-// 生成二维码
+// 生成二维码（底部附带文字）
 private Bitmap buildQrBitmap(String content, int w, int h) {
     Map<EncodeHintType, Object> hints = new HashMap<>();
     hints.put(EncodeHintType.ERROR_CORRECTION, ErrorCorrectionLevel.M);
@@ -2733,20 +2734,40 @@ private Bitmap buildQrBitmap(String content, int w, int h) {
     try {
         BitMatrix bitMatrix = new MultiFormatWriter()
                 .encode(content, BarcodeFormat.QR_CODE, w, h, hints);
-        Bitmap bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
-        Canvas canvas = new Canvas(bmp);
-        canvas.drawColor(Color.WHITE);
+        // 先画二维码
+        Bitmap qrBmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
         for (int x = 0; x < w; x++) {
             for (int y = 0; y < h; y++) {
-                bmp.setPixel(x, y, bitMatrix.get(x, y) ? Color.BLACK : Color.WHITE);
+                qrBmp.setPixel(x, y, bitMatrix.get(x, y) ? Color.BLACK : Color.WHITE);
             }
         }
-        return bmp;
+
+        // 额外留出底部文字区域，高度 +80
+        int textHeight = 80;
+        Bitmap result = Bitmap.createBitmap(w, h + textHeight, Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(result);
+        canvas.drawColor(Color.WHITE);
+
+        // 绘制二维码在上半部分
+        canvas.drawBitmap(qrBmp, 0, 0, null);
+
+        // 绘制底部文字
+        Paint paint = new Paint();
+        paint.setColor(Color.parseColor("#333333"));
+        paint.setTextSize(36);
+        paint.setTextAlign(Paint.Align.CENTER);
+        paint.setAntiAlias(true);
+        String tip = "微信或浏览器扫描打开呵护锁";
+        canvas.drawText(tip, w / 2, h + 50, paint);
+
+        qrBmp.recycle();
+        return result;
     } catch (Exception e) {
         e.printStackTrace();
         return null;
     }
 }
+
 
 // 保存图片到相册
 private void saveBitmapToAlbum(Bitmap bitmap) {
