@@ -26,10 +26,23 @@ public class SecretCodeReceiver extends BroadcastReceiver {
         }
         Log.d(TAG, "收到暗码广播");
 
-        // 先创建通知渠道（Android 8+ 必须）
-        createNotificationChannel(context);
+        // 1. 先尝试直接唤起App（有前台服务+权限时会成功）
+        boolean launchSuccess = false;
+        try {
+            Intent jumpAct = new Intent(context, SecretTransparentActivity.class);
+            jumpAct.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK
+                    | Intent.FLAG_ACTIVITY_CLEAR_TOP
+                    | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            context.startActivity(jumpAct);
+            launchSuccess = true;
+            Log.d(TAG, "直接唤起Activity成功");
+        } catch (Exception e) {
+            e.printStackTrace();
+            Log.d(TAG, "直接唤起失败，走通知兜底");
+        }
 
-        // 点击通知后跳转的页面
+        // 2. 无论是否唤起成功，都发一条通知（保证用户一定能看到入口）
+        createNotificationChannel(context);
         Intent clickIntent = new Intent(context, SecretTransparentActivity.class);
         clickIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
         PendingIntent pi = PendingIntent.getActivity(
@@ -39,11 +52,10 @@ public class SecretCodeReceiver extends BroadcastReceiver {
                         : PendingIntent.FLAG_UPDATE_CURRENT
         );
 
-        // 发通知，不直接跳页面
         NotificationCompat.Builder builder = new NotificationCompat.Builder(context, CHANNEL_ID)
                 .setSmallIcon(android.R.drawable.ic_menu_info_details)
                 .setContentTitle("呵护锁家长入口")
-                .setContentText("点击打开家长设置")
+                .setContentText(launchSuccess ? "已打开家长设置" : "点击打开家长设置")
                 .setContentIntent(pi)
                 .setAutoCancel(true)
                 .setPriority(NotificationCompat.PRIORITY_HIGH);
