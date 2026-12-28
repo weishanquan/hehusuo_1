@@ -801,41 +801,6 @@
                             android:background="@drawable/btn_settings_bg"
                             android:textColor="@color/btn_text"/>
                     </LinearLayout>
-                    <!-- 扫码找回弹窗内容，默认隐藏，代码控制显示，二维码 -->
-<LinearLayout
-    android:id="@+id/layout_qr_dialog_content"
-    android:layout_width="wrap_content"
-    android:layout_height="wrap_content"
-    android:orientation="vertical"
-    android:gravity="center_horizontal"
-    android:padding="20dp"
-    android:visibility="gone">
-
-    <ImageView
-        android:id="@+id/iv_qr_code"
-        android:layout_width="240dp"
-        android:layout_height="240dp"
-        android:scaleType="fitCenter"/>
-
-    <TextView
-        android:id="@+id/tv_qr_save_tip"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="点击保存到相册"
-        android:textColor="#FF994400"
-        android:textSize="15sp"
-        android:layout_marginTop="12dp"/>
-
-    <TextView
-        android:id="@+id/tv_qr_desc"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="微信/浏览器扫描二维码即可打开App"
-        android:textColor="#FF606060"
-        android:textSize="14sp"
-        android:layout_marginTop="8dp"/>
-
-</LinearLayout>
                 </LinearLayout>
 
             </LinearLayout>
