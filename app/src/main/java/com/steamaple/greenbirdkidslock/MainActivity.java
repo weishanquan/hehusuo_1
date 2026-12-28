@@ -1,5 +1,7 @@
 package com.steamaple.greenbirdkidslock;
 
+import android.util.TypedValue;
+import android.view.LayoutInflater;
 import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel;
 import com.google.zxing.common.BitMatrix;
 import com.google.zxing.MultiFormatWriter;
