@@ -1,5 +1,14 @@
 package com.steamaple.greenbirdkidslock;
 
+import com.google.zxing.qrcode.decoder.ErrorCorrectionLevel;
+import com.google.zxing.common.BitMatrix;
+import com.google.zxing.MultiFormatWriter;
+import com.google.zxing.EncodeHintType;
+import com.google.zxing.BarcodeFormat;
+import android.widget.ImageView;
+import android.provider.MediaStore;
+import android.graphics.Canvas;
+import android.graphics.Bitmap;
 import androidx.appcompat.app.AlertDialog;
 import android.content.SharedPreferences;
 import android.app.job.JobScheduler;
@@ -45,6 +54,8 @@ import androidx.appcompat.app.AppCompatActivity;
 import org.json.JSONArray;
 import org.json.JSONObject;
 
+import java.util.Map;
+import java.util.HashMap;
 import java.io.BufferedReader;
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -199,6 +210,8 @@ public class MainActivity extends AppCompatActivity {
         refreshKeepAliveStatus();
         promptPermissionsIfNeeded();
         launchedGate = true;
+        Button btnOpenQr = findViewById(R.id.btn_open_qr);
+        btnOpenQr.setOnClickListener(v -> showQrRecoverDialog());
     }
 
     private void writeStartupCrash(Throwable t) {
@@ -2685,6 +2698,79 @@ public class MainActivity extends AppCompatActivity {
             titleText.setTextColor(Color.parseColor("#D2691E"));
         }
     }
+// 生成二维码
+private Bitmap buildQrBitmap(String content, int w, int h) {
+    Map<EncodeHintType, Object> hints = new HashMap<>();
+    hints.put(EncodeHintType.ERROR_CORRECTION, ErrorCorrectionLevel.M);
+    hints.put(EncodeHintType.CHARACTER_SET, "UTF-8");
+    try {
+        BitMatrix bitMatrix = new MultiFormatWriter()
+                .encode(content, BarcodeFormat.QR_CODE, w, h, hints);
+        Bitmap bmp = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888);
+        Canvas canvas = new Canvas(bmp);
+        canvas.drawColor(Color.WHITE);
+        for (int x = 0; x < w; x++) {
+            for (int y = 0; y < h; y++) {
+                bmp.setPixel(x, y, bitMatrix.get(x, y) ? Color.BLACK : Color.WHITE);
+            }
+        }
+        return bmp;
+    } catch (Exception e) {
+        e.printStackTrace();
+        return null;
+    }
+}
+
+// 保存图片到相册
+private void saveBitmapToAlbum(Bitmap bitmap) {
+    if (bitmap == null) {
+        Toast.makeText(this, "二维码生成失败", Toast.LENGTH_SHORT).show();
+        return;
+    }
+    String displayName = "hehusuo_recover_qr_" + System.currentTimeMillis() + ".png";
+    try {
+        ContentValues values = new ContentValues();
+        values.put(MediaStore.Images.Media.DISPLAY_NAME, displayName);
+        values.put(MediaStore.Images.Media.MIME_TYPE, "image/png");
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            values.put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/呵护锁");
+        }
+        Uri uri = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values);
+        if (uri == null) {
+            Toast.makeText(this, "保存失败", Toast.LENGTH_SHORT).show();
+            return;
+        }
+        OutputStream out = getContentResolver().openOutputStream(uri);
+        bitmap.compress(Bitmap.CompressFormat.PNG, 90, out);
+        out.close();
+        Toast.makeText(this, "已保存到相册", Toast.LENGTH_SHORT).show();
+    } catch (Exception e) {
+        e.printStackTrace();
+        Toast.makeText(this, "保存失败：" + e.getMessage(), Toast.LENGTH_SHORT).show();
+    }
+}
+
+// 打开【扫码找回入口】弹窗，替换你原来打开这个弹窗的旧代码
+private void showQrRecoverDialog() {
+    View dialogView = getLayoutInflater().inflate(R.layout.activity_main, null)
+            .findViewById(R.id.layout_qr_dialog_content);
+    ImageView ivQr = dialogView.findViewById(R.id.iv_qr_code);
+    TextView tvSaveTip = dialogView.findViewById(R.id.tv_qr_save_tip);
+    String qrUrl = "https://hehusuo.com/hehusuo/open.html";
+    Bitmap qrBmp = buildQrBitmap(qrUrl, 480, 480);
+    ivQr.setImageBitmap(qrBmp);
+
+    // 点击二维码 或者 文字都保存
+    View.OnClickListener saveClick = v -> saveBitmapToAlbum(qrBmp);
+    ivQr.setOnClickListener(saveClick);
+    tvSaveTip.setOnClickListener(saveClick);
+
+    new androidx.appcompat.app.AlertDialog.Builder(this)
+            .setTitle("扫码找回入口")
+            .setView(dialogView)
+            .setPositiveButton("确定", (d, w) -> d.dismiss())
+            .show();
+}
 
 
     /**
