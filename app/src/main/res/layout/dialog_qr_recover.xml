@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:gravity="center_horizontal"
+    android:padding="20dp">
+
+    <ImageView
+        android:id="@+id/iv_qr_code"
+        android:layout_width="240dp"
+        android:layout_height="240dp"
+        android:scaleType="fitCenter"/>
+
+    <TextView
+        android:id="@+id/tv_qr_save_tip"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="点击保存到相册"
+        android:textColor="#FF994400"
+        android:textSize="15sp"
+        android:layout_marginTop="12dp"/>
+
+    <TextView
+        android:id="@+id/tv_qr_desc"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:text="微信/浏览器扫描二维码即可打开App"
+        android:textColor="#FF606060"
+        android:textSize="14sp"
+        android:layout_marginTop="8dp"/>
+
+</LinearLayout>
