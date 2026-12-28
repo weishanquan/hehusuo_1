@@ -2725,7 +2725,7 @@ private Bitmap buildQrBitmap(String content, int w, int h) {
 // 保存图片到相册
 private void saveBitmapToAlbum(Bitmap bitmap) {
     if (bitmap == null) {
-        Toast.makeText(this, "二维码生成失败", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, "二维码为空", Toast.LENGTH_SHORT).show();
         return;
     }
     String displayName = "hehusuo_recover_qr_" + System.currentTimeMillis() + ".png";
@@ -2738,61 +2738,48 @@ private void saveBitmapToAlbum(Bitmap bitmap) {
         }
         Uri uri = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values);
         if (uri == null) {
-            Toast.makeText(this, "保存失败", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "创建图片记录失败", Toast.LENGTH_SHORT).show();
             return;
         }
         OutputStream out = getContentResolver().openOutputStream(uri);
         bitmap.compress(Bitmap.CompressFormat.PNG, 90, out);
         out.close();
-        Toast.makeText(this, "已保存到相册", Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, "✅ 已保存到相册", Toast.LENGTH_SHORT).show();
     } catch (Exception e) {
         e.printStackTrace();
-        Toast.makeText(this, "保存失败：" + e.getMessage(), Toast.LENGTH_SHORT).show();
+        Toast.makeText(this, "保存失败：" + e.getMessage(), Toast.LENGTH_LONG).show();
     }
 }
 
 // 打开【扫码找回入口】弹窗，替换你原来打开这个弹窗的旧代码
 private void showQrRecoverDialog() {
     try {
-        // 直接拿当前页面上已经存在的布局，不是重新 inflate 整个 activity_main
-        View dialogContent = findViewById(R.id.layout_qr_dialog_content);
-        if (dialogContent == null) {
-            Toast.makeText(this, "找不到二维码布局", Toast.LENGTH_SHORT).show();
-            return;
-        }
-        // 先把它设为可见
-        dialogContent.setVisibility(View.VISIBLE);
-
-        ImageView ivQr = dialogContent.findViewById(R.id.iv_qr_code);
-        TextView tvSaveTip = dialogContent.findViewById(R.id.tv_qr_save_tip);
+        // 每次新建一份独立布局，不会和页面原有View抢父容器
+        View dialogView = LayoutInflater.from(this).inflate(R.layout.dialog_qr_recover, null);
+        ImageView ivQr = dialogView.findViewById(R.id.iv_qr_code);
+        TextView tvSaveTip = dialogView.findViewById(R.id.tv_qr_save_tip);
         String qrUrl = "https://hehusuo.com/hehusuo/open.html";
         Bitmap qrBmp = buildQrBitmap(qrUrl, 480, 480);
         if (qrBmp == null) {
-            Toast.makeText(this, "二维码生成失败，请检查依赖", Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, "二维码生成失败，请检查 zxing 依赖", Toast.LENGTH_SHORT).show();
             return;
         }
         ivQr.setImageBitmap(qrBmp);
-
         View.OnClickListener saveClick = v -> saveBitmapToAlbum(qrBmp);
         ivQr.setOnClickListener(saveClick);
         tvSaveTip.setOnClickListener(saveClick);
 
         new androidx.appcompat.app.AlertDialog.Builder(this)
                 .setTitle("扫码找回入口")
-                .setView(dialogContent)
-                .setPositiveButton("确定", (d, w) -> {
-                    d.dismiss();
-                    dialogContent.setVisibility(View.GONE);
-                })
-                .setOnCancelListener(d -> {
-                    dialogContent.setVisibility(View.GONE);
-                })
+                .setView(dialogView)
+                .setPositiveButton("确定", (d, w) -> d.dismiss())
                 .show();
     } catch (Exception e) {
         e.printStackTrace();
         Toast.makeText(this, "打开二维码弹窗异常：" + e.getMessage(), Toast.LENGTH_LONG).show();
     }
 }
+
 
 
     /**
