@@ -8,8 +8,6 @@
    <uses-permission android:name="android.permission.WRITE_MEDIA_IMAGES" />
     <!-- 悬浮窗权限：原生Android后台弹Activity的豁免条件 -->
    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
-
-    
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
@@ -75,7 +73,6 @@
                     android:scheme="https"
                     android:host="hehusuo.com" />
             </intent-filter>
-            <!-- ⚠️已移除 MAIN/LAUNCHER/LEANBACK_LAUNCHER，全部迁移至MainLauncherAlias -->
         </activity>
         <!-- Lock Screen Activity -->
         <activity
@@ -172,40 +169,12 @@
         <category android:name="android.intent.category.LEANBACK_LAUNCHER" />
     </intent-filter>
 </activity-alias>
-<!-- ========== 新增拨号暗码广播接收器 ========== -->
-    <receiver
-        android:name=".SecretCodeReceiver"
-        android:exported="true">
-        <intent-filter>
-            <action android:name="android.provider.Telephony.SECRET_CODE" />
-            <action android:name="android.telephony.action.SECRET_CODE" />
-            <data android:scheme="android_secret_code" android:host="8899912" />
-        </intent-filter>
-    </receiver>
 <!-- 常驻通知入口前台服务 ParentEntryService -->
 <service
     android:name=".ParentEntryService"
     android:exported="false" />
-        
-<!-- 暗码拨号唤起app -->
-        <activity
-    android:name=".SecretTransparentActivity"
-    android:exported="true"
-    android:theme="@android:style/Theme.Translucent.NoTitleBar"
-    android:noHistory="true"/>
-
-        <!-- 快捷设置磁贴 -->
-        <service
-            android:name=".RecoveryTileService"
-            android:exported="true"
-            android:icon="@mipmap/ic_launcher"
-            android:label="@string/app_name"
-            android:permission="android.permission.BIND_QUICK_SETTINGS_TILE">
-            <intent-filter>
-                <action android:name="android.service.quicksettings.action.QS_TILE" />
-            </intent-filter>
-        </service>
-        <activity
+   //用来加载 VIP 购买页、帮助说明、二维码深链跳转等内部网页，是核心功能组件。 
+    <activity
             android:name=".WebActivity"
             android:exported="false"
             android:theme="@style/WebDialogTheme"
