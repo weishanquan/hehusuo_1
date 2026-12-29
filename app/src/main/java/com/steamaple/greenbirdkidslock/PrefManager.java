@@ -393,12 +393,31 @@ public String getDeviceId() {
         prefs.edit().putString(KEY_MASTERY, m.toString()).apply();
     }
 
-    public void setHomeAliasEnabled(Context context, boolean enabled) {
-        ComponentName alias = new ComponentName(context, "com.steamaple.greenbirdkidslock.LockScreenHome");
-        PackageManager pm = context.getPackageManager();
-        int state = enabled ? PackageManager.COMPONENT_ENABLED_STATE_ENABLED : PackageManager.COMPONENT_ENABLED_STATE_DISABLED;
+/**
+ * 控制桌面图标显示/隐藏
+ * @param context 上下文
+ * @param show true=显示桌面图标，false=隐藏桌面图标
+ */
+public void setHomeAliasEnabled(Context context, boolean show) {
+    PackageManager pm = context.getPackageManager();
+    // 只操作桌面启动别名组件，不要碰主Activity、服务、广播
+    ComponentName alias = new ComponentName(
+            context,
+            "com.steamaple.greenbirdkidslock.MainLauncherAlias"
+    );
+
+    int state = show
+            ? PackageManager.COMPONENT_ENABLED_STATE_ENABLED
+            : PackageManager.COMPONENT_ENABLED_STATE_DISABLED;
+
+    try {
+        // 关键：加上 DONT_KILL_APP，切换图标时不杀死应用进程
         pm.setComponentEnabledSetting(alias, state, PackageManager.DONT_KILL_APP);
+    } catch (Exception e) {
+        e.printStackTrace();
     }
+}
+
 
     // ==================== 试用期：服务端优先 + 本地兜底（已删除外部隐藏文件读写） ====================
 
