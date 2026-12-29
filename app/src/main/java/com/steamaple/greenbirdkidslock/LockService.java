@@ -72,9 +72,10 @@ public class LockService extends Service {
         super.onCreate();
         sInstance = this;
         pref = new PrefManager(this);
+        // 服务创建时提前建好通知渠道，保证startForeground不会报错
+        createNotificationChannel();
         handler = new Handler(Looper.getMainLooper());
         windowManager = (WindowManager) getSystemService(Context.WINDOW_SERVICE);
-        createNotificationChannel();
         Log.i(TAG, "LockService created");
     }
 
@@ -155,12 +156,20 @@ public class LockService extends Service {
     
  @Override
 public int onStartCommand(Intent intent, int flags, int startId) {
+    // ====================== 核心优化1：入口第一时间启动前台 ======================
     // 无论是否重建、intent 是否为空，都优先启动前台服务，保证进程优先级
     startForeground(NOTIFICATION_ID, buildNotification());
 
     // 写入心跳时间
     SharedPreferences sp = getSharedPreferences(MainActivity.SP_NAME, MODE_PRIVATE);
     sp.edit().putLong(MainActivity.KEY_LAST_HEARTBEAT, System.currentTimeMillis()).apply();
+
+    // ====================== 核心优化2：启动后自动重连无障碍 ======================
+        // 检测到用户已开无障碍开关时，主动触发系统重绑定，解决低版本进程重启后无障碍未生效
+        if (isAccessibilityEnabled()) {
+            triggerAccessibilityRebind();
+            Log.d(TAG, "服务启动，触发无障碍服务重连");
+        }
 
     // 【修复】服务内的 action 必须在这里处理：
     // 原先写在已废弃的 Service.onStart() 里，而本类重写 onStartCommand 时没有调用
@@ -230,6 +239,23 @@ public void onTaskRemoved(Intent rootIntent) {
     super.onTaskRemoved(rootIntent);
     Log.i(TAG, "用户划掉任务，尝试重启服务自救");
 
+    // 用AlarmManager延时启动服务，链路最短，绕开进程被杀前的时间窗口限制
+        Intent restartIntent = new Intent(this, LockService.class);
+        restartIntent.putExtra("action", "restart_from_task_remove");
+        int piFlags = Build.VERSION.SDK_INT >= Build.VERSION_CODES.M
+                ? PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+                : PendingIntent.FLAG_UPDATE_CURRENT;
+        PendingIntent pi = PendingIntent.getService(this, 1001, restartIntent, piFlags);
+
+        AlarmManager am = (AlarmManager) getSystemService(ALARM_SERVICE);
+        if (am != null) {
+            // 2秒后重启，避开系统查杀高峰期
+            am.set(AlarmManager.RTC_WAKEUP, System.currentTimeMillis() + 2000, pi);
+        }
+
+        stopSelf();
+    }
+
     // 发送延时广播，触发服务重启
     Intent restartIntent = new Intent();
     restartIntent.setComponent(new ComponentName(this, BootReceiver.class));
@@ -250,7 +276,42 @@ public void onTaskRemoved(Intent rootIntent) {
     // 停止当前服务，等待重建
     stopSelf();
 }
+// ====================== 无障碍工具方法 ======================
+    /**
+     * 检测本应用无障碍服务开关是否已被用户手动开启
+     */
+    private boolean isAccessibilityEnabled() {
+        int enabled = 0;
+        try {
+            enabled = Settings.Secure.getInt(
+                    getContentResolver(),
+                    Settings.Secure.ACCESSIBILITY_ENABLED);
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+        if (enabled != 1) return false;
 
+        String services = Settings.Secure.getString(
+                getContentResolver(),
+                Settings.Secure.ENABLED_ACCESSIBILITY_SERVICES);
+        if (services == null) return false;
+
+        String myService = getPackageName() + "/.KidsLockAccessibilityService";
+        return services.toLowerCase().contains(myService.toLowerCase());
+    }
+
+    /**
+     * 触发系统重新扫描并绑定无障碍服务（温和触发，符合系统规则）
+     */
+    private void triggerAccessibilityRebind() {
+        try {
+            Intent intent = new Intent(Intent.ACTION_PACKAGE_CHANGED);
+            intent.setData(Uri.parse("package:" + getPackageName()));
+            sendBroadcast(intent);
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
 
     // ==================== 计时模式 ====================
 
@@ -591,7 +652,6 @@ public void onTaskRemoved(Intent rootIntent) {
             return super.dispatchKeyEvent(event);
         }
     }
-
         /**
      * 检测守护服务是否正在运行
      */
@@ -605,6 +665,3 @@ public void onTaskRemoved(Intent rootIntent) {
         return false;
     }
 }
-
-
-
