@@ -171,20 +171,22 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
-        try {
-            super.onCreate(savedInstanceState);
-            onCreateSafe(savedInstanceState);
-        } catch (Throwable t) {
-            writeStartupCrash(t);
-            showStartupCrash(t);
+    try {
+        super.onCreate(savedInstanceState);
+        onCreateSafe(savedInstanceState);
+
+        // ========== 新增：正常启动时拉起前台常驻服务 ==========
+        Intent serviceIntent = new Intent(this, LockService.class);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            startForegroundService(serviceIntent);
+        } else {
+            startService(serviceIntent);
         }
-    }
-    // ========== 新增：打开App即启动常驻前台服务 ==========
-    Intent serviceIntent = new Intent(this, LockService.class);
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-        startForegroundService(serviceIntent);
-    } else {
-        startService(serviceIntent);
+
+    } catch (Throwable t) {
+        // catch 里只保留原有的崩溃处理逻辑
+        writeStartupCrash(t);
+        showStartupCrash(t);
     }
 }
 
