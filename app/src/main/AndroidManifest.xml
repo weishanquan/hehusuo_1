@@ -113,6 +113,9 @@
                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
                 <!-- 新增：服务自救重启广播 -->
                <action android:name="com.steamaple.hehusuo.RESTART_SERVICE" />
+                <!-- 新增：系统心跳拉活 -->
+               <action android:name="android.intent.action.SCREEN_ON" />
+               <action android:name="android.intent.action.TIME_TICK" />
                <!-- 新增：包广播必须带 scheme，否则收不到替换事件 -->
                 <data android:scheme="package" />
             </intent-filter>
