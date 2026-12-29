@@ -144,72 +144,75 @@ public class LockService extends Service {
     }
 
     
-    @Override
-    public int onStartCommand(Intent intent, int flags, int startId) {
-        startForeground(NOTIFICATION_ID, buildNotification());
-        
-        // 写入心跳时间
-        SharedPreferences sp = getSharedPreferences(MainActivity.SP_NAME, MODE_PRIVATE);
-        sp.edit().putLong(MainActivity.KEY_LAST_HEARTBEAT, System.currentTimeMillis()).apply();
+ @Override
+public int onStartCommand(Intent intent, int flags, int startId) {
+    // 无论是否重建、intent 是否为空，都优先启动前台服务，保证进程优先级
+    startForeground(NOTIFICATION_ID, buildNotification());
 
-        // 【修复】服务内的 action 必须在这里处理：
-        // 原先写在已废弃的 Service.onStart() 里，而本类重写 onStartCommand 时没有调用
-        // super.onStartCommand()，系统根本不会回调 onStart，导致
-        // ACTION_UNLOCK / ACTION_FREE_WINDOW 永远收不到。
-        String action = intent != null ? intent.getAction() : null;
-        if ("com.steamaple.greenbirdkidslock.ACTION_UNLOCK".equals(action)) {
-            unlockAndStop();
-            return START_NOT_STICKY;
-        }
+    // 写入心跳时间
+    SharedPreferences sp = getSharedPreferences(MainActivity.SP_NAME, MODE_PRIVATE);
+    sp.edit().putLong(MainActivity.KEY_LAST_HEARTBEAT, System.currentTimeMillis()).apply();
 
-               if ("com.steamaple.greenbirdkidslock.ACTION_ACCESSIBILITY_RETURN".equals(action)) {
-            String packageName = intent != null ? intent.getStringExtra("package_name") : null;
-            handleForegroundPackageChanged(packageName);
+    // 【修复】服务内的 action 必须在这里处理：
+    // 原先写在已废弃的 Service.onStart() 里，而本类重写 onStartCommand 时没有调用
+    // super.onStartCommand()，系统根本不会回调 onStart，导致
+    // ACTION_UNLOCK / ACTION_FREE_WINDOW 永远收不到。
+    String action = intent != null ? intent.getAction() : null;
 
-            // 服务原本已经在前台运行，返回 START_STICKY 即可。
-            return START_STICKY;
-        }
+    if ("com.steamaple.greenbirdkidslock.ACTION_UNLOCK".equals(action)) {
+        unlockAndStop();
+        // 解锁后主动停止服务，不需要粘性重建
+        return START_NOT_STICKY;
+    }
 
-        
-        if ("com.steamaple.greenbirdkidslock.ACTION_FREE_WINDOW".equals(action)) {
-            // 隐藏悬浮窗；非锁屏且计时活跃 → 进入自由窗口计时
-            hideOverlay();
-            if (!pref.isLocked() && pref.isTimerActive()) {
-                startTicking();
-            }
-            updateNotification();
-            return START_STICKY;
-        }
-
-        // 已锁屏 → 进入锁屏守护模式
-        if (pref.isLocked()) {
-            Log.i(TAG, "Device locked, starting lock watchdog");
-            startWatchdog();
-            if (!lockScreenVisible && !LockScreenActivity.isShowing()) {
-                showOverlayIfPermitted();
-            }
-            return START_STICKY;
-        }
-
-        // 计时器未激活 → 停止服务
-        if (!pref.isTimerActive()) {
-            Log.i(TAG, "Timer not active, stopping service");
-            stopForeground(true);
-            stopSelf();
-            return START_NOT_STICKY;
-        }
-
-        // 如果已经超时，直接锁屏
-        if (pref.isTimerExpired()) {
-            Log.i(TAG, "Timer expired, locking now");
-            triggerLock();
-            return START_STICKY;
-        }
-
-        // 开始计时循环
-        startTicking();
+    if ("com.steamaple.greenbirdkidslock.ACTION_ACCESSIBILITY_RETURN".equals(action)) {
+        String packageName = intent != null ? intent.getStringExtra("package_name") : null;
+        handleForegroundPackageChanged(packageName);
+        // 服务原本已经在前台运行，返回 START_STICKY 即可。
         return START_STICKY;
     }
+
+    if ("com.steamaple.greenbirdkidslock.ACTION_FREE_WINDOW".equals(action)) {
+        // 隐藏悬浮窗；非锁屏且计时活跃 → 进入自由窗口计时
+        hideOverlay();
+        if (!pref.isLocked() && pref.isTimerActive()) {
+            startTicking();
+        }
+        updateNotification();
+        return START_STICKY;
+    }
+
+    // ========== 以下为无 action / 进程重建时的状态恢复逻辑 ==========
+
+    // 已锁屏 → 进入锁屏守护模式
+    if (pref.isLocked()) {
+        Log.i(TAG, "Device locked, starting lock watchdog");
+        startWatchdog();
+        if (!lockScreenVisible && !LockScreenActivity.isShowing()) {
+            showOverlayIfPermitted();
+        }
+        return START_STICKY;
+    }
+
+    // 计时器未激活 → 停止服务
+    if (!pref.isTimerActive()) {
+        Log.i(TAG, "Timer not active, stopping service");
+        stopForeground(true);
+        stopSelf();
+        return START_NOT_STICKY;
+    }
+
+    // 如果已经超时，直接锁屏
+    if (pref.isTimerExpired()) {
+        Log.i(TAG, "Timer expired, locking now");
+        triggerLock();
+        return START_STICKY;
+    }
+
+    // 开始计时循环
+    startTicking();
+    return START_STICKY;
+}
 
     // ==================== 计时模式 ====================
 
