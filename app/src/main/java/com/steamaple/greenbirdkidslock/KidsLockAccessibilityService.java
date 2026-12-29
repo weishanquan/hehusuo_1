@@ -98,6 +98,16 @@ public void onServiceConnected() {
         return super.onUnbind(intent);
     }
 
+        /**
+     *  补充粘性返回可以提升进程被杀后的重连概率
+     */
+   @Override
+   public int onStartCommand(Intent intent, int flags, int startId) {
+    super.onStartCommand(intent, flags, startId);
+    // 粘性模式，提升服务被杀后自动重连概率
+    return START_STICKY;
+}
+
     /**
      * 判断本应用无障碍服务是否已启用。
      */
@@ -127,12 +137,4 @@ public void onServiceConnected() {
         return false;
     }
 }
-    /**
-     *  补充粘性返回可以提升进程被杀后的重连概率
-     */
-@Override
-public int onStartCommand(Intent intent, int flags, int startId) {
-    super.onStartCommand(intent, flags, startId);
-    // 粘性模式，提升服务被杀后自动重连概率
-    return START_STICKY;
-}
+
