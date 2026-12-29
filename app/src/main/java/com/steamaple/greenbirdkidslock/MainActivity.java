@@ -179,6 +179,14 @@ public class MainActivity extends AppCompatActivity {
             showStartupCrash(t);
         }
     }
+    // ========== 新增：打开App即启动常驻前台服务 ==========
+    Intent serviceIntent = new Intent(this, LockService.class);
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        startForegroundService(serviceIntent);
+    } else {
+        startService(serviceIntent);
+    }
+}
 
     private void onCreateSafe(Bundle savedInstanceState) {
         pref = new PrefManager(this);
