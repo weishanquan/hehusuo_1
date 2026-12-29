@@ -549,6 +549,38 @@ public void onTaskRemoved(Intent rootIntent) {
         super.onDestroy();
     }
 
+    /**
+     * 从最近任务划掉应用时的回调。
+     * 在系统杀死进程前做最后一次自救，尝试重启服务。
+     */
+
+    @Override
+   public void onTaskRemoved(Intent rootIntent) {
+    super.onTaskRemoved(rootIntent);
+    Log.i(TAG, "用户划掉任务，尝试重启服务自救");
+
+    // 发送延时广播，触发服务重启
+    Intent restartIntent = new Intent();
+    restartIntent.setComponent(new ComponentName(this, BootReceiver.class));
+    restartIntent.setAction("com.steamaple.hehusuo.RESTART_SERVICE");
+    PendingIntent pi = PendingIntent.getBroadcast(
+            this, 0, restartIntent,
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.M
+                    ? PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+                    : PendingIntent.FLAG_UPDATE_CURRENT
+    );
+
+    AlarmManager am = (AlarmManager) getSystemService(ALARM_SERVICE);
+    if (am != null) {
+        // 3秒后触发重启，避开系统查杀高峰期
+        am.set(AlarmManager.RTC_WAKEUP, System.currentTimeMillis() + 3000, pi);
+    }
+
+    // 停止当前服务，等待重建
+    stopSelf();
+}
+
+
     @Override
     public IBinder onBind(Intent intent) {
         return null;
