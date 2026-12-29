@@ -88,6 +88,17 @@ public class BootReceiver extends BroadcastReceiver {
 
         // 仅开机事件执行锁屏逻辑
         if (isBoot) {
+            // ========== 新增：开机先启动常驻前台服务 ==========
+    try {
+        Intent serviceIntent = new Intent(context, LockService.class);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            context.startForegroundService(serviceIntent);
+        } else {
+            context.startService(serviceIntent);
+        }
+    } catch (Exception e) {
+        Log.e(TAG, "开机启动前台服务失败", e);
+    }
             PrefManager pref = new PrefManager(context);
             if (!pref.isChildMode()) {
                 Log.i(TAG, "家长模式，开机不弹锁屏");
