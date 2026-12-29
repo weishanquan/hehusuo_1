@@ -1,5 +1,9 @@
 package com.steamaple.greenbirdkidslock;
 
+
+import android.app.AlarmManager;
+import android.app.PendingIntent;
+import android.content.ComponentName;
 import android.content.SharedPreferences;
 import android.app.ActivityManager;
 import android.app.Notification;
@@ -219,37 +223,29 @@ public int onStartCommand(Intent intent, int flags, int startId) {
 @Override
 public void onTaskRemoved(Intent rootIntent) {
     super.onTaskRemoved(rootIntent);
-    Log.i(TAG, "用户划掉了最近任务，尝试保活恢复");
+    Log.i(TAG, "用户划掉任务，尝试重启服务自救");
 
-    // 1. 如果处于锁屏/计时中，发送一次广播触发看门狗重连
-    try {
-        Intent restartIntent = new Intent();
-        restartIntent.setPackage(getPackageName());
-        restartIntent.setAction("com.steamaple.greenbirdkidslock.ACTION_RESTART_SERVICE");
-        sendBroadcast(restartIntent);
-    } catch (Exception e) {
-        e.printStackTrace();
+    // 发送延时广播，触发服务重启
+    Intent restartIntent = new Intent();
+    restartIntent.setComponent(new ComponentName(this, BootReceiver.class));
+    restartIntent.setAction("com.steamaple.hehusuo.RESTART_SERVICE");
+    PendingIntent pi = PendingIntent.getBroadcast(
+            this, 0, restartIntent,
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.M
+                    ? PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+                    : PendingIntent.FLAG_UPDATE_CURRENT
+    );
+
+    AlarmManager am = (AlarmManager) getSystemService(ALARM_SERVICE);
+    if (am != null) {
+        // 3秒后触发重启，避开系统查杀高峰期
+        am.set(AlarmManager.RTC_WAKEUP, System.currentTimeMillis() + 3000, pi);
     }
 
-    // 2. 延迟后重新启动服务（温和兜底，不保证所有ROM都生效）
-    try {
-        android.os.Handler handler = new android.os.Handler(android.os.Looper.getMainLooper());
-        handler.postDelayed(() -> {
-            try {
-                Intent service = new Intent(this, LockService.class);
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                    startForegroundService(service);
-                } else {
-                    startService(service);
-                }
-            } catch (Exception e) {
-                e.printStackTrace();
-            }
-        }, 1000);
-    } catch (Exception e) {
-        e.printStackTrace();
-    }
+    // 停止当前服务，等待重建
+    stopSelf();
 }
+
 
     // ==================== 计时模式 ====================
 
@@ -547,43 +543,6 @@ public void onTaskRemoved(Intent rootIntent) {
         hideOverlay();
         Log.i(TAG, "LockService destroyed");
         super.onDestroy();
-    }
-
-    /**
-     * 从最近任务划掉应用时的回调。
-     * 在系统杀死进程前做最后一次自救，尝试重启服务。
-     */
-
-    @Override
-   public void onTaskRemoved(Intent rootIntent) {
-    super.onTaskRemoved(rootIntent);
-    Log.i(TAG, "用户划掉任务，尝试重启服务自救");
-
-    // 发送延时广播，触发服务重启
-    Intent restartIntent = new Intent();
-    restartIntent.setComponent(new ComponentName(this, BootReceiver.class));
-    restartIntent.setAction("com.steamaple.hehusuo.RESTART_SERVICE");
-    PendingIntent pi = PendingIntent.getBroadcast(
-            this, 0, restartIntent,
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.M
-                    ? PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
-                    : PendingIntent.FLAG_UPDATE_CURRENT
-    );
-
-    AlarmManager am = (AlarmManager) getSystemService(ALARM_SERVICE);
-    if (am != null) {
-        // 3秒后触发重启，避开系统查杀高峰期
-        am.set(AlarmManager.RTC_WAKEUP, System.currentTimeMillis() + 3000, pi);
-    }
-
-    // 停止当前服务，等待重建
-    stopSelf();
-}
-
-
-    @Override
-    public IBinder onBind(Intent intent) {
-        return null;
     }
 
     // ==================== 悬浮窗内部视图 ====================
