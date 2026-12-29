@@ -213,7 +213,6 @@ public int onStartCommand(Intent intent, int flags, int startId) {
     startTicking();
     return START_STICKY;
 }
-    ```
 // ======================================================
 // 新增 onTaskRemoved 兜底方法，做最后一次保活尝试，一定程度提升国产 ROM 上的存活率
 // ======================================================
