@@ -29,7 +29,6 @@ import android.widget.FrameLayout;
 
 import androidx.core.app.NotificationCompat;
 
-
 /**
  * 前台服务，三种工作：
  * 1. 计时模式：每秒检查观看时长，到时间触发锁屏。
@@ -39,30 +38,33 @@ import androidx.core.app.NotificationCompat;
  * 悬浮窗是解决 Android 10+ 后台启动 Activity 受限的核心方案：
  * 孩子在桌面看到的不是普通桌面，而是一个半透明覆盖层，
  * 点击/遥控确定后会打开锁屏 Activity（带用户交互，系统不拦截）。
+ *
+ * 【保活增强】纯前台服务级保活，不依赖无障碍权限：
+ * - 入口第一时间启动前台，拉满进程优先级
+ * - 划掉任务后闹钟延时自救重启
+ * - 系统闹钟级心跳巡检，异常自动恢复
  */
 public class LockService extends Service {
-
     private static final String TAG = "LockService";
     private static final String CHANNEL_ID = "kids_lock_timer";
     private static final int NOTIFICATION_ID = 1001;
+    /** 保活心跳请求码 */
+    private static final int HEARTBEAT_REQUEST_CODE = 2001;
 
     /** 供锁屏 Activity 通知“答题界面是否在前台”，避免悬浮窗盖住答题页。 */
     private static LockService sInstance;
     private boolean lockScreenVisible = false;
-
     private PrefManager pref;
     private Handler handler;
     private Runnable tickRunnable;
     private Runnable watchdogRunnable;
-
     private WindowManager windowManager;
     private View overlayView;
+
     /** 自动拉起答题界面的节流时间，避免每 800ms 重复 startActivity 造成闪烁。 */
     private long lastPullMs = 0;
-
     /** 无障碍事件连续触发时，避免频繁拉答题页和重复显示悬浮窗。 */
-     private long lastAccessibilityReturnMs = 0;
-
+    private long lastAccessibilityReturnMs = 0;
 
     @Override
     public void onCreate() {
@@ -78,8 +80,8 @@ public class LockService extends Service {
 
     @Override
     public IBinder onBind(Intent intent) {
-       return null;
-   }
+        return null;
+    }
 
     /**
      * 锁屏答题界面前台状态变化：
@@ -97,7 +99,7 @@ public class LockService extends Service {
         }
     }
 
-       /**
+    /**
      * 无障碍服务检测到前台应用变化后调用。
      *
      * 注意：这里只做“已锁屏状态下的辅助返回”，不会读取屏幕内容，
@@ -106,12 +108,10 @@ public class LockService extends Service {
     public static void onForegroundPackageChanged(
             Context context, String packageName) {
         if (context == null || packageName == null) return;
-
         Context appContext = context.getApplicationContext();
         Intent intent = new Intent(appContext, LockService.class);
         intent.setAction("com.steamaple.greenbirdkidslock.ACTION_ACCESSIBILITY_RETURN");
         intent.putExtra("package_name", packageName);
-
         try {
             if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
                 appContext.startForegroundService(intent);
@@ -128,133 +128,132 @@ public class LockService extends Service {
      */
     private void handleForegroundPackageChanged(String packageName) {
         if (pref == null) return;
-
         // 家长模式、未锁定、答题页正在显示时不干预。
         if (!pref.isChildMode() || !pref.isLocked()) return;
         if (lockScreenVisible || LockScreenActivity.isShowing()) return;
-
         if (packageName == null || getPackageName().equals(packageName)) {
             return;
         }
-
         long now = System.currentTimeMillis();
         if (now - lastAccessibilityReturnMs < 1200) {
             return;
         }
         lastAccessibilityReturnMs = now;
-
         Log.i(TAG, "无障碍检测到切换应用：" + packageName + "，尝试返回答题页");
-
         // 先尝试直接拉起答题页；后台启动被系统拦截时，由悬浮窗兜底。
         startLockScreenActivity();
         showOverlayIfPermitted();
     }
 
-    
- @Override
-public int onStartCommand(Intent intent, int flags, int startId) {
-    // ====================== 核心优化1：入口第一时间启动前台 ======================
-    // 无论是否重建、intent 是否为空，都优先启动前台服务，保证进程优先级
-    startForeground(NOTIFICATION_ID, buildNotification());
+    @Override
+    public int onStartCommand(Intent intent, int flags, int startId) {
+        // ====================== 保活核心1：入口第一时间启动前台 ======================
+        // 无论是否重建、intent 是否为空，都优先启动前台服务，保证进程优先级
+        startForeground(NOTIFICATION_ID, buildNotification());
 
-    // 写入心跳时间
-    SharedPreferences sp = getSharedPreferences(MainActivity.SP_NAME, MODE_PRIVATE);
-    sp.edit().putLong(MainActivity.KEY_LAST_HEARTBEAT, System.currentTimeMillis()).apply();
+        // 写入心跳时间
+        SharedPreferences sp = getSharedPreferences(MainActivity.SP_NAME, MODE_PRIVATE);
+        sp.edit().putLong(MainActivity.KEY_LAST_HEARTBEAT, System.currentTimeMillis()).apply();
 
-    // ====================== 核心优化2：启动后自动重连无障碍 ======================
+        // ====================== 保活核心2：启动保活心跳 ======================
+        startHeartbeat();
+
+        // ====================== 核心优化3：启动后自动重连无障碍 ======================
         // 检测到用户已开无障碍开关时，主动触发系统重绑定，解决低版本进程重启后无障碍未生效
         if (isAccessibilityEnabled()) {
             triggerAccessibilityRebind();
             Log.d(TAG, "服务启动，触发无障碍服务重连");
         }
 
-    // 【修复】服务内的 action 必须在这里处理：
-    // 原先写在已废弃的 Service.onStart() 里，而本类重写 onStartCommand 时没有调用
-    // super.onStartCommand()，系统根本不会回调 onStart，导致
-    // ACTION_UNLOCK / ACTION_FREE_WINDOW 永远收不到。
-    String action = intent != null ? intent.getAction() : null;
+        // 【修复】服务内的 action 必须在这里处理：
+        // 原先写在已废弃的 Service.onStart() 里，而本类重写 onStartCommand 时没有调用
+        // super.onStartCommand()，系统根本不会回调 onStart，导致
+        // ACTION_UNLOCK / ACTION_FREE_WINDOW 永远收不到。
+        String action = intent != null ? intent.getAction() : null;
 
-    if ("com.steamaple.greenbirdkidslock.ACTION_UNLOCK".equals(action)) {
-        unlockAndStop();
-        // 解锁后主动停止服务，不需要粘性重建
-        return START_NOT_STICKY;
-    }
-
-    if ("com.steamaple.greenbirdkidslock.ACTION_ACCESSIBILITY_RETURN".equals(action)) {
-        String packageName = intent != null ? intent.getStringExtra("package_name") : null;
-        handleForegroundPackageChanged(packageName);
-        // 服务原本已经在前台运行，返回 START_STICKY 即可。
-        return START_STICKY;
-    }
-
-    if ("com.steamaple.greenbirdkidslock.ACTION_FREE_WINDOW".equals(action)) {
-        // 隐藏悬浮窗；非锁屏且计时活跃 → 进入自由窗口计时
-        hideOverlay();
-        if (!pref.isLocked() && pref.isTimerActive()) {
-            startTicking();
+        if ("com.steamaple.greenbirdkidslock.ACTION_UNLOCK".equals(action)) {
+            unlockAndStop();
+            // 解锁后主动停止服务，不需要粘性重建
+            return START_NOT_STICKY;
         }
-        updateNotification();
-        return START_STICKY;
-    }
 
-    // ========== 以下为无 action / 进程重建时的状态恢复逻辑 ==========
-
-    // 已锁屏 → 进入锁屏守护模式
-    if (pref.isLocked()) {
-        Log.i(TAG, "Device locked, starting lock watchdog");
-        startWatchdog();
-        if (!lockScreenVisible && !LockScreenActivity.isShowing()) {
-            showOverlayIfPermitted();
+        if ("com.steamaple.greenbirdkidslock.ACTION_ACCESSIBILITY_RETURN".equals(action)) {
+            String packageName = intent != null ? intent.getStringExtra("package_name") : null;
+            handleForegroundPackageChanged(packageName);
+            // 服务原本已经在前台运行，返回 START_STICKY 即可。
+            return START_STICKY;
         }
+
+        if ("com.steamaple.greenbirdkidslock.ACTION_FREE_WINDOW".equals(action)) {
+            // 隐藏悬浮窗；非锁屏且计时活跃 → 进入自由窗口计时
+            hideOverlay();
+            if (!pref.isLocked() && pref.isTimerActive()) {
+                startTicking();
+            }
+            updateNotification();
+            return START_STICKY;
+        }
+
+        // ========== 以下为无 action / 进程重建时的状态恢复逻辑 ==========
+
+        // 已锁屏 → 进入锁屏守护模式
+        if (pref.isLocked()) {
+            Log.i(TAG, "Device locked, starting lock watchdog");
+            startWatchdog();
+            if (!lockScreenVisible && !LockScreenActivity.isShowing()) {
+                showOverlayIfPermitted();
+            }
+            return START_STICKY;
+        }
+
+        // 计时器未激活 → 停止服务
+        if (!pref.isTimerActive()) {
+            Log.i(TAG, "Timer not active, stopping service");
+            stopHeartbeat();
+            stopForeground(true);
+            stopSelf();
+            return START_NOT_STICKY;
+        }
+
+        // 如果已经超时，直接锁屏
+        if (pref.isTimerExpired()) {
+            Log.i(TAG, "Timer expired, locking now");
+            triggerLock();
+            return START_STICKY;
+        }
+
+        // 开始计时循环
+        startTicking();
         return START_STICKY;
     }
 
-    // 计时器未激活 → 停止服务
-    if (!pref.isTimerActive()) {
-        Log.i(TAG, "Timer not active, stopping service");
-        stopForeground(true);
+    // ======================================================
+    // 保活：划掉任务自救重启
+    // ======================================================
+    @Override
+    public void onTaskRemoved(Intent rootIntent) {
+        super.onTaskRemoved(rootIntent);
+        Log.i(TAG, "用户划掉任务，尝试重启服务自救");
+
+        // 用AlarmManager延时启动服务，链路最短，绕开进程被杀前的时间窗口限制
+        Intent restartIntent = new Intent(this, LockService.class);
+        restartIntent.putExtra("action", "restart_from_task_remove");
+        int piFlags = Build.VERSION.SDK_INT >= Build.VERSION_CODES.M
+                ? PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+                : PendingIntent.FLAG_UPDATE_CURRENT;
+        PendingIntent pi = PendingIntent.getService(this, HEARTBEAT_REQUEST_CODE, restartIntent, piFlags);
+
+        AlarmManager am = (AlarmManager) getSystemService(ALARM_SERVICE);
+        if (am != null) {
+            // 2秒后重启，避开系统查杀高峰期
+            am.set(AlarmManager.RTC_WAKEUP, System.currentTimeMillis() + 2000, pi);
+        }
+
         stopSelf();
-        return START_NOT_STICKY;
     }
 
-    // 如果已经超时，直接锁屏
-    if (pref.isTimerExpired()) {
-        Log.i(TAG, "Timer expired, locking now");
-        triggerLock();
-        return START_STICKY;
-    }
+    // ====================== 无障碍工具方法 ======================
 
-    // 开始计时循环
-    startTicking();
-    return START_STICKY;
-}
-
-// ======================================================
-// 新增 onTaskRemoved 兜底方法，做最后一次保活尝试
-// ======================================================
-@Override
-public void onTaskRemoved(Intent rootIntent) {
-    super.onTaskRemoved(rootIntent);
-    Log.i(TAG, "用户划掉任务，尝试重启服务自救");
-
-    // 用AlarmManager延时启动服务，链路最短，绕开进程被杀前的时间窗口限制
-    Intent restartIntent = new Intent(this, LockService.class);
-    restartIntent.putExtra("action", "restart_from_task_remove");
-    int piFlags = Build.VERSION.SDK_INT >= Build.VERSION_CODES.M
-            ? PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
-            : PendingIntent.FLAG_UPDATE_CURRENT;
-    PendingIntent pi = PendingIntent.getService(this, 1001, restartIntent, piFlags);
-
-    AlarmManager am = (AlarmManager) getSystemService(ALARM_SERVICE);
-    if (am != null) {
-        // 2秒后重启，避开系统查杀高峰期
-        am.set(AlarmManager.RTC_WAKEUP, System.currentTimeMillis() + 2000, pi);
-    }
-
-    stopSelf();
-}
-
-// ====================== 无障碍工具方法 ======================
     /**
      * 检测本应用无障碍服务开关是否已被用户手动开启
      */
@@ -303,6 +302,7 @@ public void onTaskRemoved(Intent rootIntent) {
         if (tickRunnable != null) {
             handler.removeCallbacks(tickRunnable);
         }
+
         tickRunnable = new Runnable() {
             @Override
             public void run() {
@@ -365,7 +365,9 @@ public void onTaskRemoved(Intent rootIntent) {
         }
         if (watchdogRunnable != null) {
             handler.removeCallbacks(watchdogRunnable);
+            watchdogRunnable = null;
         }
+
         watchdogRunnable = new Runnable() {
             @Override
             public void run() {
@@ -399,7 +401,6 @@ public void onTaskRemoved(Intent rootIntent) {
                     }
                     showOverlayIfPermitted();
                 }
-
                 handler.postDelayed(this, 800);
             }
         };
@@ -439,7 +440,6 @@ public void onTaskRemoved(Intent rootIntent) {
             // 已显示则不再重复添加
             return;
         }
-
         try {
             overlayView = new LockOverlayView(this);
             WindowManager.LayoutParams params = new WindowManager.LayoutParams(
@@ -512,6 +512,8 @@ public void onTaskRemoved(Intent rootIntent) {
         pref.stopTimer();
         pref.resetPinFailures();
         hideOverlay();
+        // 停止保活心跳，避免解锁后自动重启
+        stopHeartbeat();
         stopForeground(true);
         stopSelf();
     }
@@ -575,6 +577,62 @@ public void onTaskRemoved(Intent rootIntent) {
         return String.format("%02d:%02d", minutes, seconds);
     }
 
+    // ==================== 纯前台服务保活心跳 ====================
+
+    /**
+     * 启动系统闹钟级保活心跳，每5分钟一次
+     * 不受应用进程挂起、后台休眠影响，确保服务异常退出后自动恢复
+     */
+    private void startHeartbeat() {
+        stopHeartbeat();
+        Intent heartbeatIntent = new Intent(this, LockService.class);
+        heartbeatIntent.putExtra("action", "heartbeat_check");
+
+        int piFlags = Build.VERSION.SDK_INT >= Build.VERSION_CODES.M
+                ? PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+                : PendingIntent.FLAG_UPDATE_CURRENT;
+        PendingIntent pi = PendingIntent.getService(
+                this,
+                HEARTBEAT_REQUEST_CODE,
+                heartbeatIntent,
+                piFlags
+        );
+
+        AlarmManager am = (AlarmManager) getSystemService(ALARM_SERVICE);
+        if (am != null) {
+            am.setRepeating(
+                    AlarmManager.RTC_WAKEUP,
+                    System.currentTimeMillis() + 5 * 60 * 1000L,
+                    5 * 60 * 1000L,
+                    pi
+            );
+        }
+    }
+
+    /**
+     * 停止保活心跳
+     */
+    private void stopHeartbeat() {
+        try {
+            Intent heartbeatIntent = new Intent(this, LockService.class);
+            int piFlags = Build.VERSION.SDK_INT >= Build.VERSION_CODES.M
+                    ? PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+                    : PendingIntent.FLAG_UPDATE_CURRENT;
+            PendingIntent pi = PendingIntent.getService(
+                    this,
+                    HEARTBEAT_REQUEST_CODE,
+                    heartbeatIntent,
+                    piFlags
+            );
+            AlarmManager am = (AlarmManager) getSystemService(ALARM_SERVICE);
+            if (am != null) {
+                am.cancel(pi);
+            }
+        } catch (Exception e) {
+            e.printStackTrace();
+        }
+    }
+
     @Override
     public void onDestroy() {
         if (sInstance == this) sInstance = null;
@@ -585,6 +643,8 @@ public void onTaskRemoved(Intent rootIntent) {
             handler.removeCallbacks(watchdogRunnable);
         }
         hideOverlay();
+        // 销毁时停止保活心跳
+        stopHeartbeat();
         Log.i(TAG, "LockService destroyed");
         super.onDestroy();
     }
@@ -596,7 +656,6 @@ public void onTaskRemoved(Intent rootIntent) {
      * 点击按钮或按遥控器确定键都会打开 LockScreenActivity。
      */
     public class LockOverlayView extends FrameLayout {
-
         public LockOverlayView(Context context) {
             super(context);
             LayoutInflater.from(context).inflate(R.layout.overlay_lock, this, true);
@@ -611,7 +670,6 @@ public void onTaskRemoved(Intent rootIntent) {
                 btnUnlock.requestFocus();
                 btnUnlock.setOnClickListener(v -> startLockScreenActivity());
             }
-
             // 整个覆盖层点击也打开锁屏（对触屏更友好）
             setOnClickListener(v -> startLockScreenActivity());
         }
