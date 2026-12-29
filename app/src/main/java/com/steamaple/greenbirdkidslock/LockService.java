@@ -46,10 +46,14 @@ import androidx.core.app.NotificationCompat;
  */
 public class LockService extends Service {
     private static final String TAG = "LockService";
+    // 通知渠道：统一使用原有业务渠道，避免破坏通知更新逻辑
     private static final String CHANNEL_ID = "kids_lock_timer";
+    // 常驻通知ID：全局唯一
     private static final int NOTIFICATION_ID = 1001;
-    /** 保活心跳请求码 */
+    // 保活心跳请求码
     private static final int HEARTBEAT_REQUEST_CODE = 2001;
+    // 划任务重启请求码：与心跳分开，避免互相覆盖
+    private static final int TASK_RESTART_REQUEST_CODE = 2002;
 
     /** 供锁屏 Activity 通知“答题界面是否在前台”，避免悬浮窗盖住答题页。 */
     private static LockService sInstance;
@@ -75,7 +79,7 @@ public class LockService extends Service {
         createNotificationChannel();
         handler = new Handler(Looper.getMainLooper());
         windowManager = (WindowManager) getSystemService(Context.WINDOW_SERVICE);
-        Log.i(TAG, "LockService created");
+        Log.i(TAG, "前台服务创建");
     }
 
     @Override
@@ -241,7 +245,8 @@ public class LockService extends Service {
         int piFlags = Build.VERSION.SDK_INT >= Build.VERSION_CODES.M
                 ? PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
                 : PendingIntent.FLAG_UPDATE_CURRENT;
-        PendingIntent pi = PendingIntent.getService(this, HEARTBEAT_REQUEST_CODE, restartIntent, piFlags);
+        // 使用独立的请求码，避免覆盖心跳闹钟
+        PendingIntent pi = PendingIntent.getService(this, TASK_RESTART_REQUEST_CODE, restartIntent, piFlags);
 
         AlarmManager am = (AlarmManager) getSystemService(ALARM_SERVICE);
         if (am != null) {
