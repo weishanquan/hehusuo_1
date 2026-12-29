@@ -19,9 +19,12 @@ import android.util.Log;
  * - 如果计时器正在运行 → 恢复计时（检查是否已超时）
  * - 如果启用了开机自启 → 启动计时服务
  * - 新增：应用覆盖更新后自动恢复看门狗与无障碍服务
+ * - 新增：划掉任务后自救重启，恢复服务与无障碍
  */
 public class BootReceiver extends BroadcastReceiver {
     private static final String TAG = "BootReceiver";
+    // 自定义：服务重启自救广播 Action
+    private static final String ACTION_RESTART_SERVICE = "com.steamaple.hehusuo.RESTART_SERVICE";
 
     @Override
     public void onReceive(Context context, Intent intent) {
@@ -35,11 +38,13 @@ public class BootReceiver extends BroadcastReceiver {
                 || action.equals("com.android.intent.action.BOOT_COMPLETED");
         // 应用自身覆盖更新事件
         boolean isPackageReplace = Intent.ACTION_MY_PACKAGE_REPLACED.equals(action);
+        // 新增：任务划掉后服务自救重启事件
+        boolean isServiceRestart = ACTION_RESTART_SERVICE.equals(action);
 
         // 非目标事件直接返回
-        if (!isBoot && !isPackageReplace) return;
+        if (!isBoot && !isPackageReplace && !isServiceRestart) return;
 
-        // ========== 公共逻辑：开机/更新都重新注册看门狗任务 ==========
+        // ========== 公共逻辑：开机/更新/重启 都重新注册看门狗任务 ==========
         // 即使 setPersisted(true)，部分国产ROM重启/更新后仍可能丢失任务，主动重注册更保险
         try {
             JobScheduler js = (JobScheduler) context.getSystemService(Context.JOB_SCHEDULER_SERVICE);
@@ -64,7 +69,7 @@ public class BootReceiver extends BroadcastReceiver {
             Log.e(TAG, "调度看门狗异常", e);
         }
 
-        // ========== 新增：延迟5秒检测无障碍状态，触发服务重连 ==========
+        // ========== 公共逻辑：延迟5秒检测无障碍状态，触发服务重连 ==========
         new Handler(Looper.getMainLooper()).postDelayed(() -> {
             if (isAccessibilityEnabled(context)) {
                 Log.d(TAG, "无障碍开关已开启，触发服务重连");
@@ -72,9 +77,9 @@ public class BootReceiver extends BroadcastReceiver {
             } else {
                 Log.d(TAG, "无障碍开关未开启，跳过重连");
             }
-        }, 5000); // 避开开机/安装高峰期，提升成功率
+        }, 5000); // 避开开机/安装/重启高峰期，提升成功率
 
-        // ========== 仅开机事件执行锁屏逻辑（更新时不突兀弹出锁屏） ==========
+        // ========== 仅开机事件执行锁屏逻辑（更新/自救重启时不突兀弹出锁屏） ==========
         if (isBoot) {
             PrefManager pref = new PrefManager(context);
             // 家长模式：不弹题，直接返回
