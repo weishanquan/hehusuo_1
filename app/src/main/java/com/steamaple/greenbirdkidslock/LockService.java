@@ -213,6 +213,44 @@ public int onStartCommand(Intent intent, int flags, int startId) {
     startTicking();
     return START_STICKY;
 }
+    ```
+// ======================================================
+// 新增 onTaskRemoved 兜底方法，做最后一次保活尝试，一定程度提升国产 ROM 上的存活率
+// ======================================================
+@Override
+public void onTaskRemoved(Intent rootIntent) {
+    super.onTaskRemoved(rootIntent);
+    Log.i(TAG, "用户划掉了最近任务，尝试保活恢复");
+
+    // 1. 如果处于锁屏/计时中，发送一次广播触发看门狗重连
+    try {
+        Intent restartIntent = new Intent();
+        restartIntent.setPackage(getPackageName());
+        restartIntent.setAction("com.steamaple.greenbirdkidslock.ACTION_RESTART_SERVICE");
+        sendBroadcast(restartIntent);
+    } catch (Exception e) {
+        e.printStackTrace();
+    }
+
+    // 2. 延迟后重新启动服务（温和兜底，不保证所有ROM都生效）
+    try {
+        android.os.Handler handler = new android.os.Handler(android.os.Looper.getMainLooper());
+        handler.postDelayed(() -> {
+            try {
+                Intent service = new Intent(this, LockService.class);
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    startForegroundService(service);
+                } else {
+                    startService(service);
+                }
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        }, 1000);
+    } catch (Exception e) {
+        e.printStackTrace();
+    }
+}
 
     // ==================== 计时模式 ====================
 
