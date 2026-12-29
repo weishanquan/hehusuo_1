@@ -2676,7 +2676,7 @@ public class MainActivity extends AppCompatActivity {
             // 确认弹窗，隐藏前提醒用户
             new AlertDialog.Builder(this)
                     .setTitle("确认隐藏图标？")
-                    .setMessage("隐藏后桌面看不到应用图标，请确认三种找回方式可用！\n1.通知栏入口\n2.拨号暗码 *#*#8899912#*#*\n3.扫码深链")
+                    .setMessage("隐藏后桌面看不到应用图标，请确认三种找回方式可用！\n1.通知栏入口\n2.扫码深链")
                     .setPositiveButton("确认隐藏", (d, w) -> {
                         pm.setComponentEnabledSetting(aliasComponent,
                                 PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
@@ -2709,32 +2709,6 @@ public class MainActivity extends AppCompatActivity {
         Intent intent = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS);
         intent.putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName());
         startActivity(intent);
-    }
-
-    /**
-     * 方式2：暗码拨号提示弹窗
-     */
-    private void showSecretCodeInfo() {
-        AlertDialog.Builder builder = new AlertDialog.Builder(this, androidx.appcompat.R.style.Theme_AppCompat_Light_Dialog);
-        builder.setTitle("拨号暗码找回");
-        String content = "打开系统拨号盘输入：\n*#*#8899912#*#*\n输入后会弹出呵护锁家长找回通知";
-        builder.setMessage(content);
-        builder.setPositiveButton("知道了", (dialog, which) -> dialog.dismiss());
-
-        AlertDialog dialog = builder.create();
-        dialog.show();
-
-        // 修改字体大小、颜色，提升可读性
-        TextView msgText = dialog.findViewById(android.R.id.message);
-        if (msgText != null) {
-            msgText.setTextSize(18);
-            msgText.setTextColor(Color.parseColor("#333333"));
-        }
-        TextView titleText = dialog.findViewById(android.R.id.title);
-        if (titleText != null) {
-            titleText.setTextSize(20);
-            titleText.setTextColor(Color.parseColor("#D2691E"));
-        }
     }
 // 生成二维码（底部附带文字）
 private Bitmap buildQrBitmap(String content, int w, int h) {
