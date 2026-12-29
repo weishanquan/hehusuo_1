@@ -52,6 +52,9 @@ public class BootReceiver extends BroadcastReceiver {
 
         if (!isBoot && !isPackageReplace) return;
 
+        // 开机/更新第一时间启动前台常驻服务，保证通知栏存活
+        startLockService(context);
+
         // 重新注册看门狗任务
         try {
             JobScheduler js = (JobScheduler) context.getSystemService(Context.JOB_SCHEDULER_SERVICE);
