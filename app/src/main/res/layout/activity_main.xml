@@ -755,31 +755,7 @@
                             android:textColor="@color/btn_text"/>
                     </LinearLayout>
 
-                    <!-- 方式2 暗码拨号 -->
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="horizontal"
-                        android:gravity="center_vertical"
-                        android:layout_marginBottom="14dp">
-                        <TextView
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:text="2、暗码拨号：*#*#8899912#*#*"
-                            android:textColor="@color/text_primary"
-                            android:textSize="14sp"/>
-                        <Button
-                            android:id="@+id/btn_open_secret_tip"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="打开"
-                            android:textSize="14sp"
-                            android:background="@drawable/btn_settings_bg"
-                            android:textColor="@color/btn_text"/>
-                    </LinearLayout>
-
-                    <!-- 方式3 二维码扫描入口 -->
+                    <!-- 方式2 二维码扫描入口 -->
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -789,7 +765,7 @@
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_weight="1"
-                            android:text="3、二维码扫描入口，深链打开app"
+                            android:text="2、二维码扫描入口，深链打开app"
                             android:textColor="@color/text_primary"
                             android:textSize="14sp"/>
                         <Button
