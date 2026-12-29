@@ -2864,10 +2864,6 @@ private void showQrRecoverDialog() {
         Toast.makeText(this, "打开二维码弹窗异常：" + e.getMessage(), Toast.LENGTH_LONG).show();
     }
 }
-
-
-
-
     /**
      * 方式3：二维码扫码入口弹窗
      */
