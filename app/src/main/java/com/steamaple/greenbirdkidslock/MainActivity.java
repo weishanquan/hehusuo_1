@@ -2723,16 +2723,13 @@ private Bitmap buildQrBitmap(String content, int w, int h) {
                 qrBmp.setPixel(x, y, bitMatrix.get(x, y) ? Color.BLACK : Color.WHITE);
             }
         }
-
         // 额外留出底部文字区域，高度 +80
         int textHeight = 80;
         Bitmap result = Bitmap.createBitmap(w, h + textHeight, Bitmap.Config.ARGB_8888);
         Canvas canvas = new Canvas(result);
         canvas.drawColor(Color.WHITE);
-
         // 绘制二维码在上半部分
         canvas.drawBitmap(qrBmp, 0, 0, null);
-
         // 绘制底部文字
         Paint paint = new Paint();
         paint.setColor(Color.parseColor("#333333"));
@@ -2749,38 +2746,70 @@ private Bitmap buildQrBitmap(String content, int w, int h) {
         return null;
     }
 }
-
-
-// 保存图片到相册
+// 保存图片到相册（兼容全版本，统一保存到 Pictures/hehusuo/ 子目录）
 private void saveBitmapToAlbum(Bitmap bitmap) {
     if (bitmap == null) {
         Toast.makeText(this, "二维码为空", Toast.LENGTH_SHORT).show();
         return;
     }
     String displayName = "hehusuo_recover_qr_" + System.currentTimeMillis() + ".png";
+
     try {
-        ContentValues values = new ContentValues();
-        values.put(MediaStore.Images.Media.DISPLAY_NAME, displayName);
-        values.put(MediaStore.Images.Media.MIME_TYPE, "image/png");
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            values.put(MediaStore.Images.Media.RELATIVE_PATH, "Pictures/hehusuo/");
+            // ========== Android 10+：原生 RELATIVE_PATH 标准写法 ==========
+            ContentValues values = new ContentValues();
+            values.put(MediaStore.Images.Media.DISPLAY_NAME, displayName);
+            values.put(MediaStore.Images.Media.MIME_TYPE, "image/png");
+            values.put(MediaStore.Images.Media.RELATIVE_PATH, 
+                    Environment.DIRECTORY_PICTURES + "/hehusuo");
+
+            Uri uri = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values);
+            if (uri == null) {
+                Toast.makeText(this, "创建图片记录失败", Toast.LENGTH_SHORT).show();
+                return;
+            }
+            OutputStream out = getContentResolver().openOutputStream(uri);
+            bitmap.compress(Bitmap.CompressFormat.PNG, 90, out);
+            out.close();
+
+        } else {
+            // ========== Android 9 及以下：先写文件 + 再入库 + 通知扫描 ==========
+            // 1. 创建 Pictures/hehusuo 子目录
+            File picDir = Environment.getExternalStoragePublicDirectory(
+                    Environment.DIRECTORY_PICTURES);
+            File targetDir = new File(picDir, "hehusuo");
+            if (!targetDir.exists()) {
+                targetDir.mkdirs();
+            }
+            File targetFile = new File(targetDir, displayName);
+
+            // 2. 直接写入文件
+            FileOutputStream fos = new FileOutputStream(targetFile);
+            bitmap.compress(Bitmap.CompressFormat.PNG, 90, fos);
+            fos.flush();
+            fos.close();
+
+            // 3. 插入 MediaStore 让相册识别
+            ContentValues values = new ContentValues();
+            values.put(MediaStore.Images.Media.DISPLAY_NAME, displayName);
+            values.put(MediaStore.Images.Media.MIME_TYPE, "image/png");
+            values.put(MediaStore.Images.Media.DATA, targetFile.getAbsolutePath());
+            getContentResolver().insert(
+                    MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values);
+
+            // 4. 通知系统扫描，确保相册立刻可见
+            sendBroadcast(new Intent(
+                    Intent.ACTION_MEDIA_SCANNER_SCAN_FILE,
+                    Uri.fromFile(targetFile)));
         }
-        Uri uri = getContentResolver().insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values);
-        if (uri == null) {
-            Toast.makeText(this, "创建图片记录失败", Toast.LENGTH_SHORT).show();
-            return;
-        }
-        OutputStream out = getContentResolver().openOutputStream(uri);
-        bitmap.compress(Bitmap.CompressFormat.PNG, 90, out);
-        out.close();
+
         Toast.makeText(this, "✅ 已保存到相册", Toast.LENGTH_SHORT).show();
+
     } catch (Exception e) {
         e.printStackTrace();
         Toast.makeText(this, "保存失败：" + e.getMessage(), Toast.LENGTH_LONG).show();
     }
 }
-
-
 // 打开【扫码找回入口】弹窗，替换你原来打开这个弹窗的旧代码
 private void showQrRecoverDialog() {
     try {
