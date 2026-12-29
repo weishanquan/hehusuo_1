@@ -78,6 +78,11 @@ public class LockService extends Service {
         Log.i(TAG, "LockService created");
     }
 
+    @Override
+    public IBinder onBind(Intent intent) {
+       return null;
+   }
+
     /**
      * 锁屏答题界面前台状态变化：
      * - 可见：移除悬浮窗，否则悬浮窗会盖住题目；
