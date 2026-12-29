@@ -422,12 +422,10 @@ public class MainActivity extends AppCompatActivity {
         //----------图标隐藏卡片控件绑定----------
         btn_toggle_icon_hide = findViewById(R.id.btn_toggle_icon_hide);
         btn_open_notify_entry = findViewById(R.id.btn_open_notify_entry);
-        btn_open_secret_tip = findViewById(R.id.btn_open_secret_tip);
         btn_open_qr = findViewById(R.id.btn_open_qr);
 
         btn_toggle_icon_hide.setOnClickListener(v -> toggleDesktopIcon());
         btn_open_notify_entry.setOnClickListener(v -> openNotifySetting());
-        btn_open_secret_tip.setOnClickListener(v -> showSecretCodeInfo());
         btn_open_qr.setOnClickListener(v -> showQrCodeDialog());
         
         tvStatus = findViewById(R.id.tvStatus);
