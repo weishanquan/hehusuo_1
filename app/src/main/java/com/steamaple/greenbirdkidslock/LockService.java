@@ -1,10 +1,6 @@
 package com.steamaple.greenbirdkidslock;
 
-
 import android.app.AlarmManager;
-import android.app.PendingIntent;
-import android.content.ComponentName;
-import android.content.SharedPreferences;
 import android.app.ActivityManager;
 import android.app.Notification;
 import android.app.NotificationChannel;
@@ -14,6 +10,7 @@ import android.app.Service;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
+import android.content.SharedPreferences;
 import android.graphics.PixelFormat;
 import android.net.Uri;
 import android.os.Build;
@@ -231,8 +228,9 @@ public int onStartCommand(Intent intent, int flags, int startId) {
     startTicking();
     return START_STICKY;
 }
+
 // ======================================================
-// 新增 onTaskRemoved 兜底方法，做最后一次保活尝试，一定程度提升国产 ROM 上的存活率
+// 新增 onTaskRemoved 兜底方法，做最后一次保活尝试
 // ======================================================
 @Override
 public void onTaskRemoved(Intent rootIntent) {
@@ -240,42 +238,22 @@ public void onTaskRemoved(Intent rootIntent) {
     Log.i(TAG, "用户划掉任务，尝试重启服务自救");
 
     // 用AlarmManager延时启动服务，链路最短，绕开进程被杀前的时间窗口限制
-        Intent restartIntent = new Intent(this, LockService.class);
-        restartIntent.putExtra("action", "restart_from_task_remove");
-        int piFlags = Build.VERSION.SDK_INT >= Build.VERSION_CODES.M
-                ? PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
-                : PendingIntent.FLAG_UPDATE_CURRENT;
-        PendingIntent pi = PendingIntent.getService(this, 1001, restartIntent, piFlags);
-
-        AlarmManager am = (AlarmManager) getSystemService(ALARM_SERVICE);
-        if (am != null) {
-            // 2秒后重启，避开系统查杀高峰期
-            am.set(AlarmManager.RTC_WAKEUP, System.currentTimeMillis() + 2000, pi);
-        }
-
-        stopSelf();
-    }
-
-    // 发送延时广播，触发服务重启
-    Intent restartIntent = new Intent();
-    restartIntent.setComponent(new ComponentName(this, BootReceiver.class));
-    restartIntent.setAction("com.steamaple.hehusuo.RESTART_SERVICE");
-    PendingIntent pi = PendingIntent.getBroadcast(
-            this, 0, restartIntent,
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.M
-                    ? PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
-                    : PendingIntent.FLAG_UPDATE_CURRENT
-    );
+    Intent restartIntent = new Intent(this, LockService.class);
+    restartIntent.putExtra("action", "restart_from_task_remove");
+    int piFlags = Build.VERSION.SDK_INT >= Build.VERSION_CODES.M
+            ? PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+            : PendingIntent.FLAG_UPDATE_CURRENT;
+    PendingIntent pi = PendingIntent.getService(this, 1001, restartIntent, piFlags);
 
     AlarmManager am = (AlarmManager) getSystemService(ALARM_SERVICE);
     if (am != null) {
-        // 3秒后触发重启，避开系统查杀高峰期
-        am.set(AlarmManager.RTC_WAKEUP, System.currentTimeMillis() + 3000, pi);
+        // 2秒后重启，避开系统查杀高峰期
+        am.set(AlarmManager.RTC_WAKEUP, System.currentTimeMillis() + 2000, pi);
     }
 
-    // 停止当前服务，等待重建
     stopSelf();
 }
+
 // ====================== 无障碍工具方法 ======================
     /**
      * 检测本应用无障碍服务开关是否已被用户手动开启
@@ -652,7 +630,8 @@ public void onTaskRemoved(Intent rootIntent) {
             return super.dispatchKeyEvent(event);
         }
     }
-        /**
+
+    /**
      * 检测守护服务是否正在运行
      */
     public static boolean isServiceRunning(Context context) {
