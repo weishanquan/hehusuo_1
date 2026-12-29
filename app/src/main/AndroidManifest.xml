@@ -138,6 +138,7 @@
             android:name=".LockService"
             android:enabled="true"
             android:exported="false"
+            android:foregroundServiceType="data">
             android:theme="@style/Theme.AppCompat.Dialog"
             android:foregroundServiceType="specialUse">
             <property
