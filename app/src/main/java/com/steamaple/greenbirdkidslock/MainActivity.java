@@ -351,7 +351,7 @@ public class MainActivity extends AppCompatActivity {
         }, 10);
     }
     //公告弹窗
-    private void checkNoticeOnResume() {
+private void checkNoticeOnResume() {
     new Thread(() -> {
         HttpURLConnection conn = null;
         try {
@@ -385,31 +385,107 @@ public class MainActivity extends AppCompatActivity {
                     .getString("last_notice_id", "");
             if (!id.isEmpty() && id.equals(lastId)) return;
 
-            runOnUiThread(() -> {
-                AlertDialog.Builder builder = new AlertDialog.Builder(MainActivity.this)
-                        .setTitle(title)
-                        .setMessage(message)
-                        .setPositiveButton(button, null);
-
-                if (!link.isEmpty()) {
-                    builder.setNeutralButton(linkText.isEmpty() ? "查看详情" : linkText, (d, w) -> {
-                        Intent intent = new Intent(MainActivity.this, WebActivity.class);
-                        intent.putExtra(WebActivity.EXTRA_URL, link);
-                        startActivity(intent);
-                    });
-                }
-
-                builder.show();
-
-                getSharedPreferences("kids_lock_ui", MODE_PRIVATE)
-                        .edit().putString("last_notice_id", id).apply();
-            });
+            runOnUiThread(() -> showNoticeDialog(title, message, button, link, linkText, id));
         } catch (Exception e) {
             Log.w(TAG, "获取公告失败（忽略）", e);
         } finally {
             if (conn != null) conn.disconnect();
         }
     }).start();
+}
+
+    private void showNoticeDialog(String titleText, String messageText, String buttonText,
+                              String link, String linkText, String id) {
+    LinearLayout box = new LinearLayout(this);
+    box.setOrientation(LinearLayout.VERTICAL);
+    box.setPadding(dp(24), dp(24), dp(24), dp(20));
+
+    android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+    bg.setColor(Color.parseColor("#FCF9F2"));
+    bg.setCornerRadius(dp(24));
+    box.setBackground(bg);
+
+    TextView title = new TextView(this);
+    title.setText(titleText);
+    title.setTextColor(Color.parseColor("#1E5A46"));
+    title.setTextSize(20);
+    title.setTypeface(null, android.graphics.Typeface.BOLD);
+    box.addView(title);
+
+    TextView msg = new TextView(this);
+    msg.setText(messageText);
+    msg.setTextColor(Color.parseColor("#333333"));
+    msg.setTextSize(15);
+    msg.setLineSpacing(dp(4), 1f);
+    LinearLayout.LayoutParams msgLp = new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+    msgLp.topMargin = dp(12);
+    box.addView(msg, msgLp);
+
+    LinearLayout btnRow = new LinearLayout(this);
+    btnRow.setOrientation(LinearLayout.HORIZONTAL);
+    btnRow.setGravity(Gravity.END);
+    LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+    rowLp.topMargin = dp(20);
+    box.addView(btnRow, rowLp);
+
+    AlertDialog dialog = new AlertDialog.Builder(this)
+            .setView(box)
+            .create();
+
+    if (!link.isEmpty()) {
+        Button btnLink = new Button(this);
+        btnLink.setText(linkText.isEmpty() ? "查看详情" : linkText);
+        btnLink.setTextSize(16);
+        btnLink.setAllCaps(false);
+        btnLink.setTextColor(Color.WHITE);
+        try {
+            android.graphics.drawable.GradientDrawable b = new android.graphics.drawable.GradientDrawable();
+            b.setColor(Color.parseColor("#D97706"));
+            b.setCornerRadius(dp(12));
+            btnLink.setBackground(b);
+        } catch (Exception ignored) {}
+        LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, dp(46));
+        lp.rightMargin = dp(10);
+        btnLink.setLayoutParams(lp);
+        btnLink.setOnClickListener(v -> {
+            dialog.dismiss();
+            try {
+                Intent intent = new Intent(MainActivity.this, WebActivity.class);
+                intent.putExtra(WebActivity.EXTRA_URL, link);
+                startActivity(intent);
+            } catch (Exception e) {
+                Toast.makeText(MainActivity.this, "打开链接失败", Toast.LENGTH_SHORT).show();
+            }
+        });
+        btnRow.addView(btnLink);
+    }
+
+    Button btnOk = new Button(this);
+    btnOk.setText(buttonText.isEmpty() ? "我知道了" : buttonText);
+    btnOk.setTextSize(16);
+    btnOk.setAllCaps(false);
+    btnOk.setTextColor(Color.WHITE);
+    try {
+        android.graphics.drawable.GradientDrawable b2 = new android.graphics.drawable.GradientDrawable();
+        b2.setColor(Color.parseColor("#D97706"));
+        b2.setCornerRadius(dp(12));
+        btnOk.setBackground(b2);
+    } catch (Exception ignored) {}
+    btnOk.setLayoutParams(new LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.WRAP_CONTENT, dp(46)));
+    btnOk.setOnClickListener(v -> dialog.dismiss());
+    btnRow.addView(btnOk);
+
+    if (dialog.getWindow() != null) {
+        dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+    }
+    dialog.show();
+
+    getSharedPreferences("kids_lock_ui", MODE_PRIVATE)
+            .edit().putString("last_notice_id", id).apply();
 }
     
     private void initViews() {
@@ -905,26 +981,100 @@ private void checkUpdate() {
             return;
         }
 
-        StringBuilder msg = new StringBuilder();
-        if (!serverName.isEmpty()) msg.append("最新版本：").append(serverName).append("\n");
-        if (!note.isEmpty()) msg.append(note).append("\n");
-        msg.append("是否立即前往下载？");
+        final AlertDialog[] holder = new AlertDialog[1];
 
-        new AlertDialog.Builder(MainActivity.this)
-                .setTitle("发现新版本")
-                .setMessage(msg.toString())
-                .setPositiveButton("立即更新", (d, w) -> {
-    try {
-        Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(downloadUrl));
-        startActivity(intent);
-    } catch (Exception e) {
-        Toast.makeText(MainActivity.this,
-                "打开下载失败，请复制链接到浏览器下载：\n" + downloadUrl,
-                Toast.LENGTH_LONG).show();
-    }
-})
-                .setNegativeButton("稍后再说", null)
-                .show();
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(24), dp(24), dp(24), dp(20));
+
+        android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+        bg.setColor(Color.parseColor("#FCF9F2"));
+        bg.setCornerRadius(dp(24));
+        box.setBackground(bg);
+
+        TextView title = new TextView(this);
+        title.setText("发现新版本");
+        title.setTextColor(Color.parseColor("#1E5A46"));
+        title.setTextSize(20);
+        title.setTypeface(null, android.graphics.Typeface.BOLD);
+        box.addView(title);
+
+        TextView msg = new TextView(this);
+        StringBuilder sb = new StringBuilder();
+        if (!serverName.isEmpty()) sb.append("最新版本：").append(serverName).append("\n");
+        if (!note.isEmpty()) sb.append(note).append("\n");
+        sb.append("是否立即前往下载？");
+        msg.setText(sb.toString());
+        msg.setTextColor(Color.parseColor("#333333"));
+        msg.setTextSize(15);
+        msg.setLineSpacing(dp(4), 1f);
+        LinearLayout.LayoutParams msgLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        msgLp.topMargin = dp(12);
+        box.addView(msg, msgLp);
+
+        LinearLayout btnRow = new LinearLayout(this);
+        btnRow.setOrientation(LinearLayout.HORIZONTAL);
+        btnRow.setGravity(Gravity.END);
+        LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        rowLp.topMargin = dp(20);
+        box.addView(btnRow, rowLp);
+
+        Button btnLater = new Button(this);
+        btnLater.setText("稍后再说");
+        btnLater.setTextSize(16);
+        btnLater.setAllCaps(false);
+        btnLater.setTextColor(Color.parseColor("#666666"));
+        try {
+            android.graphics.drawable.GradientDrawable b1 = new android.graphics.drawable.GradientDrawable();
+            b1.setColor(Color.parseColor("#F5F5F5"));
+            b1.setCornerRadius(dp(12));
+            b1.setStroke(dp(1), Color.parseColor("#E0E0E0"));
+            btnLater.setBackground(b1);
+        } catch (Exception ignored) {}
+        LinearLayout.LayoutParams laterLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, dp(46));
+        laterLp.rightMargin = dp(10);
+        btnLater.setLayoutParams(laterLp);
+        btnRow.addView(btnLater);
+
+        Button btnNow = new Button(this);
+        btnNow.setText("立即更新");
+        btnNow.setTextSize(16);
+        btnNow.setAllCaps(false);
+        btnNow.setTextColor(Color.WHITE);
+        try {
+            android.graphics.drawable.GradientDrawable b2 = new android.graphics.drawable.GradientDrawable();
+            b2.setColor(Color.parseColor("#D97706"));
+            b2.setCornerRadius(dp(12));
+            btnNow.setBackground(b2);
+        } catch (Exception ignored) {}
+        btnNow.setLayoutParams(new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, dp(46)));
+        btnRow.addView(btnNow);
+
+        AlertDialog dialog = new AlertDialog.Builder(this)
+                .setView(box)
+                .create();
+
+        btnLater.setOnClickListener(v -> dialog.dismiss());
+        btnNow.setOnClickListener(v -> {
+            dialog.dismiss();
+            try {
+                Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(downloadUrl));
+                startActivity(intent);
+            } catch (Exception e) {
+                Toast.makeText(MainActivity.this,
+                        "打开下载失败，请复制链接到浏览器下载：\n" + downloadUrl,
+                        Toast.LENGTH_LONG).show();
+            }
+        });
+
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+        }
+        dialog.show();
     });
 }
 
