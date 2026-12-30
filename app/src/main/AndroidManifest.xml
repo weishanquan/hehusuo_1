@@ -97,7 +97,7 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity-alias>
-        <!-- Boot Receiver -->
+        <!-- 开机广播接收器 -->
         <receiver
             android:name=".BootReceiver"
             android:enabled="true"
@@ -135,13 +135,21 @@
             android:name=".LockService"
             android:enabled="true"
             android:exported="false"
-            android:foregroundServiceType="dataSync">
+            android:foregroundServiceType="dataSync"
             android:theme="@style/Theme.AppCompat.Dialog"
             android:foregroundServiceType="specialUse">
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Children's screen time management timer" />
         </service>
+        <!-- 看门狗广播接收器 -->
+    <receiver
+        android:name=".LockWatchdogReceiver"
+        android:exported="false">
+        <intent-filter>
+              <action android:name="com.steamaple.hehusuo.ACTION_WATCHDOG" />
+        </intent-filter>
+    </receiver>
         <!-- 无障碍权限 -->
        <service
     android:name=".KidsLockAccessibilityService"
