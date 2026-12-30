@@ -914,10 +914,15 @@ private void checkUpdate() {
                 .setTitle("发现新版本")
                 .setMessage(msg.toString())
                 .setPositiveButton("立即更新", (d, w) -> {
-                    Intent intent = new Intent(MainActivity.this, WebActivity.class);
-                    intent.putExtra(WebActivity.EXTRA_URL, downloadUrl);
-                    startActivity(intent);
-                })
+    try {
+        Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(downloadUrl));
+        startActivity(intent);
+    } catch (Exception e) {
+        Toast.makeText(MainActivity.this,
+                "打开下载失败，请复制链接到浏览器下载：\n" + downloadUrl,
+                Toast.LENGTH_LONG).show();
+    }
+})
                 .setNegativeButton("稍后再说", null)
                 .show();
     });
