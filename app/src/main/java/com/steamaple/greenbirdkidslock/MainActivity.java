@@ -1063,20 +1063,15 @@ private void checkUpdate() {
         btnLater.setOnClickListener(v -> dialog.dismiss());
         btnNow.setOnClickListener(v -> {
             dialog.dismiss();
-            try {
-                Intent intent = new Intent(Intent.ACTION_VIEW, Uri.parse(downloadUrl));
-                startActivity(intent);
-            } catch (Exception e) {
-                Toast.makeText(MainActivity.this,
-                        "打开下载失败，请复制链接到浏览器下载：\n" + downloadUrl,
-                        Toast.LENGTH_LONG).show();
-            }
+            openDownloadInBrowser(Uri.parse(downloadUrl));
         });
 
         if (dialog.getWindow() != null) {
             dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
         }
         dialog.show();
+
+        holder[0] = dialog;
     });
 }
 
