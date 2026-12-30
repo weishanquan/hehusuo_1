@@ -394,7 +394,7 @@ private void checkNoticeOnResume() {
     }).start();
 }
 
-    private void showNoticeDialog(String titleText, String messageText, String buttonText,
+private void showNoticeDialog(String titleText, String messageText, String buttonText,
                               String link, String linkText, String id) {
     LinearLayout box = new LinearLayout(this);
     box.setOrientation(LinearLayout.VERTICAL);
@@ -452,14 +452,16 @@ private void checkNoticeOnResume() {
         btnLink.setLayoutParams(lp);
         btnLink.setOnClickListener(v -> {
             dialog.dismiss();
-                if (link.contains("/download/latest.php")) {
-        openDownloadInBrowser(Uri.parse(link));
-            try {
-                Intent intent = new Intent(MainActivity.this, WebActivity.class);
-                intent.putExtra(WebActivity.EXTRA_URL, link);
-                startActivity(intent);
-            } catch (Exception e) {
-                Toast.makeText(MainActivity.this, "打开链接失败", Toast.LENGTH_SHORT).show();
+            if (link.contains("/download/latest.php")) {
+                openDownloadInBrowser(Uri.parse(link));
+            } else {
+                try {
+                    Intent intent = new Intent(MainActivity.this, WebActivity.class);
+                    intent.putExtra(WebActivity.EXTRA_URL, link);
+                    startActivity(intent);
+                } catch (Exception e) {
+                    Toast.makeText(MainActivity.this, "打开链接失败", Toast.LENGTH_SHORT).show();
+                }
             }
         });
         btnRow.addView(btnLink);
