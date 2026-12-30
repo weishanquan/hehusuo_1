@@ -174,9 +174,36 @@ public class LockService extends Service {
         if (am != null) {
             am.set(AlarmManager.RTC_WAKEUP, System.currentTimeMillis() + 2000, pi);
         }
-
-        stopSelf();
     }
+
+    /**
+ * 注册精确重启闹钟，兼容全版本
+ */
+private void scheduleRestartAlarm(long delayMs, int requestCode) {
+    try {
+        Intent restartIntent = new Intent(this, LockService.class);
+        restartIntent.putExtra("action", "restart_from_task_remove");
+        int flags = Build.VERSION.SDK_INT >= Build.VERSION_CODES.M
+                ? PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+                : PendingIntent.FLAG_UPDATE_CURRENT;
+        PendingIntent pi = PendingIntent.getService(this, requestCode, restartIntent, flags);
+
+        AlarmManager am = (AlarmManager) getSystemService(ALARM_SERVICE);
+        if (am == null) return;
+
+        long triggerAt = System.currentTimeMillis() + delayMs;
+        // 使用精确闹钟，提升华为 ROM 下的触发率
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, triggerAt, pi);
+        } else {
+            am.set(AlarmManager.RTC_WAKEUP, triggerAt, pi);
+        }
+        Log.i(TAG, "已注册重启闹钟，延迟 " + delayMs + "ms，请求码 " + requestCode);
+    } catch (Exception e) {
+        Log.e(TAG, "注册重启闹钟失败", e);
+    }
+}
+
 
     @Override
     public void onDestroy() {
