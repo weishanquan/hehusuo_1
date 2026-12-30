@@ -259,16 +259,16 @@ public class MainActivity extends AppCompatActivity {
 
     @Override
     protected void onResume() {
-        try {
-            super.onResume();
-            showUpdateDot(true);
-            resumeSafe();
-            checkUpdateSilentlyForDot();
-        } catch (Throwable t) {
-            writeStartupCrash(t);
-            showStartupCrash(t);
-        }
+    try {
+        super.onResume();
+        resumeSafe();
+        checkNoticeOnResume();
+        checkUpdateSilentlyForDot();
+    } catch (Throwable t) {
+        writeStartupCrash(t);
+        showStartupCrash(t);
     }
+}
 
     private void checkUpdateSilentlyForDot() {
     fetchLatestVersion((hasNew, serverCode, serverName, downloadUrl, note) ->
@@ -350,7 +350,57 @@ public class MainActivity extends AppCompatActivity {
             }
         }, 10);
     }
+    
+    private void checkNoticeOnResume() {
+    new Thread(() -> {
+        HttpURLConnection conn = null;
+        try {
+            String url = "https://hehusuo.com/download/notice.json";
+            conn = (HttpURLConnection) new URL(url).openConnection();
+            conn.setRequestMethod("GET");
+            conn.setConnectTimeout(8000);
+            conn.setReadTimeout(8000);
+            if (conn.getResponseCode() != 200) return;
 
+            InputStream is = conn.getInputStream();
+            BufferedReader reader = new BufferedReader(new InputStreamReader(is));
+            StringBuilder sb = new StringBuilder();
+            String line;
+            while ((line = reader.readLine()) != null) sb.append(line);
+            reader.close();
+
+            JSONObject json = new JSONObject(sb.toString());
+            if (!json.optBoolean("enabled", false)) return;
+
+            String id = json.optString("id", "");
+            String title = json.optString("title", "提示");
+            String message = json.optString("message", "");
+            String button = json.optString("button", "我知道了");
+            if (message.isEmpty()) return;
+
+            // 已弹过同一 id 就不再弹
+            String lastId = getSharedPreferences("kids_lock_ui", MODE_PRIVATE)
+                    .getString("last_notice_id", "");
+            if (!id.isEmpty() && id.equals(lastId)) return;
+
+            runOnUiThread(() -> {
+                new AlertDialog.Builder(MainActivity.this)
+                        .setTitle(title)
+                        .setMessage(message)
+                        .setPositiveButton(button, null)
+                        .show();
+
+                getSharedPreferences("kids_lock_ui", MODE_PRIVATE)
+                        .edit().putString("last_notice_id", id).apply();
+            });
+        } catch (Exception e) {
+            Log.w(TAG, "获取公告失败（忽略）", e);
+        } finally {
+            if (conn != null) conn.disconnect();
+        }
+    }).start();
+}
+    
     private void initViews() {
         // 版本更新
         layoutVersionUpdate = findViewById(R.id.layoutVersionUpdate);
