@@ -869,6 +869,14 @@ public class MainActivity extends AppCompatActivity {
                     while ((line = reader.readLine()) != null) sb.append(line);
                     reader.close();
                     JSONObject json = new JSONObject(sb.toString());
+                    String serverDeviceId = json.optString("device_id", "");
+                    String serverInviteCode = json.optString("invite_code", "");
+                           if (!serverDeviceId.isEmpty()) {
+                              pref.saveDeviceIdFromServer(serverDeviceId);
+                            }
+                           if (!serverInviteCode.isEmpty()) {
+                              pref.saveInviteCodeFromServer(serverInviteCode);
+                            }
                     long trialEnd = json.optLong("trial_end", 0L);
                     int trialDays = json.optInt("trial_days", 7);
                     long vipExpireMs = json.optLong("vip_expire_at", 0L);
