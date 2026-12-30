@@ -97,26 +97,31 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
         </activity-alias>
-        <!-- 开机广播接收器 -->
-        <receiver
-            android:name=".BootReceiver"
-            android:enabled="true"
-            android:exported="true">
-            <intent-filter android:priority="1000">
-                <action android:name="android.intent.action.BOOT_COMPLETED" />
-                <action android:name="android.intent.action.QUICKBOOT_POWERON" />
-                <action android:name="com.android.intent.action.BOOT_COMPLETED" />
-                <!-- 新增：应用自身更新替换后触发 -->
-               <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
-                <!-- 新增：服务自救重启广播 -->
-               <action android:name="com.steamaple.hehusuo.RESTART_SERVICE" />
-                <!-- 新增：系统心跳拉活 -->
-               <action android:name="android.intent.action.SCREEN_ON" />
-               <action android:name="android.intent.action.TIME_TICK" />
-               <!-- 新增：包广播必须带 scheme，否则收不到替换事件 -->
-                <data android:scheme="package" />
-            </intent-filter>
-        </receiver>
+<!-- 开机广播接收器 -->
+<receiver
+    android:name=".BootReceiver"
+    android:enabled="true"
+    android:exported="true">
+
+    <!-- 过滤器1：无data的系统/自定义广播（开机、亮屏、心跳、自定义重启） -->
+    <intent-filter android:priority="1000">
+        <action android:name="android.intent.action.BOOT_COMPLETED" />
+        <action android:name="android.intent.action.QUICKBOOT_POWERON" />
+        <action android:name="com.android.intent.action.BOOT_COMPLETED" />
+        <!-- 服务自救重启广播 -->
+        <action android:name="com.steamaple.hehusuo.RESTART_SERVICE" />
+        <!-- 系统心跳拉活（仅Android 7及以下静态注册有效，8.0+受限） -->
+        <action android:name="android.intent.action.SCREEN_ON" />
+        <action android:name="android.intent.action.TIME_TICK" />
+    </intent-filter>
+
+    <!-- 过滤器2：带package data的包替换事件（必须单独一个过滤器） -->
+    <intent-filter>
+        <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+        <data android:scheme="package" />
+    </intent-filter>
+</receiver>
+
         <!-- 设备管理器：提高卸载门槛（需用户手动开启） -->
         <receiver
             android:name=".KidsLockDeviceAdminReceiver"
