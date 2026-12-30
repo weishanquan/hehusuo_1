@@ -129,6 +129,18 @@ public class PrefManager {
         prefs.edit().putBoolean(KEY_HAS_USED_INVITE, used).apply();
     }
 
+    public void saveDeviceIdFromServer(String deviceId) {
+    if (deviceId != null && !deviceId.isEmpty()) {
+        prefs.edit().putString(KEY_DEVICE_ID, deviceId).apply();
+    }
+}
+
+public void saveInviteCodeFromServer(String inviteCode) {
+    if (inviteCode != null && !inviteCode.isEmpty()) {
+        prefs.edit().putString(KEY_INVITE_CODE, inviteCode).apply();
+    }
+}
+
 public String getDeviceId() {
     // 旧用户：已有缓存值则继续使用，保证旧 device_id / 邀请码不变
     String id = prefs.getString(KEY_DEVICE_ID, "");
