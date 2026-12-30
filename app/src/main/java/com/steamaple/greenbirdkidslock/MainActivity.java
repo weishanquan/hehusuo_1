@@ -452,6 +452,8 @@ private void checkNoticeOnResume() {
         btnLink.setLayoutParams(lp);
         btnLink.setOnClickListener(v -> {
             dialog.dismiss();
+                if (link.contains("/download/latest.php")) {
+        openDownloadInBrowser(Uri.parse(link));
             try {
                 Intent intent = new Intent(MainActivity.this, WebActivity.class);
                 intent.putExtra(WebActivity.EXTRA_URL, link);
