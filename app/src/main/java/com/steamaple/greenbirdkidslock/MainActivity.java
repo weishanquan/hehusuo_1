@@ -350,7 +350,7 @@ public class MainActivity extends AppCompatActivity {
             }
         }, 10);
     }
-    
+    //公告弹窗
     private void checkNoticeOnResume() {
     new Thread(() -> {
         HttpURLConnection conn = null;
@@ -376,19 +376,30 @@ public class MainActivity extends AppCompatActivity {
             String title = json.optString("title", "提示");
             String message = json.optString("message", "");
             String button = json.optString("button", "我知道了");
+            String link = json.optString("link", "");
+            String linkText = json.optString("linkText", "查看详情");
+
             if (message.isEmpty()) return;
 
-            // 已弹过同一 id 就不再弹
             String lastId = getSharedPreferences("kids_lock_ui", MODE_PRIVATE)
                     .getString("last_notice_id", "");
             if (!id.isEmpty() && id.equals(lastId)) return;
 
             runOnUiThread(() -> {
-                new AlertDialog.Builder(MainActivity.this)
+                AlertDialog.Builder builder = new AlertDialog.Builder(MainActivity.this)
                         .setTitle(title)
                         .setMessage(message)
-                        .setPositiveButton(button, null)
-                        .show();
+                        .setPositiveButton(button, null);
+
+                if (!link.isEmpty()) {
+                    builder.setNeutralButton(linkText.isEmpty() ? "查看详情" : linkText, (d, w) -> {
+                        Intent intent = new Intent(MainActivity.this, WebActivity.class);
+                        intent.putExtra(WebActivity.EXTRA_URL, link);
+                        startActivity(intent);
+                    });
+                }
+
+                builder.show();
 
                 getSharedPreferences("kids_lock_ui", MODE_PRIVATE)
                         .edit().putString("last_notice_id", id).apply();
