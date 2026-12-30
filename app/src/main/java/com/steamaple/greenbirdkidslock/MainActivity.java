@@ -983,8 +983,6 @@ private void checkUpdate() {
             return;
         }
 
-        final AlertDialog[] holder = new AlertDialog[1];
-
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setPadding(dp(24), dp(24), dp(24), dp(20));
@@ -1070,8 +1068,6 @@ private void checkUpdate() {
             dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
         }
         dialog.show();
-
-        holder[0] = dialog;
     });
 }
 
