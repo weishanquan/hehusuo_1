@@ -715,7 +715,7 @@
                     <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="隐藏图标之前请务必实验下面三种找回图标的方法稳定有效。"
+                        android:text="隐藏图标之前请务必实验下面找回图标的方法稳定有效。"
                         android:textColor="#D32F2F"
                         android:textSize="14sp"
                         android:textStyle="bold"
