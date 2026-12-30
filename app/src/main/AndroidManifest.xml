@@ -141,7 +141,8 @@
             android:enabled="true"
             android:exported="false"
             android:theme="@style/Theme.AppCompat.Dialog"
-            android:foregroundServiceType="dataSync">
+            android:foregroundServiceType="dataSync"
+            android:stopWithTask="false" >
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
                 android:value="Children's screen time management timer" />
