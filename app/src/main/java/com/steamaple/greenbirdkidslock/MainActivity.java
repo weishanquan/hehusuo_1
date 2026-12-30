@@ -1,5 +1,7 @@
 package com.steamaple.greenbirdkidslock;
 
+import android.content.Context;
+import android.app.usage.UsageStatsManager;
 import android.Manifest;
 import android.app.NotificationManager;
 import android.app.admin.DevicePolicyManager;
