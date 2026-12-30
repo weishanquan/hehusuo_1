@@ -2989,32 +2989,114 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
-    private void toggleDesktopIcon() {
-        ComponentName aliasComponent = new ComponentName(this, "com.steamaple.greenbirdkidslock.MainLauncherAlias");
-        PackageManager pm = getPackageManager();
-        int current = pm.getComponentEnabledSetting(aliasComponent);
-        boolean nowShow = current != PackageManager.COMPONENT_ENABLED_STATE_DISABLED;
-        if (nowShow) {
-            new AlertDialog.Builder(this)
-                    .setTitle("确认隐藏图标？")
-                    .setMessage("隐藏后桌面看不到应用图标，请确认三种找回方式可用！\n1.通知栏入口\n2.扫码深链")
-                    .setPositiveButton("确认隐藏", (d, w) -> {
-                        pm.setComponentEnabledSetting(aliasComponent,
-                                PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
-                                PackageManager.DONT_KILL_APP);
-                        refreshIconHideStatus();
-                        Toast.makeText(MainActivity.this, "桌面图标已隐藏", Toast.LENGTH_SHORT).show();
-                    })
-                    .setNegativeButton("取消", null)
-                    .show();
-        } else {
+private void toggleDesktopIcon() {
+    ComponentName aliasComponent = new ComponentName(this, "com.steamaple.greenbirdkidslock.MainLauncherAlias");
+    PackageManager pm = getPackageManager();
+    int current = pm.getComponentEnabledSetting(aliasComponent);
+    boolean nowShow = current != PackageManager.COMPONENT_ENABLED_STATE_DISABLED;
+
+    if (nowShow) {
+        // ========== 弹窗样式统一为和二维码弹窗一致的浅米色圆角风格 ==========
+        final AlertDialog[] holder = new AlertDialog[1];
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setGravity(Gravity.CENTER_HORIZONTAL);
+        box.setPadding(dp(24), dp(24), dp(24), dp(24));
+
+        try {
+            android.graphics.drawable.GradientDrawable bg = new android.graphics.drawable.GradientDrawable();
+            bg.setColor(Color.parseColor("#FCF9F2"));
+            bg.setCornerRadius(dp(24));
+            box.setBackground(bg);
+        } catch (Exception ignored) {}
+
+        TextView title = new TextView(this);
+        title.setText("确认隐藏图标？");
+        title.setTextColor(Color.parseColor("#1E5A46"));
+        title.setTextSize(20);
+        title.setTypeface(null, android.graphics.Typeface.BOLD);
+        title.setGravity(Gravity.START);
+        box.addView(title);
+
+        TextView desc = new TextView(this);
+        desc.setText("隐藏后桌面看不到应用图标，请确认三种找回方式可用！\n1.通知栏入口\n2.扫码深链");
+        desc.setTextColor(Color.parseColor("#555555"));
+        desc.setTextSize(15);
+        desc.setLineSpacing(dp(4), 1f);
+        desc.setGravity(Gravity.START);
+        LinearLayout.LayoutParams descLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        descLp.setMargins(0, dp(12), 0, dp(20));
+        box.addView(desc, descLp);
+
+        // 按钮行
+        LinearLayout btnRow = new LinearLayout(this);
+        btnRow.setOrientation(LinearLayout.HORIZONTAL);
+        btnRow.setGravity(Gravity.END);
+        LinearLayout.LayoutParams rowLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+        btnRow.setLayoutParams(rowLp);
+
+        Button btnCancel = new Button(this);
+        btnCancel.setText("取消");
+        btnCancel.setTextSize(16);
+        btnCancel.setAllCaps(false);
+        btnCancel.setTextColor(Color.parseColor("#666666"));
+        LinearLayout.LayoutParams cancelLp = new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, dp(44));
+        cancelLp.rightMargin = dp(12);
+        btnCancel.setLayoutParams(cancelLp);
+        try {
+            android.graphics.drawable.GradientDrawable btnBg = new android.graphics.drawable.GradientDrawable();
+            btnBg.setColor(Color.parseColor("#F5F5F5"));
+            btnBg.setCornerRadius(dp(12));
+            btnBg.setStroke(dp(1), Color.parseColor("#E0E0E0"));
+            btnCancel.setBackground(btnBg);
+        } catch (Exception ignored) {}
+        btnCancel.setOnClickListener(v -> holder[0].dismiss());
+        btnRow.addView(btnCancel);
+
+        Button btnConfirm = new Button(this);
+        btnConfirm.setText("确认隐藏");
+        btnConfirm.setTextSize(16);
+        btnConfirm.setAllCaps(false);
+        btnConfirm.setTextColor(Color.WHITE);
+        btnConfirm.setLayoutParams(new LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT, dp(44)));
+        try {
+            android.graphics.drawable.GradientDrawable btnBg = new android.graphics.drawable.GradientDrawable();
+            btnBg.setColor(Color.parseColor("#D97706"));
+            btnBg.setCornerRadius(dp(12));
+            btnConfirm.setBackground(btnBg);
+        } catch (Exception ignored) {}
+        btnConfirm.setOnClickListener(v -> {
             pm.setComponentEnabledSetting(aliasComponent,
-                    PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
+                    PackageManager.COMPONENT_ENABLED_STATE_DISABLED,
                     PackageManager.DONT_KILL_APP);
             refreshIconHideStatus();
-            Toast.makeText(MainActivity.this, "桌面图标已恢复", Toast.LENGTH_SHORT).show();
+            Toast.makeText(MainActivity.this, "桌面图标已隐藏", Toast.LENGTH_SHORT).show();
+            holder[0].dismiss();
+        });
+        btnRow.addView(btnConfirm);
+        box.addView(btnRow);
+
+        AlertDialog dialog = new AlertDialog.Builder(this).setView(box).create();
+        holder[0] = dialog;
+        if (dialog.getWindow() != null) {
+            dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
         }
+        dialog.setOnDismissListener(d -> refreshMainUI());
+        dialog.show();
+
+    } else {
+        pm.setComponentEnabledSetting(aliasComponent,
+                PackageManager.COMPONENT_ENABLED_STATE_ENABLED,
+                PackageManager.DONT_KILL_APP);
+        refreshIconHideStatus();
+        Toast.makeText(MainActivity.this, "桌面图标已恢复", Toast.LENGTH_SHORT).show();
     }
+}
+
 
     private void openNotifySetting() {
         Intent serviceIntent = new Intent(this, ParentEntryService.class);
