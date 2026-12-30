@@ -1328,16 +1328,55 @@ private void checkUpdate() {
     }
 
     // --- 深链 ref 相关 ---
-    private void qlCaptureRefFromIntent(Intent intent) {
-        if (intent == null || intent.getData() == null) return;
-        String raw = intent.getData().getQueryParameter("ref");
-        if (raw == null) return;
-        String ref = raw.trim().toUpperCase();
-        if (!QL_REF_PATTERN.matcher(ref).matches()) return;
-        getSharedPreferences(QL_PREF, MODE_PRIVATE)
-                .edit().putString(QL_KEY_PENDING_REF, ref).apply();
-        qlReportRefHit(ref);
+private void qlCaptureRefFromIntent(Intent intent) {
+    if (intent == null || intent.getData() == null) return;
+
+    Uri data = intent.getData();
+    String path = data.getPath();
+    if (path != null && path.startsWith("/download/latest.php")) {
+        openDownloadInBrowser(data);
+        return;
     }
+
+    String raw = data.getQueryParameter("ref");
+    if (raw == null) return;
+    String ref = raw.trim().toUpperCase();
+    if (!QL_REF_PATTERN.matcher(ref).matches()) return;
+
+    getSharedPreferences(QL_PREF, MODE_PRIVATE)
+            .edit().putString(QL_KEY_PENDING_REF, ref).apply();
+
+    qlReportRefHit(ref);
+}
+   //从包名判断交给浏览器下载
+    private void openDownloadInBrowser(Uri data) {
+    try {
+        Intent intent = new Intent(Intent.ACTION_VIEW, data);
+        intent.addCategory(Intent.CATEGORY_BROWSABLE);
+
+        List<android.content.pm.ResolveInfo> list =
+                getPackageManager().queryIntentActivities(intent, 0);
+
+        String targetPkg = null;
+        for (android.content.pm.ResolveInfo ri : list) {
+            String pkg = ri.activityInfo.packageName;
+            if (!getPackageName().equals(pkg)) {
+                targetPkg = pkg;
+                break;
+            }
+        }
+
+        if (targetPkg != null) {
+            intent.setPackage(targetPkg);
+        }
+
+        startActivity(intent);
+    } catch (Exception e) {
+        Toast.makeText(this,
+                "打开下载失败，请复制链接到浏览器下载：\n" + data.toString(),
+                Toast.LENGTH_LONG).show();
+    }
+}
 
     private String qlGetPendingRef() {
         return getSharedPreferences(QL_PREF, MODE_PRIVATE)
