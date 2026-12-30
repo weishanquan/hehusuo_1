@@ -1,7 +1,5 @@
 package com.steamaple.greenbirdkidslock;
 
-import android.content.Context;
-import android.app.usage.UsageStatsManager;
 import android.Manifest;
 import android.app.NotificationManager;
 import android.app.admin.DevicePolicyManager;
@@ -3547,3 +3545,34 @@ private void showQrRecoverDialog() {
         Toast.makeText(this, msg, Toast.LENGTH_SHORT).show();
     }
 }
+       //====================版本更新相关====================
+    /**
+     * 控制更新红点显示隐藏
+     */
+    private void showUpdateDot(boolean show) {
+        if (tvUpdateDot != null) {
+            tvUpdateDot.setVisibility(show ? View.VISIBLE : View.GONE);
+        }
+    }
+
+    /**
+     * 点击：点此检查
+     */
+    private void checkUpdate() {
+        showUpdateDot(false);
+        // todo:这里后续可以替换真实网络版本检测
+        boolean hasNewVersion = false;
+
+        if (hasNewVersion) {
+            new AlertDialog.Builder(this)
+                    .setTitle("发现新版本")
+                    .setMessage("有新的版本可用，更新后可获得最新功能和问题修复。")
+                    .setPositiveButton("立即更新", (dialog, which) -> {
+                        // 跳转下载地址
+                    })
+                    .setNegativeButton("稍后再说", null)
+                    .show();
+        } else {
+            Toast.makeText(this, "当前已是最新版本", Toast.LENGTH_SHORT).show();
+        }
+    }
