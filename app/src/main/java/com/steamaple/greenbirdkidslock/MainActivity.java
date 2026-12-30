@@ -263,11 +263,17 @@ public class MainActivity extends AppCompatActivity {
             super.onResume();
             showUpdateDot(true);
             resumeSafe();
+            checkUpdateSilentlyForDot();
         } catch (Throwable t) {
             writeStartupCrash(t);
             showStartupCrash(t);
         }
     }
+
+    private void checkUpdateSilentlyForDot() {
+    fetchLatestVersion((hasNew, serverCode, serverName, downloadUrl, note) ->
+            showUpdateDot(hasNew));
+}
 
     private void resumeSafe() {
         if (launchedGate) {
@@ -276,7 +282,6 @@ public class MainActivity extends AppCompatActivity {
             handler.post(updateRunnable);
             refreshMainUI();
             refreshIconHideStatus();
-            showUpdateDot(false);
         }
         if (batterySettingsAttempted) {
             batterySettingsAttempted = false;
@@ -786,25 +791,80 @@ public class MainActivity extends AppCompatActivity {
     }
 
     /**
-     * 检查版本更新（保留原有占位逻辑）
+     * 检查版本更新
      */
-    private void checkUpdate() {
-        showUpdateDot(false);
-        // 后续可替换为真实网络版本检测
-        boolean hasNewVersion = false;
-        if (hasNewVersion) {
-            new AlertDialog.Builder(this)
-                    .setTitle("发现新版本")
-                    .setMessage("有新的版本可用，更新后可获得最新功能和问题修复。")
-                    .setPositiveButton("立即更新", (dialog, which) -> {
-                        // 跳转下载地址
-                    })
-                    .setNegativeButton("稍后再说", null)
-                    .show();
-        } else {
-            Toast.makeText(this, "当前已是最新版本", Toast.LENGTH_SHORT).show();
+private void fetchLatestVersion(UpdateCallback callback) {
+    new Thread(() -> {
+        HttpURLConnection conn = null;
+        try {
+            String url = "https://hehusuo.com/download/version.json";
+            conn = (HttpURLConnection) new URL(url).openConnection();
+            conn.setRequestMethod("GET");
+            conn.setConnectTimeout(8000);
+            conn.setReadTimeout(8000);
+
+            if (conn.getResponseCode() != 200) {
+                runOnUiThread(() -> callback.onResult(false, 0, "", "", ""));
+                return;
+            }
+
+            InputStream is = conn.getInputStream();
+            BufferedReader reader = new BufferedReader(new InputStreamReader(is));
+            StringBuilder sb = new StringBuilder();
+            String line;
+            while ((line = reader.readLine()) != null) sb.append(line);
+            reader.close();
+
+            JSONObject json = new JSONObject(sb.toString());
+            int serverCode = json.optInt("versionCode", 0);
+            String serverName = json.optString("versionName", "");
+            String downloadUrl = json.optString("downloadUrl", "https://hehusuo.com/download/latest.php");
+            String note = json.optString("note", "");
+
+            PackageInfo pInfo = getPackageManager().getPackageInfo(getPackageName(), 0);
+            int localCode = pInfo.versionCode;
+
+            boolean hasNew = serverCode > localCode;
+            runOnUiThread(() -> callback.onResult(hasNew, serverCode, serverName, downloadUrl, note));
+
+        } catch (Exception e) {
+            Log.w(TAG, "检查更新失败", e);
+            runOnUiThread(() -> callback.onResult(false, 0, "", "", ""));
+        } finally {
+            if (conn != null) conn.disconnect();
         }
-    }
+    }).start();
+}
+
+private void checkUpdate() {
+    fetchLatestVersion((hasNew, serverCode, serverName, downloadUrl, note) -> {
+        if (!hasNew) {
+            showUpdateDot(false);
+            Toast.makeText(MainActivity.this, "当前已是最新版本", Toast.LENGTH_SHORT).show();
+            return;
+        }
+
+        StringBuilder msg = new StringBuilder();
+        if (!serverName.isEmpty()) msg.append("最新版本：").append(serverName).append("\n");
+        if (!note.isEmpty()) msg.append(note).append("\n");
+        msg.append("是否立即前往下载？");
+
+        new AlertDialog.Builder(MainActivity.this)
+                .setTitle("发现新版本")
+                .setMessage(msg.toString())
+                .setPositiveButton("立即更新", (d, w) -> {
+                    Intent intent = new Intent(MainActivity.this, WebActivity.class);
+                    intent.putExtra(WebActivity.EXTRA_URL, downloadUrl);
+                    startActivity(intent);
+                })
+                .setNegativeButton("稍后再说", null)
+                .show();
+    });
+}
+
+    private interface UpdateCallback {
+    void onResult(boolean hasNew, int serverCode, String serverName, String downloadUrl, String note);
+}
 
     // ==================== VIP 相关 ====================
 
