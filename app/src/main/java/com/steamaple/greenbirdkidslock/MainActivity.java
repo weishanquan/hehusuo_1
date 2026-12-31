@@ -292,6 +292,7 @@ public class MainActivity extends AppCompatActivity {
         refreshPermissionCard();
         continuePermissionQueueIfNeeded();
         refreshKeepAliveStatus();
+        ensureParentEntryService();
     }
 
     @Override
@@ -3407,17 +3408,31 @@ private void toggleDesktopIcon() {
 }
 
 
-    private void openNotifySetting() {
+private void openNotifySetting() {
+    // 先确保家长入口前台服务在运行，避免返回后通知消失
+    ensureParentEntryService();
+
+    try {
+        Intent intent = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS);
+        intent.putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName());
+        startActivity(intent);
+    } catch (Exception e) {
+        toast("请在系统设置 → 应用 → 呵护锁 → 通知 中查看");
+    }
+}
+
+private void ensureParentEntryService() {
+    try {
         Intent serviceIntent = new Intent(this, ParentEntryService.class);
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             startForegroundService(serviceIntent);
         } else {
             startService(serviceIntent);
         }
-        Intent intent = new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS);
-        intent.putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName());
-        startActivity(intent);
+    } catch (Exception e) {
+        Log.w(TAG, "启动 ParentEntryService 失败", e);
     }
+}
 
     // --- 二维码 ---
     private Bitmap buildQrBitmap(String content, int w, int h) {
