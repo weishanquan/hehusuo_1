@@ -39,6 +39,10 @@ public class QuestionBank {
         public List<String> options = new ArrayList<>();
         public String answer;
         public String explanation;
+
+        // 🔴 新增：学期、难度
+        public int semester;        // 1=上册，2=下册
+        public String difficulty;   // easy / medium / hard / 通用
     }
 
     private final List<Question> all = new ArrayList<>();
@@ -105,9 +109,8 @@ public class QuestionBank {
         q.subject = o.optString("subject", "语文");
         if (q.subject.isEmpty() || q.subject.equals("综合")) q.subject = "语文";
 
-        // 🔴 精准提取年级数字，同时兼容纯数字和中文年级名
         String gradeStr = o.optString("grade", "").trim();
-        q.grade = 1; // 默认兜底
+        q.grade = 1;
 
         if (gradeStr.matches("\\d+")) {
             int g = Integer.parseInt(gradeStr);
@@ -126,6 +129,14 @@ public class QuestionBank {
         Log.d("QuestionBank", "解析年级字符串: '" + gradeStr + "' -> 最终数字: " + q.grade);
 
         q.unit = o.optString("scopeTextbook", "通用");
+
+        // 🔴 新增：解析学期（1=上册，2=下册）
+        q.semester = o.optInt("scopeSemester", 1);
+        if (q.semester != 1 && q.semester != 2) q.semester = 1;
+
+        // 🔴 新增：解析难度
+        q.difficulty = o.optString("difficulty", "通用");
+        if (q.difficulty.isEmpty()) q.difficulty = "通用";
 
         JSONArray optsArray = o.optJSONArray("options");
         if (optsArray != null) {
@@ -175,7 +186,6 @@ public class QuestionBank {
     }
 
     private List<Question> filter(int grade, List<String> subjects) {
-        // 🔴 学科别名归一化：UI 上的简称与题库全称对齐
         List<String> normalizedSubjects = new ArrayList<>();
         if (subjects != null) {
             for (String s : subjects) {
@@ -191,7 +201,6 @@ public class QuestionBank {
 
         List<Question> out = new ArrayList<>();
         for (Question q : all) {
-            // 1. 如果是独立抽取生活安全题
             if (grade == -1) {
                 boolean isLifeSafety = q.subject.contains("安全") || q.subject.contains("急救") ||
                                        q.subject.contains("饮食") || q.subject.contains("健康") ||
@@ -202,12 +211,10 @@ public class QuestionBank {
                 continue;
             }
 
-            // 2. 严格匹配年级：必须是本年级或通用（grade==0）
             if (q.grade != 0 && q.grade != grade) {
                 continue;
             }
 
-            // 3. 匹配学科（用归一化后的列表）
             if (subjects != null && !normalizedSubjects.contains(q.subject)) {
                 continue;
             }
@@ -240,11 +247,9 @@ public class QuestionBank {
     }
 
     public int nearestGradeWithQuestions(int grade) {
-        // 🔴 核心修改：绝不再去借用其他年级的题目，直接返回 -1
         return -1;
     }
 
-    // 🔴 核心透视：统计题库里真实的年级和学科分布
     public String getDebugStats() {
         if (all.isEmpty()) return "题库为空(0题)";
 
