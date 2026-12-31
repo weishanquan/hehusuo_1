@@ -19,8 +19,8 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_centerVertical="true"
-            android:text="VIP 购买"
-            android:textColor="#1E5A46"
+            android:text="呵护锁"
+            android:textColor="#d35400"
             android:textSize="18sp"
             android:textStyle="bold" />
 
