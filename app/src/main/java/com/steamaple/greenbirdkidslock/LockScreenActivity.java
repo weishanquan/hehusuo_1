@@ -854,7 +854,6 @@ public class LockScreenActivity extends AppCompatActivity {
 
     private void unlockChild() {
         pref.setLocked(false);
-        pref.setHomeAliasEnabled(this, false);
         pref.resetPinFailures();
         pref.startTimerSeconds(pref.getIntervalSeconds());
         LockService.requestFreeWindow(this);
@@ -864,7 +863,6 @@ public class LockScreenActivity extends AppCompatActivity {
     private void unlockToParentMode() {
         pref.setMode(PrefManager.MODE_PARENT);
         pref.setLocked(false);
-        pref.setHomeAliasEnabled(this, false);
         pref.stopTimer();
         pref.resetPinFailures();
         pref.resetSecurityFailures();
