@@ -14,12 +14,18 @@ public class KidsLockAccessibilityService extends AccessibilityService {
     private String lastPackageName;
     private long lastEventTime;
 
+    // 真实连接状态：系统开关开启 ≠ 服务已连接
+    private static volatile boolean sConnected = false;
+
+    public static boolean isConnected() {
+        return sConnected;
+    }
+
     @Override
     public void onServiceConnected() {
         super.onServiceConnected();
+        sConnected = true;
         Log.i(TAG, "无障碍服务已连接");
-        // 已移除独立前台通知：同进程 LockService 已维持前台优先级
-        // 无需重复启动前台，避免通知栏出现冗余通知
     }
 
     @Override
@@ -54,12 +60,20 @@ public class KidsLockAccessibilityService extends AccessibilityService {
     @Override
     public void onInterrupt() {
         Log.w(TAG, "无障碍服务被中断");
+        sConnected = false;
     }
 
     @Override
     public boolean onUnbind(Intent intent) {
+        sConnected = false;
         Log.i(TAG, "无障碍服务已解绑");
         return super.onUnbind(intent);
+    }
+
+    @Override
+    public void onDestroy() {
+        sConnected = false;
+        super.onDestroy();
     }
 
     /**
@@ -72,7 +86,7 @@ public class KidsLockAccessibilityService extends AccessibilityService {
     }
 
     /**
-     * 判断本应用无障碍服务是否已启用
+     * 判断本应用无障碍服务是否已启用（系统开关）
      */
     public static boolean isEnabled(Context context) {
         if (context == null) return false;
@@ -86,7 +100,6 @@ public class KidsLockAccessibilityService extends AccessibilityService {
         for (String service : services) {
             String value = service.trim();
             if (value.equals(expectedComponent)) return true;
-            // 部分 ROM 只保存包名或简写组件名
             if (value.contains(context.getPackageName())
                     && value.contains("KidsLockAccessibilityService")) {
                 return true;
