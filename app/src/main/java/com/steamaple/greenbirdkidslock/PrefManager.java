@@ -415,7 +415,7 @@ public void setHomeAliasEnabled(Context context, boolean show) {
     // 只操作桌面启动别名组件，不要碰主Activity、服务、广播
     ComponentName alias = new ComponentName(
             context,
-            "com.steamaple.greenbirdkidslock.MainLauncherAlias"
+            context.getPackageName() + ".MainLauncherAlias"
     );
 
     int state = show
