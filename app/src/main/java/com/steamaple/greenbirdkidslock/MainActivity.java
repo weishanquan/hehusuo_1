@@ -2142,11 +2142,21 @@ private void qlCaptureRefFromIntent(Intent intent) {
         textBox.addView(desc, descLp);
         row.addView(textBox);
         TextView status = new TextView(this);
-        status.setText(granted ? "已开启" : "去开启");
+        String statusText;
+        if (granted) {
+            statusText = "已开启";
+        } else if ("accessibility".equals(item.key)
+        && KidsLockAccessibilityService.isEnabled(this)
+        && !KidsLockAccessibilityService.isConnected()) {
+             statusText = "未生效";
+            } else {
+        statusText = "去开启";
+           }
+        status.setText(statusText);
         status.setTextSize(15);
         status.setTypeface(null, android.graphics.Typeface.BOLD);
         status.setTextColor(getResources().getColor(
-                granted ? R.color.correct_green : R.color.wrong_red));
+        granted ? R.color.correct_green : R.color.wrong_red));
         status.setPadding(dp(12), dp(8), dp(4), dp(8));
         status.setClickable(!granted);
         status.setFocusable(!granted);
@@ -2178,7 +2188,8 @@ private void qlCaptureRefFromIntent(Intent intent) {
             case "admin":
                 return isAdminActive();
             case "accessibility":
-                return KidsLockAccessibilityService.isEnabled(this);
+                return KidsLockAccessibilityService.isEnabled(this)
+                && KidsLockAccessibilityService.isConnected();
             case "usage":
                 return isUsageAccessGranted();
             default:
