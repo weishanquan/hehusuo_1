@@ -820,15 +820,16 @@ private void showNoticeDialog(String titleText, String messageText, String butto
     }
 
     private void doEnterChildModeAndLock() {
-        pref.setMode(PrefManager.MODE_CHILD);
-        pref.setLocked(true);
-        pref.setHomeAliasEnabled(this, true);
-        pref.stopTimer();
-        startLockService();
-        Intent lockIntent = new Intent(this, LockScreenActivity.class);
-        lockIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
-        startActivity(lockIntent);
-    }
+    pref.setMode(PrefManager.MODE_CHILD);
+    pref.setLocked(false);
+    pref.setHomeAliasEnabled(this, true);
+    pref.stopTimer();
+    pref.startTimerSeconds(pref.getIntervalSeconds());
+    startLockService();
+    updateStatus();
+    refreshKeepAliveStatus();
+    toast("已切换到孩子模式，到达设定时间后将弹出答题页");
+}
 
     /**
      * 统一启动常驻前台服务（对齐题了个题启动器逻辑）
