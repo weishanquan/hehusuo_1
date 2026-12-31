@@ -85,7 +85,7 @@ public class LockScreenActivity extends AppCompatActivity {
 
     private final Handler handler = new Handler(Looper.getMainLooper());
 
-    private static final int WRONG_COOLDOWN_SECONDS = 5;
+    private static final int WRONG_COOLDOWN_SECONDS = 10;
     private static final long WRONG_COOLDOWN_MS = WRONG_COOLDOWN_SECONDS * 1000L;
     private int wrongCooldownRemaining = 0;
     private Button btnParentUnlock;
