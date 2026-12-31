@@ -55,15 +55,9 @@ public class LockScreenActivity extends AppCompatActivity {
     private PrefManager pref;
     private QuestionBank bank;
 
-    // 核心：记录当前是否处于 VIP 拦截状态
     private boolean isVipBlocked = false;
-
-    // 🔴 区分「家长出题」与「家长解锁」
-    // true  = 家长出题验证（验证后留在锁屏答题，不切家长模式）
-    // false = 家长解锁（切家长模式并退出锁屏）
     private boolean pinForQuiz = false;
 
-    // 本轮状态
     private List<QuestionBank.Question> round;
     private int roundIndex = 0;
     private int requiredCount;
@@ -71,7 +65,6 @@ public class LockScreenActivity extends AppCompatActivity {
     private List<String> currentOptions;
     private String bankNotice = "";
 
-    // Views
     private View layoutMain;
     private TextView tvSubject;
     private TextView tvStem;
@@ -79,12 +72,10 @@ public class LockScreenActivity extends AppCompatActivity {
     private TextView tvFeedback;
     private Button[] optionButtons;
 
-    // PIN
     private View layoutPin;
     private TextView tvPinDisplay;
     private StringBuilder pinInput = new StringBuilder();
 
-    // 忘记密码
     private boolean recoveryMode = false;
     private int recoveryQuestion = 0;
     private final StringBuilder recoveryInput = new StringBuilder();
@@ -93,8 +84,7 @@ public class LockScreenActivity extends AppCompatActivity {
     private Button btnForgotPin;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
-    
-    //答错后等待 5 秒 → 重新出题
+
     private static final int WRONG_COOLDOWN_SECONDS = 5;
     private static final long WRONG_COOLDOWN_MS = WRONG_COOLDOWN_SECONDS * 1000L;
     private int wrongCooldownRemaining = 0;
@@ -155,7 +145,6 @@ public class LockScreenActivity extends AppCompatActivity {
 
         initViews();
 
-        // VIP 拦截判断逻辑（每次锁屏都会重新判定，到期则重新弹窗）
         isVipBlocked = (!parentGate && !pref.isVipValid() && pref.isTrialExpired());
 
         if (isVipBlocked) {
@@ -272,7 +261,6 @@ public class LockScreenActivity extends AppCompatActivity {
             btnPinBack.setOnClickListener(v -> {
                 handler.removeCallbacks(pinWrongRunnable);
 
-                // 家长出题验证时，点“返回”回到 VIP 到期弹窗
                 if (pinForQuiz) {
                     pinForQuiz = false;
                     pinInput.setLength(0);
@@ -366,7 +354,6 @@ public class LockScreenActivity extends AppCompatActivity {
         if (btnParentQuiz != null) {
             btnParentQuiz.setOnClickListener(v -> {
                 dialog.dismiss();
-                // 允许本次进入答题界面，但需家长 PIN 验证
                 isVipBlocked = false;
                 if (layoutPin != null) layoutPin.setVisibility(View.GONE);
                 if (layoutMain != null) layoutMain.setVisibility(View.VISIBLE);
@@ -714,7 +701,34 @@ public class LockScreenActivity extends AppCompatActivity {
 
             if (tvSubject != null) {
                 tvSubject.setVisibility(View.VISIBLE);
-                tvSubject.setText(current.subject + " · " + (current.unit != null ? current.unit : "通用"));
+
+                String gradeText;
+                switch (current.grade) {
+                    case 1: gradeText = "小学一年级"; break;
+                    case 2: gradeText = "小学二年级"; break;
+                    case 3: gradeText = "小学三年级"; break;
+                    case 4: gradeText = "小学四年级"; break;
+                    case 5: gradeText = "小学五年级"; break;
+                    case 6: gradeText = "小学六年级"; break;
+                    case 7: gradeText = "初一"; break;
+                    case 8: gradeText = "初二"; break;
+                    case 9: gradeText = "初三"; break;
+                    default: gradeText = "通用"; break;
+                }
+
+                String subjectText = (current.subject != null && !current.subject.isEmpty())
+                        ? current.subject : "通用";
+
+                String semesterText = current.semester == 2 ? "下册" : "上册";
+
+                String difficultyText;
+                if ("easy".equalsIgnoreCase(current.difficulty)) difficultyText = "简单";
+                else if ("medium".equalsIgnoreCase(current.difficulty)) difficultyText = "中等";
+                else if ("hard".equalsIgnoreCase(current.difficulty)) difficultyText = "困难";
+                else difficultyText = (current.difficulty != null && !current.difficulty.isEmpty())
+                        ? current.difficulty : "通用";
+
+                tvSubject.setText(gradeText + " • " + subjectText + " • " + semesterText + " • " + difficultyText);
             }
             if (tvStem != null) {
                 tvStem.setText(current.stem);
@@ -880,7 +894,6 @@ public class LockScreenActivity extends AppCompatActivity {
         if (pin1 != null) pin1.requestFocus();
     }
 
-    // 🔴 家长出题：弹 PIN 小键盘，验证正确后回到答题界面（不切家长模式）
     private void showPinPadForQuiz() {
         handler.removeCallbacks(pinWrongRunnable);
         exitRecoveryMode();
@@ -894,7 +907,6 @@ public class LockScreenActivity extends AppCompatActivity {
         if (pin1 != null) pin1.requestFocus();
     }
 
-    // 🔴 家长出题：PIN 验证通过后，留在锁屏答题界面，按原设置出题
     private void startQuizAfterParentPin() {
         pinForQuiz = false;
         isVipBlocked = false;
@@ -1038,12 +1050,13 @@ public class LockScreenActivity extends AppCompatActivity {
         recoveryInput.setLength(0);
         if (tvPinTitle != null) {
             tvPinTitle.setText(parentGate ? "家长验证：输入 PIN 或点击“忘记密码”" : getString(R.string.enter_pin));
-            layoutRecoveryQuestions.setVisibility(View.GONE);
-            btnForgotPin.setText("忘记密码？");
+            if (layoutRecoveryQuestions != null) layoutRecoveryQuestions.setVisibility(View.GONE);
+            if (btnForgotPin != null) btnForgotPin.setText("忘记密码？");
         }
         updatePinDisplay();
         if (layoutPin != null && layoutPin.getVisibility() == View.VISIBLE) {
-            findViewById(R.id.btnPin1).requestFocus();
+            Button pin1 = findViewById(R.id.btnPin1);
+            if (pin1 != null) pin1.requestFocus();
         }
     }
 
@@ -1106,7 +1119,6 @@ public class LockScreenActivity extends AppCompatActivity {
 
     @Override
     public void onBackPressed() {
-        // 🔴 家长出题验证时，按返回回到 VIP 到期弹窗
         if (pinForQuiz && layoutPin != null && layoutPin.getVisibility() == View.VISIBLE) {
             pinForQuiz = false;
             pinInput.setLength(0);
@@ -1138,7 +1150,7 @@ public class LockScreenActivity extends AppCompatActivity {
             if (isVipBlocked) {
                 showVipExpiredDialog();
             } else {
-                layoutMain.setVisibility(View.VISIBLE);
+                if (layoutMain != null) layoutMain.setVisibility(View.VISIBLE);
             }
             pinInput.setLength(0);
             updatePinDisplay();
@@ -1170,7 +1182,6 @@ public class LockScreenActivity extends AppCompatActivity {
         sShowing = true;
         LockService.setLockScreenVisible(true);
 
-        // 注意：这里不再无条件隐藏，因为家长出题后会临时把 isVipBlocked 置 false
         if (isVipBlocked) {
             if (layoutMain != null) layoutMain.setVisibility(View.GONE);
             if (layoutPin != null) layoutPin.setVisibility(View.GONE);
