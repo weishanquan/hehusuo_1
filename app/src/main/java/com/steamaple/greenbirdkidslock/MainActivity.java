@@ -701,7 +701,6 @@ private void showNoticeDialog(String titleText, String messageText, String butto
     private void enterParentMode() {
         pref.setMode(PrefManager.MODE_PARENT);
         pref.setLocked(false);
-        pref.setHomeAliasEnabled(this, false);
         pref.stopTimer();
         // 已移除 stopService：服务全程常驻，通知持续显示
         toast("已切换到家长模式，锁屏已解除，不再弹题");
@@ -822,7 +821,6 @@ private void showNoticeDialog(String titleText, String messageText, String butto
     private void doEnterChildModeAndLock() {
     pref.setMode(PrefManager.MODE_CHILD);
     pref.setLocked(false);
-    pref.setHomeAliasEnabled(this, true);
     pref.stopTimer();
     pref.startTimerSeconds(pref.getIntervalSeconds());
     startLockService();
