@@ -19,32 +19,35 @@ import androidx.core.app.NotificationCompat;
 public class KidsLockAccessibilityService extends AccessibilityService {
     private static final String TAG = "KidsLockA11y";
 
-    // 完全复用 LockService 的通知ID和渠道，确保只有一条通知
+    // 完全复用 LockService 的通知ID和渠道，确保通知栏只显示一条
     private static final String CHANNEL_ID = "kids_lock_timer";
     private static final int NOTIFY_ID = 1001;
 
-    // 无障碍服务真实连接状态标记
-    private static volatile boolean sConnected = false;
-
     private String lastPackageName;
     private long lastEventTime;
+
+    // 真实连接状态：系统开关开启 ≠ 服务已连接
+    private static volatile boolean sConnected = false;
+
+    public static boolean isConnected() {
+        return sConnected;
+    }
 
     @Override
     public void onServiceConnected() {
         super.onServiceConnected();
         Log.i(TAG, "无障碍服务已连接");
 
-        // 1. 启动自身前台，复用主服务通知
+        // 1. 启动自身前台，复用主服务通知，解决华为「未生效」显示问题
         startInForeground();
-        // 2. 同步拉起主常驻服务，双服务叠加提升存活率
+        // 2. 同步拉起主常驻服务，双前台叠加提升后台存活率
         startLockService();
         // 3. 标记服务已真实连接
         sConnected = true;
     }
 
     /**
-     * 启动前台，复用 LockService 通知，保证通知栏只有一条
-     * 同时让系统识别无障碍服务处于前台状态，解决华为显示「未生效」
+     * 启动前台状态，复用 LockService 同ID通知，不新增额外通知
      */
     private void startInForeground() {
         createNotificationChannel();
@@ -56,6 +59,9 @@ public class KidsLockAccessibilityService extends AccessibilityService {
         }
     }
 
+    /**
+     * 创建通知渠道，同时清理旧版废弃渠道
+     */
     private void createNotificationChannel() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             NotificationChannel channel = new NotificationChannel(
@@ -66,26 +72,27 @@ public class KidsLockAccessibilityService extends AccessibilityService {
             channel.setShowBadge(false);
             channel.enableVibration(false);
             channel.enableLights(false);
+
             NotificationManager nm = getSystemService(NotificationManager.class);
             if (nm != null) {
-                // 删除旧的废弃渠道，避免系统缓存残留
+                // 清理旧版「家长入口」废弃渠道，避免系统缓存残留
                 nm.deleteNotificationChannel("parent_entry_channel");
                 nm.createNotificationChannel(channel);
             }
         }
     }
 
+    /**
+     * 构建和主服务完全一致的通知，确保复用同一条
+     */
     private Notification buildNotification() {
         Intent clickIntent = new Intent(this, MainActivity.class);
         clickIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-        PendingIntent contentPi = PendingIntent.getActivity(
-                this,
-                0,
-                clickIntent,
-                Build.VERSION.SDK_INT >= Build.VERSION_CODES.M
-                        ? PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
-                        : PendingIntent.FLAG_UPDATE_CURRENT
-        );
+
+        int piFlags = Build.VERSION.SDK_INT >= Build.VERSION_CODES.M
+                ? PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+                : PendingIntent.FLAG_UPDATE_CURRENT;
+        PendingIntent contentPi = PendingIntent.getActivity(this, 0, clickIntent, piFlags);
 
         return new NotificationCompat.Builder(this, CHANNEL_ID)
                 .setSmallIcon(android.R.drawable.ic_lock_idle_lock)
@@ -99,7 +106,7 @@ public class KidsLockAccessibilityService extends AccessibilityService {
     }
 
     /**
-     * 同步拉起主常驻服务，双前台叠加保活
+     * 同步拉起主常驻 LockService，双前台服务叠加保活
      */
     private void startLockService() {
         try {
@@ -111,7 +118,7 @@ public class KidsLockAccessibilityService extends AccessibilityService {
                 startService(serviceIntent);
             }
         } catch (Exception e) {
-            Log.w(TAG, "拉起主服务失败", e);
+            Log.w(TAG, "拉起主常驻服务失败", e);
         }
     }
 
@@ -152,23 +159,30 @@ public class KidsLockAccessibilityService extends AccessibilityService {
 
     @Override
     public boolean onUnbind(Intent intent) {
-        Log.i(TAG, "无障碍服务已解绑");
         sConnected = false;
+        Log.i(TAG, "无障碍服务已解绑");
         return super.onUnbind(intent);
     }
 
+    @Override
+    public void onDestroy() {
+        sConnected = false;
+        super.onDestroy();
+    }
+
     /**
-     * 粘性模式，提升服务被杀后自动重连概率
+     * 粘性模式，服务被杀后自动重建恢复
      */
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         super.onStartCommand(intent, flags, startId);
+        // 粘性重建后自动恢复前台状态
         startInForeground();
         return START_STICKY;
     }
 
     /**
-     * 判断本应用无障碍权限是否已开启
+     * 判断本应用无障碍服务是否已启用（系统开关）
      */
     public static boolean isEnabled(Context context) {
         if (context == null) return false;
@@ -182,19 +196,11 @@ public class KidsLockAccessibilityService extends AccessibilityService {
         for (String service : services) {
             String value = service.trim();
             if (value.equals(expectedComponent)) return true;
-            // 部分 ROM 只保存包名或简写组件名
             if (value.contains(context.getPackageName())
                     && value.contains("KidsLockAccessibilityService")) {
                 return true;
             }
         }
         return false;
-    }
-
-    /**
-     * 判断无障碍服务是否已真实连接并正在运行
-     */
-    public static boolean isConnected() {
-        return sConnected;
     }
 }
