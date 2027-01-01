@@ -3491,7 +3491,7 @@ private void ensureParentEntryService() {
             canvas.drawBitmap(qrBmp, 0, 0, null);
             Paint paint = new Paint();
             paint.setColor(Color.parseColor("#333333"));
-            paint.setTextSize(30);
+            paint.setTextSize(24);
             paint.setTextAlign(Paint.Align.CENTER);
             paint.setAntiAlias(true);
             String tip = "微信或浏览器扫描打开呵护锁";
