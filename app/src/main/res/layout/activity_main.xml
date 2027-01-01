@@ -695,91 +695,97 @@
                 </LinearLayout>
 
                 <!-- 新增：图标隐藏卡片，在后台保活卡片下方 -->
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="图标隐藏"
-                    android:textColor="@color/highlight"
-                    android:textSize="16sp"
-                    android:layout_marginTop="24dp"
-                    android:layout_marginBottom="8dp" />
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:background="@drawable/card_round"
-                    android:padding="20dp"
-                    android:layout_marginBottom="24dp"
-                    android:elevation="4dp">
+                <!-- 图标隐藏卡片 -->
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="图标隐藏"
+        android:textColor="@color/highlight"
+        android:textSize="16sp"
+        android:layout_marginTop="24dp"
+        android:layout_marginBottom="8dp" />
+            
+<LinearLayout
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:orientation="vertical"
+    android:padding="20dp"
+    android:background="@drawable/card_round"
+    android:layout_marginTop="16dp">
 
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:text="隐藏图标之前请务必实验下面找回图标的方法稳定有效。"
-                        android:textColor="#D32F2F"
-                        android:textSize="14sp"
-                        android:textStyle="bold"
-                        android:layout_marginBottom="16dp"/>
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="隐藏图标之前请务必实验下面找回图标的方法稳定有效。"
+        android:textColor="#D32F2F"
+        android:textSize="15sp"
+        android:lineSpacingExtra="4dp"
+        android:layout_marginBottom="16dp"/>
 
-                    <Button
-                        android:id="@+id/btn_toggle_icon_hide"
-                        android:layout_width="match_parent"
-                        android:layout_height="48dp"
-                        android:text="隐藏桌面图标"
-                        android:textSize="15sp"
-                        android:background="@drawable/btn_settings_bg"
-                        android:textColor="@color/btn_text"
-                        android:layout_marginBottom="20dp"/>
+    <Button
+        android:id="@+id/btn_toggle_icon_hide"
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:text="显示桌面图标"
+        android:textSize="15sp"
+        android:background="@drawable/btn_settings_bg"
+        android:textColor="@color/btn_text"
+        android:layout_marginBottom="20dp"/>
 
-                    <!-- 方式1 常驻通知栏 -->
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="horizontal"
-                        android:gravity="center_vertical"
-                        android:layout_marginBottom="14dp">
-                        <TextView
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:text="1、常驻通知栏：呵护锁：家长切换入口"
-                            android:textColor="@color/text_primary"
-                            android:textSize="14sp"/>
-                        <Button
-                            android:id="@+id/btn_open_notify_entry"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="打开"
-                            android:textSize="14sp"
-                            android:background="@drawable/btn_settings_bg"
-                            android:textColor="@color/btn_text"/>
-                    </LinearLayout>
+    <!-- 入口1：常驻通知栏 -->
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="1、常驻通知栏入口"
+        android:textColor="#333333"
+        android:textSize="15sp"
+        android:textStyle="bold"
+        android:layout_marginBottom="6dp"/>
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="下拉通知栏点击「呵护锁儿童锁屏」通知，即可打开家长设置页。"
+        android:textColor="#666666"
+        android:textSize="14sp"
+        android:lineSpacingExtra="3dp"
+        android:layout_marginBottom="18dp"/>
 
-                    <!-- 方式2 二维码扫描入口 -->
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="horizontal"
-                        android:gravity="center_vertical">
-                        <TextView
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_weight="1"
-                            android:text="2、二维码扫描入口，深链打开app"
-                            android:textColor="@color/text_primary"
-                            android:textSize="14sp"/>
-                        <Button
-                            android:id="@+id/btn_open_qr"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="打开"
-                            android:textSize="14sp"
-                            android:background="@drawable/btn_settings_bg"
-                            android:textColor="@color/btn_text"/>
-                    </LinearLayout>
-                </LinearLayout>
+    <!-- 入口2：二维码深链 -->
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="2、二维码扫描入口"
+        android:textColor="#333333"
+        android:textSize="15sp"
+        android:textStyle="bold"
+        android:layout_marginBottom="6dp"/>
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="微信/浏览器扫描二维码，通过深链直接打开App。"
+        android:textColor="#666666"
+        android:textSize="14sp"
+        android:lineSpacingExtra="3dp"
+        android:layout_marginBottom="12dp"/>
 
-            </LinearLayout>
+    <ImageView
+        android:id="@+id/iv_recover_qr"
+        android:layout_width="200dp"
+        android:layout_height="200dp"
+        android:layout_gravity="center_horizontal"
+        android:scaleType="fitCenter"
+        android:layout_marginBottom="8dp"/>
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="点击图片可保存到相册"
+        android:textColor="#999999"
+        android:textSize="12sp"
+        android:gravity="center"/>
+
+   </LinearLayout>
+</LinearLayout>
             <LinearLayout
                 android:id="@+id/layoutStatsContainer"
                 android:layout_width="match_parent"
