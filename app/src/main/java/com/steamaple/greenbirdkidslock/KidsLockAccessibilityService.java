@@ -23,6 +23,9 @@ public class KidsLockAccessibilityService extends AccessibilityService {
     private static final String CHANNEL_ID = "kids_lock_timer";
     private static final int NOTIFY_ID = 1001;
 
+    // 无障碍服务真实连接状态标记
+    private static volatile boolean sConnected = false;
+
     private String lastPackageName;
     private long lastEventTime;
 
@@ -35,8 +38,14 @@ public class KidsLockAccessibilityService extends AccessibilityService {
         startInForeground();
         // 2. 同步拉起主常驻服务，双服务叠加提升存活率
         startLockService();
+        // 3. 标记服务已真实连接
+        sConnected = true;
     }
 
+    /**
+     * 启动前台，复用 LockService 通知，保证通知栏只有一条
+     * 同时让系统识别无障碍服务处于前台状态，解决华为显示「未生效」
+     */
     private void startInForeground() {
         createNotificationChannel();
         Notification notification = buildNotification();
@@ -59,7 +68,7 @@ public class KidsLockAccessibilityService extends AccessibilityService {
             channel.enableLights(false);
             NotificationManager nm = getSystemService(NotificationManager.class);
             if (nm != null) {
-                // 删除旧的废弃渠道，避免系统缓存
+                // 删除旧的废弃渠道，避免系统缓存残留
                 nm.deleteNotificationChannel("parent_entry_channel");
                 nm.createNotificationChannel(channel);
             }
@@ -138,22 +147,29 @@ public class KidsLockAccessibilityService extends AccessibilityService {
     @Override
     public void onInterrupt() {
         Log.w(TAG, "无障碍服务被中断");
+        sConnected = false;
     }
 
     @Override
     public boolean onUnbind(Intent intent) {
         Log.i(TAG, "无障碍服务已解绑");
+        sConnected = false;
         return super.onUnbind(intent);
     }
 
+    /**
+     * 粘性模式，提升服务被杀后自动重连概率
+     */
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         super.onStartCommand(intent, flags, startId);
         startInForeground();
-        // 粘性模式，被杀后自动重建
         return START_STICKY;
     }
 
+    /**
+     * 判断本应用无障碍权限是否已开启
+     */
     public static boolean isEnabled(Context context) {
         if (context == null) return false;
         String expectedComponent = new ComponentName(
@@ -166,11 +182,19 @@ public class KidsLockAccessibilityService extends AccessibilityService {
         for (String service : services) {
             String value = service.trim();
             if (value.equals(expectedComponent)) return true;
+            // 部分 ROM 只保存包名或简写组件名
             if (value.contains(context.getPackageName())
                     && value.contains("KidsLockAccessibilityService")) {
                 return true;
             }
         }
         return false;
+    }
+
+    /**
+     * 判断无障碍服务是否已真实连接并正在运行
+     */
+    public static boolean isConnected() {
+        return sConnected;
     }
 }
