@@ -113,8 +113,6 @@ public class MainActivity extends AppCompatActivity {
 
     // 图标隐藏卡片控件
     private Button btn_toggle_icon_hide;
-    private Button btn_open_notify_entry;
-    private Button btn_open_qr;
     private ImageView ivRecoverQr;
 
     // 后台保活卡片控件
@@ -501,8 +499,6 @@ private void showNoticeDialog(String titleText, String messageText, String butto
 
         // 图标隐藏卡片
         btn_toggle_icon_hide = findViewById(R.id.btn_toggle_icon_hide);
-        btn_open_notify_entry = findViewById(R.id.btn_open_notify_entry);
-        btn_open_qr = findViewById(R.id.btn_open_qr);
 
         // 页面加载直接显示二维码，无需点击弹窗
         showRecoverQrDirectly();
