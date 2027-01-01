@@ -1,5 +1,6 @@
 package com.steamaple.greenbirdkidslock;
 
+import android.app.AlarmManager;
 import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
@@ -7,7 +8,6 @@ import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
-import android.content.pm.PackageManager;
 import android.os.Build;
 import android.os.IBinder;
 import android.util.Log;
@@ -18,6 +18,7 @@ public class ParentEntryService extends Service {
     private static final String TAG = "ParentEntryService";
     private static final String CHANNEL_ID = "parent_entry_channel";
     private static final int NOTIFY_ID = 9912;
+    private static final int RESTART_REQUEST_CODE = 9920;
 
     @Override
     public void onCreate() {
@@ -31,6 +32,29 @@ public class ParentEntryService extends Service {
         // 每次启动都重新绑定前台通知，保证通知不丢
         startForegroundSafe();
         return START_STICKY;
+    }
+
+    @Override
+    public void onTaskRemoved(Intent rootIntent) {
+        super.onTaskRemoved(rootIntent);
+        Log.i(TAG, "任务被划掉，调度 ParentEntryService 自救重启");
+
+        try {
+            Intent restartIntent = new Intent(getApplicationContext(), ParentEntryService.class);
+            int flags = PendingIntent.FLAG_UPDATE_CURRENT;
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+                flags |= PendingIntent.FLAG_IMMUTABLE;
+            }
+            PendingIntent pi = PendingIntent.getService(
+                    this, RESTART_REQUEST_CODE, restartIntent, flags);
+
+            AlarmManager am = (AlarmManager) getSystemService(Context.ALARM_SERVICE);
+            if (am != null) {
+                am.set(AlarmManager.RTC_WAKEUP, System.currentTimeMillis() + 2000, pi);
+            }
+        } catch (Exception e) {
+            Log.w(TAG, "调度 ParentEntryService 重启失败", e);
+        }
     }
 
     private void startForegroundSafe() {
