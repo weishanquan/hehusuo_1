@@ -115,6 +115,7 @@ public class MainActivity extends AppCompatActivity {
     private Button btn_toggle_icon_hide;
     private Button btn_open_notify_entry;
     private Button btn_open_qr;
+    private ImageView ivRecoverQr;
 
     // 后台保活卡片控件
     private TextView tvAutoBootStatus;
@@ -503,6 +504,9 @@ private void showNoticeDialog(String titleText, String messageText, String butto
         btn_open_notify_entry = findViewById(R.id.btn_open_notify_entry);
         btn_open_qr = findViewById(R.id.btn_open_qr);
 
+        // 页面加载直接显示二维码，无需点击弹窗
+        showRecoverQrDirectly();
+
         tvStatus = findViewById(R.id.tvStatus);
         tvRemaining = findViewById(R.id.tvRemaining);
         tvMode = findViewById(R.id.tvMode);
@@ -564,8 +568,6 @@ private void showNoticeDialog(String titleText, String messageText, String butto
 
         // 图标隐藏
         btn_toggle_icon_hide.setOnClickListener(v -> toggleDesktopIcon());
-        btn_open_notify_entry.setOnClickListener(v -> openNotifySetting());
-        btn_open_qr.setOnClickListener(v -> showQrRecoverDialog());
 
         // 出题间隔
         RadioButton rbInt10 = findViewById(R.id.rbInt10);
@@ -3309,6 +3311,33 @@ private void qlCaptureRefFromIntent(Intent intent) {
             btn_toggle_icon_hide.setText("显示桌面图标");
         }
     }
+
+    /**
+ * 直接在卡片内展示找回二维码，点击可保存到相册
+ */
+private void showRecoverQrDirectly() {
+    final String qrUrl = "https://hehusuo.com/hehusuo/open.html";
+    final Bitmap qrBmp = buildQrBitmap(qrUrl, 400, 400);
+    if (qrBmp == null) return;
+    ivRecoverQr.setImageBitmap(qrBmp);
+
+    // 点击保存到相册
+    ivRecoverQr.setOnClickListener(v -> {
+        pendingQrBitmap = qrBmp;
+        if (hasMediaSavePermission()) {
+            saveBitmapToAlbum(qrBmp);
+        } else {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                ActivityCompat.requestPermissions(MainActivity.this,
+                        new String[]{Manifest.permission.READ_MEDIA_IMAGES}, REQUEST_MEDIA_PERM);
+            } else {
+                ActivityCompat.requestPermissions(MainActivity.this,
+                        new String[]{Manifest.permission.WRITE_EXTERNAL_STORAGE}, REQUEST_MEDIA_PERM);
+            }
+        }
+    });
+}
+
 
 private void toggleDesktopIcon() {
     ComponentName aliasComponent = new ComponentName(this, "com.steamaple.greenbirdkidslock.MainLauncherAlias");
