@@ -152,7 +152,7 @@
             android:enabled="true"
             android:exported="false"
             android:theme="@style/Theme.AppCompat.Dialog"
-            android:foregroundServiceType="dataSync"
+            android:foregroundServiceType="specialUse"
             android:stopWithTask="false">
             <property
                 android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
@@ -200,7 +200,13 @@
         <!-- 常驻通知入口前台服务 ParentEntryService -->
         <service
             android:name=".ParentEntryService"
-            android:exported="false" />
+            android:exported="false"
+            android:foregroundServiceType="specialUse"
+            android:stopWithTask="false">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Parent entry notification" />
+        </service>
 
         <!-- 内部网页容器，加载 VIP 购买页、帮助说明、二维码深链跳转等 -->
         <activity
