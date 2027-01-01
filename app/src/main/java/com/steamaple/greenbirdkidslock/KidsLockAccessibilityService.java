@@ -1,10 +1,6 @@
 package com.steamaple.greenbirdkidslock;
 
 import android.accessibilityservice.AccessibilityService;
-import android.app.Notification;
-import android.app.NotificationChannel;
-import android.app.NotificationManager;
-import android.app.PendingIntent;
 import android.content.ComponentName;
 import android.content.Context;
 import android.content.Intent;
@@ -14,14 +10,8 @@ import android.text.TextUtils;
 import android.util.Log;
 import android.view.accessibility.AccessibilityEvent;
 
-import androidx.core.app.NotificationCompat;
-
 public class KidsLockAccessibilityService extends AccessibilityService {
     private static final String TAG = "KidsLockA11y";
-
-    // 完全复用 LockService 的通知ID和渠道，确保通知栏只显示一条
-    private static final String CHANNEL_ID = "kids_lock_timer";
-    private static final int NOTIFY_ID = 1001;
 
     private String lastPackageName;
     private long lastEventTime;
@@ -36,89 +26,43 @@ public class KidsLockAccessibilityService extends AccessibilityService {
     @Override
     public void onServiceConnected() {
         super.onServiceConnected();
+        sConnected = true;
         Log.i(TAG, "无障碍服务已连接");
 
-        // 1. 启动自身前台，复用主服务通知，解决华为「未生效」显示问题
-        startInForeground();
-        // 2. 同步拉起主常驻服务，双前台叠加提升后台存活率
-        startLockService();
-        // 3. 标记服务已真实连接
-        sConnected = true;
+        // 无障碍连接后，主动拉起真正的前台保活服务
+        startKeepAliveServices();
     }
 
     /**
-     * 启动前台状态，复用 LockService 同ID通知，不新增额外通知
+     * 拉起 LockService 和 ParentEntryService 两个前台服务。
+     * 无障碍服务自身不启动前台通知，避免与 LockService 通知ID冲突、避免删除家长入口渠道。
      */
-    private void startInForeground() {
-        createNotificationChannel();
-        Notification notification = buildNotification();
+    private void startKeepAliveServices() {
         try {
-            startForeground(NOTIFY_ID, notification);
-        } catch (RuntimeException e) {
-            Log.e(TAG, "无障碍服务启动前台失败", e);
+            Intent lockIntent = new Intent(getApplicationContext(), LockService.class);
+            lockIntent.putExtra("action", "start_from_accessibility");
+            startForegroundServiceSafely(lockIntent);
+        } catch (Exception e) {
+            Log.w(TAG, "拉起 LockService 失败", e);
+        }
+
+        try {
+            Intent parentIntent = new Intent(getApplicationContext(), ParentEntryService.class);
+            startForegroundServiceSafely(parentIntent);
+        } catch (Exception e) {
+            Log.w(TAG, "拉起 ParentEntryService 失败", e);
         }
     }
 
-    /**
-     * 创建通知渠道，同时清理旧版废弃渠道
-     */
-    private void createNotificationChannel() {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            NotificationChannel channel = new NotificationChannel(
-                    CHANNEL_ID,
-                    "呵护锁儿童锁屏计时",
-                    NotificationManager.IMPORTANCE_LOW
-            );
-            channel.setShowBadge(false);
-            channel.enableVibration(false);
-            channel.enableLights(false);
-
-            NotificationManager nm = getSystemService(NotificationManager.class);
-            if (nm != null) {
-                // 清理旧版「家长入口」废弃渠道，避免系统缓存残留
-                nm.deleteNotificationChannel("parent_entry_channel");
-                nm.createNotificationChannel(channel);
-            }
-        }
-    }
-
-    /**
-     * 构建和主服务完全一致的通知，确保复用同一条
-     */
-    private Notification buildNotification() {
-        Intent clickIntent = new Intent(this, MainActivity.class);
-        clickIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-
-        int piFlags = Build.VERSION.SDK_INT >= Build.VERSION_CODES.M
-                ? PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
-                : PendingIntent.FLAG_UPDATE_CURRENT;
-        PendingIntent contentPi = PendingIntent.getActivity(this, 0, clickIntent, piFlags);
-
-        return new NotificationCompat.Builder(this, CHANNEL_ID)
-                .setSmallIcon(android.R.drawable.ic_lock_idle_lock)
-                .setContentTitle("呵护锁儿童锁屏")
-                .setContentText("呵护锁运行中，点击进入家长设置")
-                .setContentIntent(contentPi)
-                .setOngoing(true)
-                .setPriority(NotificationCompat.PRIORITY_LOW)
-                .setShowWhen(false)
-                .build();
-    }
-
-    /**
-     * 同步拉起主常驻 LockService，双前台服务叠加保活
-     */
-    private void startLockService() {
+    private void startForegroundServiceSafely(Intent intent) {
         try {
-            Intent serviceIntent = new Intent(this, LockService.class);
-            serviceIntent.putExtra("action", "start_from_accessibility");
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                startForegroundService(serviceIntent);
+                getApplicationContext().startForegroundService(intent);
             } else {
-                startService(serviceIntent);
+                getApplicationContext().startService(intent);
             }
         } catch (Exception e) {
-            Log.w(TAG, "拉起主常驻服务失败", e);
+            Log.w(TAG, "启动前台服务失败", e);
         }
     }
 
@@ -176,8 +120,6 @@ public class KidsLockAccessibilityService extends AccessibilityService {
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
         super.onStartCommand(intent, flags, startId);
-        // 粘性重建后自动恢复前台状态
-        startInForeground();
         return START_STICKY;
     }
 
