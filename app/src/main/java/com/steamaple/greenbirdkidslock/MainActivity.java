@@ -499,7 +499,7 @@ private void showNoticeDialog(String titleText, String messageText, String butto
 
         // 图标隐藏卡片
         btn_toggle_icon_hide = findViewById(R.id.btn_toggle_icon_hide);
-
+        ivRecoverQr = findViewById(R.id.iv_recover_qr);
         // 页面加载直接显示二维码，无需点击弹窗
         showRecoverQrDirectly();
 
