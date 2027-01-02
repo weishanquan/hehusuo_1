@@ -2564,6 +2564,10 @@ private void qlCaptureRefFromIntent(Intent intent) {
             box.addView(guideButton("② 加入电池省电白名单", v -> requestIgnoreBatteryOptimizations()));
         }
         box.addView(guideButton("③ 允许「开机自启动」", v -> openAutoStartSettings()));
+        box.addView(guideButton("④ 修改默认密码：1234", v -> {
+            if (holder[0] != null) holder[0].dismiss();
+            showPinDialog();
+        }));
         Button close = new Button(this);
         LinearLayout.LayoutParams closeLp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, dp(50));
