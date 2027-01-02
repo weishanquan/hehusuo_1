@@ -1276,6 +1276,7 @@ private void syncTrialFromServerIfNeeded() {
         dialog.setOnDismissListener(d -> refreshMainUI());
         dialog.show();
     }
+}
 
 private void verifyVipCode(String code) {
     final String stableId = pref.getStableDeviceId();
