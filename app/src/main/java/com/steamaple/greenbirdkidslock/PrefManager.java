@@ -170,29 +170,42 @@ public String getDeviceId() {
 
     // ==================== 稳定设备指纹 ====================
 
-    public String getStableDeviceId() {
-        String cached = prefs.getString(KEY_STABLE_DEVICE_ID, "");
-        if (!cached.isEmpty()) {
-            qlLog("stable=cached:" + cached + " pkg=" + mContext.getPackageName());
-            return cached;
-        }
-
-        String androidId = Settings.Secure.getString(
-                mContext.getContentResolver(), Settings.Secure.ANDROID_ID);
-        qlLog("androidId(raw)=" + androidId + " pkg=" + mContext.getPackageName());
-
-        if (androidId == null || androidId.isEmpty() || "9774d56d682e549c".equals(androidId)) {
-            androidId = "fallback_" + Build.MODEL + "_" + Build.BRAND;
-            qlLog("androidId(fallback)=" + androidId);
-        }
-
-        String raw = androidId + "|" + mContext.getPackageName() + "|ql_salt_v1";
-        String id = sha256(raw).substring(0, 32);
-        prefs.edit().putString(KEY_STABLE_DEVICE_ID, id).apply();
-
-        qlLog("stable=new:" + id + " raw=" + raw);
-        return id;
+public synchronized String getStableDeviceId() {
+    String cached = prefs.getString(KEY_STABLE_DEVICE_ID, "");
+    if (!cached.isEmpty()) {
+        qlLog("stable=cached:" + cached + " pkg=" + mContext.getPackageName());
+        return cached;
     }
+
+    String androidId = "";
+    for (int i = 0; i < 3; i++) {
+        androidId = Settings.Secure.getString(
+                mContext.getContentResolver(), Settings.Secure.ANDROID_ID);
+        qlLog("androidId(raw)=" + androidId + " try=" + (i + 1));
+
+        if (androidId != null && !androidId.isEmpty()
+                && !"9774d56d682e549c".equals(androidId)) {
+            break;
+        }
+        try {
+            Thread.sleep(200);
+        } catch (InterruptedException ignored) {
+        }
+    }
+
+    if (androidId == null || androidId.isEmpty()
+            || "9774d56d682e549c".equals(androidId)) {
+        qlLog("androidId 无法读取，暂不生成 stable_device_id");
+        return "";
+    }
+
+    String raw = androidId + "|" + mContext.getPackageName() + "|ql_salt_v1";
+    String id = sha256(raw).substring(0, 32);
+    prefs.edit().putString(KEY_STABLE_DEVICE_ID, id).commit();
+
+    qlLog("stable=new:" + id + " raw=" + raw);
+    return id;
+}
 
     // ==================== 服务端试用期 ====================
 
