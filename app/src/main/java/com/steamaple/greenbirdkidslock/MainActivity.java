@@ -1271,12 +1271,11 @@ private void syncTrialFromServerIfNeeded() {
         holder[0] = dialog;
         vipDialog = dialog;
         if (dialog.getWindow() != null) {
-            dialog.getWindow().setBackgroundD{rawableResource(android.R.color.transparent);
+            dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
         }
         dialog.setOnDismissListener(d -> refreshMainUI());
         dialog.show();
     }
-}
 
 private void verifyVipCode(String code) {
     final String stableId = pref.getStableDeviceId();
