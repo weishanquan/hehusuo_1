@@ -540,106 +540,129 @@ private void showNoticeDialog(String titleText, String messageText, String butto
         btnInputVip.setOnClickListener(v -> showVipInputDialog());
     }
 
-    private void setupListeners() {
-        // 版本更新
-        layoutVersionUpdate.setOnClickListener(v -> checkUpdate());
+private void setupListeners() {
+    // 版本更新
+    layoutVersionUpdate.setOnClickListener(v -> checkUpdate());
 
-        findViewById(R.id.btnSetPin).setOnClickListener(v -> showPinDialog());
-        findViewById(R.id.btnSetSecurity).setOnClickListener(v -> showSecurityQuestionsDialog());
+    findViewById(R.id.btnSetPin).setOnClickListener(v -> showPinDialog());
+    findViewById(R.id.btnSetSecurity).setOnClickListener(v -> showSecurityQuestionsDialog());
 
-        btnEnableChild.setOnClickListener(v -> enterChildModeAndLock());
-        btnEnableParent.setOnClickListener(v -> enterParentMode());
-        btnAdminProtect.setOnClickListener(v -> toggleAdminProtection());
+    btnEnableChild.setOnClickListener(v -> enterChildModeAndLock());
+    btnEnableParent.setOnClickListener(v -> enterParentMode());
+    btnAdminProtect.setOnClickListener(v -> toggleAdminProtection());
 
-        btnEnableAllPermissions.setOnClickListener(v -> startPermissionQueue());
+    btnEnableAllPermissions.setOnClickListener(v -> startPermissionQueue());
 
-        // 一键保活：确保服务运行 + 引导电池白名单
-        btnOneKeyKeepAlive.setOnClickListener(v -> {
-            startLockService();
-            openBatteryOptSetting();
-        });
-        btnAddBatteryWhite.setOnClickListener(v -> openBatteryOptSetting());
-        btnOpenAutoStart.setOnClickListener(v -> openAutoStartSettings());
-        btnLockRecentTask.setOnClickListener(v -> showLockTaskTip());
+    // 一键保活：确保服务运行 + 引导电池白名单
+    btnOneKeyKeepAlive.setOnClickListener(v -> {
+        startLockService();
+        openBatteryOptSetting();
+    });
+    btnAddBatteryWhite.setOnClickListener(v -> openBatteryOptSetting());
+    btnOpenAutoStart.setOnClickListener(v -> openAutoStartSettings());
+    btnLockRecentTask.setOnClickListener(v -> showLockTaskTip());
 
-        // 图标隐藏
-        btn_toggle_icon_hide.setOnClickListener(v -> toggleDesktopIcon());
+    // 图标隐藏
+    btn_toggle_icon_hide.setOnClickListener(v -> toggleDesktopIcon());
 
-        // 出题间隔
-        RadioButton rbInt10 = findViewById(R.id.rbInt10);
-        RadioButton rbInt15 = findViewById(R.id.rbInt15);
-        RadioButton rbInt30 = findViewById(R.id.rbInt30);
-        RadioButton rbInt45 = findViewById(R.id.rbInt45);
-        RadioButton rbInt60 = findViewById(R.id.rbInt60);
-        RadioButton rbInt90 = findViewById(R.id.rbInt90);
-        RadioButton rbInt120 = findViewById(R.id.rbInt120);
-        RadioButton rbInt10s = findViewById(R.id.rbInt10s);
-        RadioButton[] intervalRbs = {rbInt10, rbInt15, rbInt30, rbInt45, rbInt60, rbInt90, rbInt120, rbInt10s};
+    // 出题间隔
+    RadioButton rbInt10 = findViewById(R.id.rbInt10);
+    RadioButton rbInt15 = findViewById(R.id.rbInt15);
+    RadioButton rbInt30 = findViewById(R.id.rbInt30);
+    RadioButton rbInt45 = findViewById(R.id.rbInt45);
+    RadioButton rbInt60 = findViewById(R.id.rbInt60);
+    RadioButton rbInt90 = findViewById(R.id.rbInt90);
+    RadioButton rbInt120 = findViewById(R.id.rbInt120);
+    RadioButton rbInt10s = findViewById(R.id.rbInt10s);
+    RadioButton[] intervalRbs = {rbInt10, rbInt15, rbInt30, rbInt45, rbInt60, rbInt90, rbInt120, rbInt10s};
 
-        int currentSec = pref.getIntervalSeconds();
-        for (RadioButton rb : intervalRbs) { rb.setChecked(false); }
-        if (currentSec == PrefManager.TEST_INTERVAL_SECONDS) rbInt10s.setChecked(true);
-        else if (currentSec == 10 * 60) rbInt10.setChecked(true);
-        else if (currentSec == 15 * 60) rbInt15.setChecked(true);
-        else if (currentSec == 30 * 60) rbInt30.setChecked(true);
-        else if (currentSec == 45 * 60) rbInt45.setChecked(true);
-        else if (currentSec == 60 * 60) rbInt60.setChecked(true);
-        else if (currentSec == 90 * 60) rbInt90.setChecked(true);
-        else if (currentSec == 120 * 60) rbInt120.setChecked(true);
+    int currentSec = pref.getIntervalSeconds();
+    for (RadioButton rb : intervalRbs) { rb.setChecked(false); }
+    if (currentSec == PrefManager.TEST_INTERVAL_SECONDS) rbInt10s.setChecked(true);
+    else if (currentSec == 10 * 60) rbInt10.setChecked(true);
+    else if (currentSec == 15 * 60) rbInt15.setChecked(true);
+    else if (currentSec == 30 * 60) rbInt30.setChecked(true);
+    else if (currentSec == 45 * 60) rbInt45.setChecked(true);
+    else if (currentSec == 60 * 60) rbInt60.setChecked(true);
+    else if (currentSec == 90 * 60) rbInt90.setChecked(true);
+    else if (currentSec == 120 * 60) rbInt120.setChecked(true);
 
-        for (RadioButton rb : intervalRbs) {
-            rb.setOnClickListener(v -> {
-                for (RadioButton other : intervalRbs) { other.setChecked(false); }
-                rb.setChecked(true);
-                int seconds = -1;
-                if (rb.getId() == R.id.rbInt10) seconds = 10 * 60;
-                else if (rb.getId() == R.id.rbInt15) seconds = 15 * 60;
-                else if (rb.getId() == R.id.rbInt30) seconds = 30 * 60;
-                else if (rb.getId() == R.id.rbInt45) seconds = 45 * 60;
-                else if (rb.getId() == R.id.rbInt60) seconds = 60 * 60;
-                else if (rb.getId() == R.id.rbInt90) seconds = 90 * 60;
-                else if (rb.getId() == R.id.rbInt120) seconds = 120 * 60;
-                else if (rb.getId() == R.id.rbInt10s) seconds = PrefManager.TEST_INTERVAL_SECONDS;
-                if (seconds != -1) {
-                    pref.setIntervalSeconds(seconds);
-                    updateStatus();
-                    toast("出题间隔设为 " + formatInterval(seconds) + (seconds < 60 ? "（测试用）" : ""));
-                }
-            });
-        }
-
-        // 解锁题数
-        RadioButton rbUnlock1 = findViewById(R.id.rbUnlock1);
-        RadioButton rbUnlock3 = findViewById(R.id.rbUnlock3);
-        RadioButton rbUnlock5 = findViewById(R.id.rbUnlock5);
-        RadioButton rbUnlock10 = findViewById(R.id.rbUnlock10);
-        RadioButton[] unlockRbs = {rbUnlock1, rbUnlock3, rbUnlock5, rbUnlock10};
-        int currentCount = pref.getUnlockCount();
-        for (RadioButton rb : unlockRbs) { rb.setChecked(false); }
-        if (currentCount == 1) rbUnlock1.setChecked(true);
-        else if (currentCount == 3) rbUnlock3.setChecked(true);
-        else if (currentCount == 5) rbUnlock5.setChecked(true);
-        else if (currentCount == 10) rbUnlock10.setChecked(true);
-
-        for (RadioButton rb : unlockRbs) {
-            rb.setOnClickListener(v -> {
-                for (RadioButton other : unlockRbs) { other.setChecked(false); }
-                rb.setChecked(true);
-                int count = 3;
-                if (rb.getId() == R.id.rbUnlock1) count = 1;
-                else if (rb.getId() == R.id.rbUnlock3) count = 3;
-                else if (rb.getId() == R.id.rbUnlock5) count = 5;
-                else if (rb.getId() == R.id.rbUnlock10) count = 10;
-                pref.setUnlockCount(count);
+    for (RadioButton rb : intervalRbs) {
+        rb.setOnClickListener(v -> {
+            for (RadioButton other : intervalRbs) { other.setChecked(false); }
+            rb.setChecked(true);
+            int seconds = -1;
+            if (rb.getId() == R.id.rbInt10) seconds = 10 * 60;
+            else if (rb.getId() == R.id.rbInt15) seconds = 15 * 60;
+            else if (rb.getId() == R.id.rbInt30) seconds = 30 * 60;
+            else if (rb.getId() == R.id.rbInt45) seconds = 45 * 60;
+            else if (rb.getId() == R.id.rbInt60) seconds = 60 * 60;
+            else if (rb.getId() == R.id.rbInt90) seconds = 90 * 60;
+            else if (rb.getId() == R.id.rbInt120) seconds = 120 * 60;
+            else if (rb.getId() == R.id.rbInt10s) seconds = PrefManager.TEST_INTERVAL_SECONDS;
+            if (seconds != -1) {
+                pref.setIntervalSeconds(seconds);
                 updateStatus();
-                toast("解锁题数设为 " + count + " 道题");
-            });
-        }
-
-        View btnSync = findViewById(R.id.btnSyncBank);
-        if (btnSync != null) btnSync.setOnClickListener(v -> syncBankFromCloud());
+                toast("出题间隔设为 " + formatInterval(seconds) + (seconds < 60 ? "（测试用）" : ""));
+            }
+        });
     }
 
+    // 自定义出题间隔
+    EditText etCustomInterval = findViewById(R.id.etCustomInterval);
+    Button btnApplyCustomInterval = findViewById(R.id.btnApplyCustomInterval);
+    if (btnApplyCustomInterval != null && etCustomInterval != null) {
+        btnApplyCustomInterval.setOnClickListener(v -> {
+            String input = etCustomInterval.getText().toString().trim();
+            if (!input.isEmpty()) {
+                try {
+                    int mins = Integer.parseInt(input);
+                    if (mins > 0 && mins <= 1440) {
+                        pref.setIntervalSeconds(mins * 60);
+                        updateStatus();
+                        toast("已设置为 " + mins + " 分钟");
+                        for (RadioButton rb : intervalRbs) { rb.setChecked(false); }
+                    } else {
+                        toast("请输入1~1440之间的分钟数");
+                    }
+                } catch (Exception e) {
+                    toast("输入格式错误");
+                }
+            }
+        });
+    }
+
+    // 解锁题数
+    RadioButton rbUnlock1 = findViewById(R.id.rbUnlock1);
+    RadioButton rbUnlock3 = findViewById(R.id.rbUnlock3);
+    RadioButton rbUnlock5 = findViewById(R.id.rbUnlock5);
+    RadioButton rbUnlock10 = findViewById(R.id.rbUnlock10);
+    RadioButton[] unlockRbs = {rbUnlock1, rbUnlock3, rbUnlock5, rbUnlock10};
+    int currentCount = pref.getUnlockCount();
+    for (RadioButton rb : unlockRbs) { rb.setChecked(false); }
+    if (currentCount == 1) rbUnlock1.setChecked(true);
+    else if (currentCount == 3) rbUnlock3.setChecked(true);
+    else if (currentCount == 5) rbUnlock5.setChecked(true);
+    else if (currentCount == 10) rbUnlock10.setChecked(true);
+
+    for (RadioButton rb : unlockRbs) {
+        rb.setOnClickListener(v -> {
+            for (RadioButton other : unlockRbs) { other.setChecked(false); }
+            rb.setChecked(true);
+            int count = 3;
+            if (rb.getId() == R.id.rbUnlock1) count = 1;
+            else if (rb.getId() == R.id.rbUnlock3) count = 3;
+            else if (rb.getId() == R.id.rbUnlock5) count = 5;
+            else if (rb.getId() == R.id.rbUnlock10) count = 10;
+            pref.setUnlockCount(count);
+            updateStatus();
+            toast("解锁题数设为 " + count + " 道题");
+        });
+    }
+
+    View btnSync = findViewById(R.id.btnSyncBank);
+    if (btnSync != null) btnSync.setOnClickListener(v -> syncBankFromCloud());
+}
     private void setupBottomNav() {
         TextView navHome = findViewById(R.id.navHome);
         TextView navSettings = findViewById(R.id.navSettings);
