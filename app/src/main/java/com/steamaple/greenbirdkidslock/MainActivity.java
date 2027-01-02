@@ -819,13 +819,16 @@ private void showNoticeDialog(String titleText, String messageText, String butto
 
     private void doEnterChildModeAndLock() {
     pref.setMode(PrefManager.MODE_CHILD);
-    pref.setLocked(false);
+    pref.setLocked(true);
     pref.stopTimer();
-    pref.startTimerSeconds(pref.getIntervalSeconds());
     startLockService();
     updateStatus();
     refreshKeepAliveStatus();
-    toast("已切换到孩子模式，到达设定时间后将弹出答题页");
+    toast("已开启孩子模式，立即进入答题锁屏");
+
+    Intent lockIntent = new Intent(this, LockScreenActivity.class);
+    lockIntent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+    startActivity(lockIntent);
 }
 
     /**
