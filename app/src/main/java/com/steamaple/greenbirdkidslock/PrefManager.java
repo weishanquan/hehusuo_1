@@ -142,14 +142,16 @@ public void saveInviteCodeFromServer(String inviteCode) {
 }
 
 public String getDeviceId() {
-    // 旧用户：已有缓存值则继续使用，保证旧 device_id / 邀请码不变
     String id = prefs.getString(KEY_DEVICE_ID, "");
     if (!id.isEmpty()) return id;
 
-    // 新用户：device_id 取 stable_device_id 前 16 位
     String stable = getStableDeviceId();
+    if (stable == null || stable.isEmpty()) {
+        return "";
+    }
+
     id = stable.substring(0, 16);
-    prefs.edit().putString(KEY_DEVICE_ID, id).apply();
+    prefs.edit().putString(KEY_DEVICE_ID, id).commit();
     return id;
 }
 
