@@ -1113,67 +1113,74 @@ private void checkUpdate() {
         return Math.max(1, 7 - diff);
     }
 
-    private void syncTrialFromServerIfNeeded() {
-        if (!pref.needSyncTrial()) return;
-        new Thread(() -> {
-            HttpURLConnection conn = null;
-            try {
-                String url = "https://hehusuo.com/wp-json/quizlock/v1/device/check";
-                conn = (HttpURLConnection) new URL(url).openConnection();
-                conn.setRequestMethod("POST");
-                conn.setDoOutput(true);
-                conn.setConnectTimeout(8000);
-                conn.setReadTimeout(8000);
-                conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
-                JSONObject postData = new JSONObject();
-                postData.put("stable_device_id", pref.getStableDeviceId());
-                postData.put("device_id", pref.getDeviceId());
-                postData.put("invite_code", pref.getInviteCode());
-                try (OutputStream os = conn.getOutputStream()) {
-                    os.write(postData.toString().getBytes("UTF-8"));
-                }
-                int code = conn.getResponseCode();
-                if (code == 200) {
-                    InputStream is = conn.getInputStream();
-                    BufferedReader reader = new BufferedReader(new InputStreamReader(is));
-                    StringBuilder sb = new StringBuilder();
-                    String line;
-                    while ((line = reader.readLine()) != null) sb.append(line);
-                    reader.close();
-                    JSONObject json = new JSONObject(sb.toString());
-                    String serverDeviceId = json.optString("device_id", "");
-                    String serverInviteCode = json.optString("invite_code", "");
-                           if (!serverDeviceId.isEmpty()) {
-                              pref.saveDeviceIdFromServer(serverDeviceId);
-                            }
-                           if (!serverInviteCode.isEmpty()) {
-                              pref.saveInviteCodeFromServer(serverInviteCode);
-                            }
-                    long trialEnd = json.optLong("trial_end", 0L);
-                    int trialDays = json.optInt("trial_days", 7);
-                    long vipExpireMs = json.optLong("vip_expire_at", 0L);
-                    if (trialEnd <= 0) {
-                        long first = pref.getFirstLaunchTime();
-                        trialEnd = first + trialDays * 24L * 60 * 60 * 1000;
-                    }
-                    pref.saveServerTrial(trialEnd, trialDays);
-                    if (vipExpireMs > 0) {
-                        pref.setVipExpireTimeMillis(vipExpireMs);
-                    }
-                    runOnUiThread(() -> {
-                        updateVipCard();
-                        updateStatus();
-                    });
-                } else {
-                    Log.w(TAG, "同步试用期 HTTP " + code + "，沿用本地缓存");
-                }
-            } catch (Exception e) {
-                Log.w(TAG, "同步试用期失败，沿用本地缓存", e);
-            } finally {
-                if (conn != null) conn.disconnect();
-            }
-        }).start();
+private void syncTrialFromServerIfNeeded() {
+    if (!pref.needSyncTrial()) return;
+
+    final String stableId = pref.getStableDeviceId();
+    if (stableId == null || stableId.isEmpty()) {
+        Log.w(TAG, "stable_device_id 暂不可用，跳过本次 device/check");
+        return;
     }
+
+    new Thread(() -> {
+        HttpURLConnection conn = null;
+        try {
+            String url = "https://hehusuo.com/wp-json/quizlock/v1/device/check";
+            conn = (HttpURLConnection) new URL(url).openConnection();
+            conn.setRequestMethod("POST");
+            conn.setDoOutput(true);
+            conn.setConnectTimeout(8000);
+            conn.setReadTimeout(8000);
+            conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
+            JSONObject postData = new JSONObject();
+            postData.put("stable_device_id", stableId);
+            postData.put("device_id", pref.getDeviceId());
+            postData.put("invite_code", pref.getInviteCode());
+            try (OutputStream os = conn.getOutputStream()) {
+                os.write(postData.toString().getBytes("UTF-8"));
+            }
+            int code = conn.getResponseCode();
+            if (code == 200) {
+                InputStream is = conn.getInputStream();
+                BufferedReader reader = new BufferedReader(new InputStreamReader(is));
+                StringBuilder sb = new StringBuilder();
+                String line;
+                while ((line = reader.readLine()) != null) sb.append(line);
+                reader.close();
+                JSONObject json = new JSONObject(sb.toString());
+                String serverDeviceId = json.optString("device_id", "");
+                String serverInviteCode = json.optString("invite_code", "");
+                if (!serverDeviceId.isEmpty()) {
+                    pref.saveDeviceIdFromServer(serverDeviceId);
+                }
+                if (!serverInviteCode.isEmpty()) {
+                    pref.saveInviteCodeFromServer(serverInviteCode);
+                }
+                long trialEnd = json.optLong("trial_end", 0L);
+                int trialDays = json.optInt("trial_days", 7);
+                long vipExpireMs = json.optLong("vip_expire_at", 0L);
+                if (trialEnd <= 0) {
+                    long first = pref.getFirstLaunchTime();
+                    trialEnd = first + trialDays * 24L * 60 * 60 * 1000;
+                }
+                pref.saveServerTrial(trialEnd, trialDays);
+                if (vipExpireMs > 0) {
+                    pref.setVipExpireTimeMillis(vipExpireMs);
+                }
+                runOnUiThread(() -> {
+                    updateVipCard();
+                    updateStatus();
+                });
+            } else {
+                Log.w(TAG, "同步试用期 HTTP " + code + "，沿用本地缓存");
+            }
+        } catch (Exception e) {
+            Log.w(TAG, "同步试用期失败，沿用本地缓存", e);
+        } finally {
+            if (conn != null) conn.disconnect();
+        }
+    }).start();
+}
 
     private void showVipInputDialog() {
         if (vipDialog != null && vipDialog.isShowing()) return;
@@ -1264,64 +1271,70 @@ private void checkUpdate() {
         holder[0] = dialog;
         vipDialog = dialog;
         if (dialog.getWindow() != null) {
-            dialog.getWindow().setBackgroundDrawableResource(android.R.color.transparent);
+            dialog.getWindow().setBackgroundD{rawableResource(android.R.color.transparent);
         }
         dialog.setOnDismissListener(d -> refreshMainUI());
         dialog.show();
     }
 
-    private void verifyVipCode(String code) {
-        new Thread(() -> {
-            try {
-                String url = "https://hehusuo.com/wp-json/quizlock/v1/vip/verify";
-                HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
-                conn.setRequestMethod("POST");
-                conn.setDoOutput(true);
-                conn.setRequestProperty("Content-Type", "application/x-www-form-urlencoded");
-                String postData = "code=" + URLEncoder.encode(code, "UTF-8")
-                        + "&device_id=" + URLEncoder.encode(pref.getStableDeviceId(), "UTF-8");
-                try (OutputStream os = conn.getOutputStream()) {
-                    os.write(postData.getBytes("UTF-8"));
-                }
-                int responseCode = conn.getResponseCode();
-                if (responseCode == 200) {
-                    InputStream is = conn.getInputStream();
-                    BufferedReader reader = new BufferedReader(new InputStreamReader(is));
-                    StringBuilder response = new StringBuilder();
-                    String line;
-                    while ((line = reader.readLine()) != null) {
-                        response.append(line);
-                    }
-                    reader.close();
-                    int validDays = 30;
-                    try {
-                        JSONObject jsonObject = new JSONObject(response.toString());
-                        if (jsonObject.has("valid_days")) {
-                            validDays = jsonObject.getInt("valid_days");
-                        }
-                    } catch (Exception e) {
-                        Log.e("VIP", "解析天数失败", e);
-                    }
-                    final int finalValidDays = validDays;
-                    runOnUiThread(() -> {
-                        try {
-                            pref.setVipExpireTime(finalValidDays);
-                            toast("激活成功！有效期已增加 " + finalValidDays + " 天");
-                            recreate();
-                        } catch (Throwable t) {
-                            Log.e(TAG, "VIP 激活后刷新失败", t);
-                            toast("激活已保存，但页面刷新失败");
-                        }
-                    });
-                } else {
-                    runOnUiThread(() -> toast("激活失败，激活码无效或已被使用"));
-                }
-                conn.disconnect();
-            } catch (Exception e) {
-                runOnUiThread(() -> toast("网络错误，请稍后再试"));
-            }
-        }).start();
+private void verifyVipCode(String code) {
+    final String stableId = pref.getStableDeviceId();
+    if (stableId == null || stableId.isEmpty()) {
+        toast("设备标识暂未准备好，请稍后再试");
+        return;
     }
+
+    new Thread(() -> {
+        try {
+            String url = "https://hehusuo.com/wp-json/quizlock/v1/vip/verify";
+            HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
+            conn.setRequestMethod("POST");
+            conn.setDoOutput(true);
+            conn.setRequestProperty("Content-Type", "application/x-www-form-urlencoded");
+            String postData = "code=" + URLEncoder.encode(code, "UTF-8")
+                    + "&device_id=" + URLEncoder.encode(stableId, "UTF-8");
+            try (OutputStream os = conn.getOutputStream()) {
+                os.write(postData.getBytes("UTF-8"));
+            }
+            int responseCode = conn.getResponseCode();
+            if (responseCode == 200) {
+                InputStream is = conn.getInputStream();
+                BufferedReader reader = new BufferedReader(new InputStreamReader(is));
+                StringBuilder response = new StringBuilder();
+                String line;
+                while ((line = reader.readLine()) != null) {
+                    response.append(line);
+                }
+                reader.close();
+                int validDays = 30;
+                try {
+                    JSONObject jsonObject = new JSONObject(response.toString());
+                    if (jsonObject.has("valid_days")) {
+                        validDays = jsonObject.getInt("valid_days");
+                    }
+                } catch (Exception e) {
+                    Log.e("VIP", "解析天数失败", e);
+                }
+                final int finalValidDays = validDays;
+                runOnUiThread(() -> {
+                    try {
+                        pref.setVipExpireTime(finalValidDays);
+                        toast("激活成功！有效期已增加 " + finalValidDays + " 天");
+                        recreate();
+                    } catch (Throwable t) {
+                        Log.e(TAG, "VIP 激活后刷新失败", t);
+                        toast("激活已保存，但页面刷新失败");
+                    }
+                });
+            } else {
+                runOnUiThread(() -> toast("激活失败，激活码无效或已被使用"));
+            }
+            conn.disconnect();
+        } catch (Exception e) {
+            runOnUiThread(() -> toast("网络错误，请稍后再试"));
+        }
+    }).start();
+}
 
     // --- 深链 ref 相关 ---
 private void qlCaptureRefFromIntent(Intent intent) {
@@ -1658,132 +1671,139 @@ private void qlCaptureRefFromIntent(Intent intent) {
     }
 
     // --- 我的页面与邀请 ---
-    private void setupMinePage() {
-        TextView tvMineVipStatus = findViewById(R.id.tvMineVipStatus);
-        TextView tvMineVipDesc = findViewById(R.id.tvMineVipDesc);
-        TextView tvMineInviteCode = findViewById(R.id.tvMineInviteCode);
-        TextView tvMineInviteProgress = findViewById(R.id.tvMineInviteProgress);
-        TextView tvMineDeviceId = findViewById(R.id.tvMineDeviceId);
-        TextView tvMineVersion = findViewById(R.id.tvMineVersion);
-        if (pref.isVipValid()) {
-            long remainDays = (pref.getVipExpireTime() - System.currentTimeMillis()) / (1000 * 60 * 60 * 24);
-            tvMineVipStatus.setText("VIP 生效中 (剩余 " + Math.max(1, remainDays) + " 天)");
-            tvMineVipStatus.setTextColor(Color.parseColor("#4CAF50"));
-            tvMineVipDesc.setText("所有功能均可无限次使用。邀请好友可继续累加时长。");
-        } else if (!pref.isTrialExpired()) {
-            long remainDays = getRemainingTrialDays();
-            tvMineVipStatus.setText("试用期剩余 " + remainDays + " 天");
-            tvMineVipStatus.setTextColor(Color.parseColor("#E53935"));
-            tvMineVipDesc.setText("试用结束后，需要输入 VIP 激活码才能继续锁定手机。");
-        } else {
-            tvMineVipStatus.setText("试用已结束");
-            tvMineVipStatus.setTextColor(Color.parseColor("#E53935"));
-            tvMineVipDesc.setText("降为家长手动出题。邀请 3 位好友可再得 3 个月。");
+private void setupMinePage() {
+    TextView tvMineVipStatus = findViewById(R.id.tvMineVipStatus);
+    TextView tvMineVipDesc = findViewById(R.id.tvMineVipDesc);
+    TextView tvMineInviteCode = findViewById(R.id.tvMineInviteCode);
+    TextView tvMineInviteProgress = findViewById(R.id.tvMineInviteProgress);
+    TextView tvMineDeviceId = findViewById(R.id.tvMineDeviceId);
+    TextView tvMineVersion = findViewById(R.id.tvMineVersion);
+    if (pref.isVipValid()) {
+        long remainDays = (pref.getVipExpireTime() - System.currentTimeMillis()) / (1000 * 60 * 60 * 24);
+        tvMineVipStatus.setText("VIP 生效中 (剩余 " + Math.max(1, remainDays) + " 天)");
+        tvMineVipStatus.setTextColor(Color.parseColor("#4CAF50"));
+        tvMineVipDesc.setText("所有功能均可无限次使用。邀请好友可继续累加时长。");
+    } else if (!pref.isTrialExpired()) {
+        long remainDays = getRemainingTrialDays();
+        tvMineVipStatus.setText("试用期剩余 " + remainDays + " 天");
+        tvMineVipStatus.setTextColor(Color.parseColor("#E53935"));
+        tvMineVipDesc.setText("试用结束后，需要输入 VIP 激活码才能继续锁定手机。");
+    } else {
+        tvMineVipStatus.setText("试用已结束");
+        tvMineVipStatus.setTextColor(Color.parseColor("#E53935"));
+        tvMineVipDesc.setText("降为家长手动出题。邀请 3 位好友可再得 3 个月。");
+    }
+    final String myCode = pref.getInviteCode();
+    tvMineInviteCode.setText(myCode);
+    int localCount = pref.getInviteCount();
+    tvMineInviteProgress.setText("已邀请 " + localCount + " 人（正在同步最新进度...）");
+    String deviceId = pref.getDeviceId();
+    tvMineDeviceId.setText((deviceId == null || deviceId.isEmpty()) ? "暂未获取" : deviceId);
+    try {
+        PackageInfo pInfo = getPackageManager().getPackageInfo(getPackageName(), 0);
+        tvMineVersion.setText(pInfo.versionName + " (版本号 " + pInfo.versionCode + ")");
+    } catch (Exception e) {
+        tvMineVersion.setText("1.0.0");
+    }
+    String finalInviteCode = pref.getInviteCode();
+    findViewById(R.id.btnCopyCode).setOnClickListener(v -> {
+        ClipboardManager clipboard = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
+        ClipData clip = ClipData.newPlainText("邀请码", finalInviteCode);
+        clipboard.setPrimaryClip(clip);
+        toast("邀请码已复制，快去分享给家长群吧！");
+    });
+    findViewById(R.id.btnShareCode).setOnClickListener(v -> {
+        Intent sendIntent = new Intent();
+        sendIntent.setAction(Intent.ACTION_SEND);
+        sendIntent.putExtra(Intent.EXTRA_TEXT,
+                "推荐一个家长管控小工具「呵护锁」，孩子答题解锁才能玩手机，特别好用！填我的邀请码 "
+                        + finalInviteCode
+                        + " ，咱们俩都能增加 VIP 时长！下载链接：https://hehusuo.com/invite.html?ref="
+                        + finalInviteCode);
+        sendIntent.setType("text/plain");
+        startActivity(Intent.createChooser(sendIntent, "分享给好友"));
+    });
+    findViewById(R.id.btnInputInviteCode).setOnClickListener(v -> {
+        if (pref.hasUsedInviteCode()) {
+            toast("每台设备只能填写一次邀请码哦！");
+            return;
         }
-        final String myCode = pref.getInviteCode();
-        tvMineInviteCode.setText(myCode);
-        int localCount = pref.getInviteCount();
-        tvMineInviteProgress.setText("已邀请 " + localCount + " 人（正在同步最新进度...）");
-        tvMineDeviceId.setText(pref.getDeviceId());
-        try {
-            PackageInfo pInfo = getPackageManager().getPackageInfo(getPackageName(), 0);
-            tvMineVersion.setText(pInfo.versionName + " (版本号 " + pInfo.versionCode + ")");
-        } catch (Exception e) {
-            tvMineVersion.setText("1.0.0");
-        }
-        String finalInviteCode = pref.getInviteCode();
-        findViewById(R.id.btnCopyCode).setOnClickListener(v -> {
-            ClipboardManager clipboard = (ClipboardManager) getSystemService(Context.CLIPBOARD_SERVICE);
-            ClipData clip = ClipData.newPlainText("邀请码", finalInviteCode);
-            clipboard.setPrimaryClip(clip);
-            toast("邀请码已复制，快去分享给家长群吧！");
-        });
-        findViewById(R.id.btnShareCode).setOnClickListener(v -> {
-            Intent sendIntent = new Intent();
-            sendIntent.setAction(Intent.ACTION_SEND);
-            sendIntent.putExtra(Intent.EXTRA_TEXT,
-                    "推荐一个家长管控小工具「呵护锁」，孩子答题解锁才能玩手机，特别好用！填我的邀请码 "
-                            + finalInviteCode
-                            + " ，咱们俩都能增加 VIP 时长！下载链接：https://hehusuo.com/invite.html?ref="
-                            + finalInviteCode);
-            sendIntent.setType("text/plain");
-            startActivity(Intent.createChooser(sendIntent, "分享给好友"));
-        });
-        findViewById(R.id.btnInputInviteCode).setOnClickListener(v -> {
-            if (pref.hasUsedInviteCode()) {
-                toast("每台设备只能填写一次邀请码哦！");
-                return;
-            }
-            showInputInviteDialog();
-        });
-        syncInviteStatus(tvMineInviteProgress);
+        showInputInviteDialog();
+    });
+    syncInviteStatus(tvMineInviteProgress);
+}
+
+private void syncInviteStatus(TextView tvProgress) {
+    final String stableId = pref.getStableDeviceId();
+    if (stableId == null || stableId.isEmpty()) {
+        Log.w(TAG, "stable_device_id 暂不可用，跳过 invite/status");
+        return;
     }
 
-    private void syncInviteStatus(TextView tvProgress) {
-        new Thread(() -> {
-            HttpURLConnection conn = null;
-            try {
-                String url = "https://hehusuo.com/wp-json/quizlock/v1/invite/status";
-                conn = (HttpURLConnection) new URL(url).openConnection();
-                conn.setRequestMethod("POST");
-                conn.setDoOutput(true);
-                conn.setConnectTimeout(8000);
-                conn.setReadTimeout(8000);
-                conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
-                JSONObject body = new JSONObject();
-                body.put("stable_device_id", pref.getStableDeviceId());
-                body.put("device_id", pref.getDeviceId());
-                try (OutputStream os = conn.getOutputStream()) {
-                    os.write(body.toString().getBytes("UTF-8"));
+    new Thread(() -> {
+        HttpURLConnection conn = null;
+        try {
+            String url = "https://hehusuo.com/wp-json/quizlock/v1/invite/status";
+            conn = (HttpURLConnection) new URL(url).openConnection();
+            conn.setRequestMethod("POST");
+            conn.setDoOutput(true);
+            conn.setConnectTimeout(8000);
+            conn.setReadTimeout(8000);
+            conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
+            JSONObject body = new JSONObject();
+            body.put("stable_device_id", stableId);
+            body.put("device_id", pref.getDeviceId());
+            try (OutputStream os = conn.getOutputStream()) {
+                os.write(body.toString().getBytes("UTF-8"));
+            }
+            if (conn.getResponseCode() == 200) {
+                InputStream is = conn.getInputStream();
+                BufferedReader br = new BufferedReader(new InputStreamReader(is));
+                StringBuilder sb = new StringBuilder();
+                String line;
+                while ((line = br.readLine()) != null) sb.append(line);
+                br.close();
+                JSONObject json = new JSONObject(sb.toString());
+                int count = json.optInt("invite_count", 0);
+                int settledBlocks = json.optInt("settled_blocks", 0);
+                int remain = json.optInt("remain_to_next", 3);
+                int maxBlocks = json.optInt("max_blocks", 4);
+                long vipExpireMs = json.optLong("vip_expire_at", 0L);
+                if (vipExpireMs > 0) {
+                    pref.setVipExpireTimeMillis(vipExpireMs);
                 }
-                if (conn.getResponseCode() == 200) {
-                    InputStream is = conn.getInputStream();
-                    BufferedReader br = new BufferedReader(new InputStreamReader(is));
-                    StringBuilder sb = new StringBuilder();
-                    String line;
-                    while ((line = br.readLine()) != null) sb.append(line);
-                    br.close();
-                    JSONObject json = new JSONObject(sb.toString());
-                    int count = json.optInt("invite_count", 0);
-                    int settledBlocks = json.optInt("settled_blocks", 0);
-                    int remain = json.optInt("remain_to_next", 3);
-                    int maxBlocks = json.optInt("max_blocks", 4);
-                    long vipExpireMs = json.optLong("vip_expire_at", 0L);
-                    if (vipExpireMs > 0) {
-                        pref.setVipExpireTimeMillis(vipExpireMs);
-                    }
-                    pref.setInviteCount(count);
-                    String progressText;
-                    if (settledBlocks >= maxBlocks) {
-                        progressText = "已邀请 " + count + " 人，已拿满 " + (maxBlocks * 3) + " 个月（封顶）";
-                    } else {
-                        progressText = "已邀请 " + count + " 人，还差 " + remain + " 人可 +3 个月（已得 " + (settledBlocks * 3) + " 个月）";
-                    }
-                    final String finalText = progressText;
-                    runOnUiThread(() -> {
-                        if (tvProgress != null) tvProgress.setText(finalText);
-                        updateVipCard();
-                        TextView tvMineVipStatus = findViewById(R.id.tvMineVipStatus);
-                        if (tvMineVipStatus != null && pref.isVipValid()) {
-                            long remainDays = (pref.getVipExpireTime() - System.currentTimeMillis()) / (1000 * 60 * 60 * 24);
-                            tvMineVipStatus.setText("VIP 生效中 (剩余 " + Math.max(1, remainDays) + " 天)");
-                            tvMineVipStatus.setTextColor(Color.parseColor("#E53935"));
-                        }
-                    });
+                pref.setInviteCount(count);
+                String progressText;
+                if (settledBlocks >= maxBlocks) {
+                    progressText = "已邀请 " + count + " 人，已拿满 " + (maxBlocks * 3) + " 个月（封顶）";
+                } else {
+                    progressText = "已邀请 " + count + " 人，还差 " + remain + " 人可 +3 个月（已得 " + (settledBlocks * 3) + " 个月）";
                 }
-            } catch (Exception e) {
-                Log.w(TAG, "拉取邀请进度失败", e);
+                final String finalText = progressText;
                 runOnUiThread(() -> {
-                    if (tvProgress != null) {
-                        int c = pref.getInviteCount();
-                        tvProgress.setText("已邀请 " + c + " 人（离线缓存，稍后自动同步）");
+                    if (tvProgress != null) tvProgress.setText(finalText);
+                    updateVipCard();
+                    TextView tvMineVipStatus = findViewById(R.id.tvMineVipStatus);
+                    if (tvMineVipStatus != null && pref.isVipValid()) {
+                        long remainDays = (pref.getVipExpireTime() - System.currentTimeMillis()) / (1000 * 60 * 60 * 24);
+                        tvMineVipStatus.setText("VIP 生效中 (剩余 " + Math.max(1, remainDays) + " 天)");
+                        tvMineVipStatus.setTextColor(Color.parseColor("#E53935"));
                     }
                 });
-            } finally {
-                if (conn != null) conn.disconnect();
             }
-        }).start();
-    }
+        } catch (Exception e) {
+            Log.w(TAG, "拉取邀请进度失败", e);
+            runOnUiThread(() -> {
+                if (tvProgress != null) {
+                    int c = pref.getInviteCount();
+                    tvProgress.setText("已邀请 " + c + " 人（离线缓存，稍后自动同步）");
+                }
+            });
+        } finally {
+            if (conn != null) conn.disconnect();
+        }
+    }).start();
+}
 
     private void showInputInviteDialog() {
         final AlertDialog[] holder = new AlertDialog[1];
@@ -1887,55 +1907,61 @@ private void qlCaptureRefFromIntent(Intent intent) {
         dialog.show();
     }
 
-    private void requestBindInviteCode(String code) {
-        new Thread(() -> {
-            try {
-                String url = "https://hehusuo.com/wp-json/quizlock/v1/invite/bind";
-                HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
-                conn.setRequestMethod("POST");
-                conn.setDoOutput(true);
-                conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
-                JSONObject postData = new JSONObject();
-                postData.put("invite_code", code);
-                postData.put("invitee_device", pref.getStableDeviceId());
-                postData.put("legacy_device", pref.getDeviceId());
-                try (OutputStream os = conn.getOutputStream()) {
-                    os.write(postData.toString().getBytes("UTF-8"));
-                }
-                int responseCode = conn.getResponseCode();
-                if (responseCode == 200) {
-                    InputStream is = conn.getInputStream();
-                    BufferedReader reader = new BufferedReader(new InputStreamReader(is));
-                    StringBuilder response = new StringBuilder();
-                    String line;
-                    while ((line = reader.readLine()) != null) {
-                        response.append(line);
-                    }
-                    reader.close();
-                    JSONObject json = new JSONObject(response.toString());
-                    String msg = json.optString("message", "绑定成功！");
-                    int rewardDays = json.optInt("reward_days", 7);
-                    runOnUiThread(() -> {
-                        try {
-                            pref.setHasUsedInviteCode(true);
-                            pref.addVipExpireTime(rewardDays);
-                            qlClearPendingRef();
-                            toast(msg);
-                            setupMinePage();
-                        } catch (Throwable t) {
-                            Log.e(TAG, "邀请码绑定后刷新失败", t);
-                            toast("已绑定，但页面刷新失败");
-                        }
-                    });
-                } else {
-                    runOnUiThread(() -> toast("邀请码无效、已使用或存在互填限制"));
-                }
-                conn.disconnect();
-            } catch (Exception e) {
-                runOnUiThread(() -> toast("网络错误，请稍后再试"));
-            }
-        }).start();
+private void requestBindInviteCode(String code) {
+    final String stableId = pref.getStableDeviceId();
+    if (stableId == null || stableId.isEmpty()) {
+        toast("设备标识暂未准备好，请稍后再试");
+        return;
     }
+
+    new Thread(() -> {
+        try {
+            String url = "https://hehusuo.com/wp-json/quizlock/v1/invite/bind";
+            HttpURLConnection conn = (HttpURLConnection) new URL(url).openConnection();
+            conn.setRequestMethod("POST");
+            conn.setDoOutput(true);
+            conn.setRequestProperty("Content-Type", "application/json; charset=UTF-8");
+            JSONObject postData = new JSONObject();
+            postData.put("invite_code", code);
+            postData.put("invitee_device", stableId);
+            postData.put("legacy_device", pref.getDeviceId());
+            try (OutputStream os = conn.getOutputStream()) {
+                os.write(postData.toString().getBytes("UTF-8"));
+            }
+            int responseCode = conn.getResponseCode();
+            if (responseCode == 200) {
+                InputStream is = conn.getInputStream();
+                BufferedReader reader = new BufferedReader(new InputStreamReader(is));
+                StringBuilder response = new StringBuilder();
+                String line;
+                while ((line = reader.readLine()) != null) {
+                    response.append(line);
+                }
+                reader.close();
+                JSONObject json = new JSONObject(response.toString());
+                String msg = json.optString("message", "绑定成功！");
+                int rewardDays = json.optInt("reward_days", 7);
+                runOnUiThread(() -> {
+                    try {
+                        pref.setHasUsedInviteCode(true);
+                        pref.addVipExpireTime(rewardDays);
+                        qlClearPendingRef();
+                        toast(msg);
+                        setupMinePage();
+                    } catch (Throwable t) {
+                        Log.e(TAG, "邀请码绑定后刷新失败", t);
+                        toast("已绑定，但页面刷新失败");
+                    }
+                });
+            } else {
+                runOnUiThread(() -> toast("邀请码无效、已使用或存在互填限制"));
+            }
+            conn.disconnect();
+        } catch (Exception e) {
+            runOnUiThread(() -> toast("网络错误，请稍后再试"));
+        }
+    }).start();
+}
 
     // --- 统计与错题 ---
     private void loadStatistics() {
